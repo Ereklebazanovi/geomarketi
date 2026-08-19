@@ -41,7 +41,7 @@ export default function ProductDetailClient({
     product.oldPrice > product.price;
 
   const whatsappHref = settings.phoneWhatsapp
-    ? `https://wa.me/${settings.phoneWhatsapp}?text=${encodeURIComponent(`${title} — ${s.product.requestQuote}`)}`
+    ? `https://wa.me/${settings.phoneWhatsapp}?text=${encodeURIComponent(`${title}. ${s.product.requestQuote}`)}`
     : "";
 
   return (
