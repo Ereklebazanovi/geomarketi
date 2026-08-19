@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { CheckCircle2, Loader2, X } from "lucide-react";
-import { db } from "@/lib/firebase";
 import { strings } from "@/lib/ui-strings";
 import type { Locale } from "@/types";
 
 /**
- * "მოითხოვე შეთავაზება" — ანონიმური ვიზიტორი პირდაპირ Firestore-ში წერს.
+ * "მოითხოვე შეთავაზება" — ფორმა `POST /api/leads`-ზე იგზავნება.
  *
- * უსაფრთხოების საზღვარი Firestore-ის წესებია: create დაშვებულია მხოლოდ
- * სავალდებულო ველებით და `status: "new"`-ით, წაკითხვა კი მხოლოდ ადმინს
- * შეუძლია — ანუ ლიდები საჯაროდ არ იკითხება.
+ * პირდაპირ Firestore-ში აღარ ვწერთ: შეთავაზების §2 მოთხოვს, რომ მოთხოვნა
+ * პანელშიც მოხვდეს და კლიენტის ელფოსტაზეც. ორივეს სერვერის route აკეთებს,
+ * Firestore-ის წესებში ანონიმური `create` დახურულია.
  */
 export default function ProductLeadModal({
   productId,
@@ -45,14 +43,18 @@ export default function ProductLeadModal({
     setError("");
     setSending(true);
     try {
-      await addDoc(collection(db, "leads"), {
-        name: name.trim(),
-        phone: phone.trim(),
-        productId,
-        productTitle,
-        status: "new",
-        createdAt: serverTimestamp(),
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+          productId,
+          productTitle,
+          locale,
+        }),
       });
+      if (!res.ok) throw new Error(String(res.status));
       setSent(true);
     } catch {
       setError(s.lead.error);
