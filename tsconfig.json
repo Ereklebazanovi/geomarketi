@@ -11,6 +11,9 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    // scripts/*.ts პირდაპირ node-ით გაიშვება (Node 24 თვითონ ხსნის ტიპებს),
+    // ამიტომ იქ იმპორტს .ts გაფართოება სჭირდება
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [

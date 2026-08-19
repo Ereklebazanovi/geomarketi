@@ -1,0 +1,181 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { isLocale, t, truncateForMeta } from "@/lib/i18n";
+import { strings } from "@/lib/ui-strings";
+import {
+  getCategoryBySlug,
+  getProductBySlug,
+  getProducts,
+  getSiteSettings,
+} from "@/lib/server-data";
+import ProductDetailClient from "@/components/products/ProductDetailClient";
+import ProductCard from "@/components/products/ProductCard";
+import { DEFAULT_LOCALE, LOCALES } from "@/types";
+
+export const revalidate = 300;
+
+/**
+ * პროდუქტები build-ზე არ პრერენდერდება: 400 პროდუქტი × 3 ენა = 1200 გვერდი,
+ * რაც build-ს ურჩევნია პირველ მოთხოვნაზე გენერირება და შემდეგ ქეშირება.
+ * ISR ამას თავად აკეთებს.
+ */
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  return [];
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]/products/[slug]">): Promise<Metadata> {
+  const { locale: raw, slug } = await params;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  const product = await getProductBySlug(slug);
+
+  if (!product) return { title: "404" };
+
+  const title = t(product.title, locale);
+  const description = t(product.description, locale);
+
+  return {
+    title,
+    // §10.8: სიტყვის მთლიანობით ~155 სიმბოლომდე
+    description: description ? truncateForMeta(description) : title,
+    alternates: {
+      canonical: `/${locale}/products/${slug}`,
+      languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}/products/${slug}`])),
+    },
+    openGraph: {
+      title,
+      description: description ? truncateForMeta(description) : title,
+      images: product.images.length > 0 ? [product.images[0]] : undefined,
+      type: "website",
+    },
+  };
+}
+
+export default async function ProductPage({ params }: PageProps<"/[locale]/products/[slug]">) {
+  const { locale: raw, slug } = await params;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  const s = strings(locale);
+
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+
+  const [category, settings] = await Promise.all([
+    getCategoryBySlug(product.categoryId),
+    getSiteSettings(),
+  ]);
+
+  const similar = (await getProducts({ categoryId: product.categoryId }))
+    .filter((p) => p.id !== product.id)
+    .slice(0, 5);
+
+  const title = t(product.title, locale);
+  const description = t(product.description, locale);
+  const categoryName = category ? t(category.name, locale) : "";
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: title,
+    description: description || title,
+    image: product.images,
+    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...(product.sku ? { sku: product.sku } : {}),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "GEL",
+      ...(product.price !== null ? { price: product.price } : {}),
+      availability: product.inStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: s.nav.home, item: `/${locale}` },
+      { "@type": "ListItem", position: 2, name: s.catalog.title, item: `/${locale}/catalog` },
+      ...(category
+        ? [
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: categoryName,
+              item: `/${locale}/category/${category.slug}`,
+            },
+          ]
+        : []),
+      {
+        "@type": "ListItem",
+        position: category ? 4 : 3,
+        name: title,
+        item: `/${locale}/products/${slug}`,
+      },
+    ],
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+
+      <nav className="mb-5 flex flex-wrap items-center gap-1 text-xs text-muted">
+        <Link href={`/${locale}`} className="transition-colors hover:text-accent">
+          {s.nav.home}
+        </Link>
+        <ChevronRight className="h-3 w-3" />
+        <Link href={`/${locale}/catalog`} className="transition-colors hover:text-accent">
+          {s.catalog.title}
+        </Link>
+        {category && (
+          <>
+            <ChevronRight className="h-3 w-3" />
+            <Link
+              href={`/${locale}/category/${category.slug}`}
+              className="transition-colors hover:text-accent"
+            >
+              {categoryName}
+            </Link>
+          </>
+        )}
+      </nav>
+
+      <ProductDetailClient
+        product={product}
+        locale={locale}
+        purchaseMode={category?.purchaseMode ?? "quote"}
+        settings={settings}
+      />
+
+      {description && (
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-lg font-semibold text-ink">{s.product.description}</h2>
+          <div className="mt-3 whitespace-pre-line text-base text-body">{description}</div>
+        </section>
+      )}
+
+      {similar.length > 0 && (
+        <section className="mt-12">
+          <h2 className="font-display mb-4 text-xl text-ink">{s.product.similar}</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {similar.map((p) => (
+              <ProductCard key={p.id} product={p} locale={locale} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

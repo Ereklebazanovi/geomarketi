@@ -1,0 +1,193 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import { ImageOff, MessageCircle, Phone, ShoppingCart } from "lucide-react";
+import { formatPrice, t } from "@/lib/i18n";
+import { strings } from "@/lib/ui-strings";
+import ProductLeadModal from "@/components/products/ProductLeadModal";
+import type { Locale, Product, PurchaseMode, SiteSettings } from "@/types";
+
+/**
+ * პროდუქტის ინტერაქციული ნაწილი: გალერეა და CTA.
+ *
+ * CTA კატეგორიის `purchaseMode`-ს ემორჩილება (§5):
+ *   quote → მხოლოდ ლიდ-ფორმა
+ *   cart  → ეტაპი I-ზე იგივე ფორმა; ეტაპი II-ზე აქ კალათის ღილაკი ჩნდება
+ *           და დანარჩენი კოდი უცვლელი რჩება.
+ */
+export default function ProductDetailClient({
+  product,
+  locale,
+  purchaseMode,
+  settings,
+}: {
+  product: Product;
+  locale: Locale;
+  purchaseMode: PurchaseMode;
+  settings: SiteSettings;
+}) {
+  const s = strings(locale);
+  const [activeImage, setActiveImage] = useState(0);
+  const [leadOpen, setLeadOpen] = useState(false);
+
+  const title = t(product.title, locale);
+  const images = product.images;
+
+  const hasDiscount =
+    product.price !== null &&
+    product.oldPrice !== null &&
+    product.oldPrice !== undefined &&
+    product.oldPrice > product.price;
+
+  const whatsappHref = settings.phoneWhatsapp
+    ? `https://wa.me/${settings.phoneWhatsapp}?text=${encodeURIComponent(`${title} — ${s.product.requestQuote}`)}`
+    : "";
+
+  return (
+    <>
+      <div className="grid gap-8 lg:grid-cols-2">
+        {/* ── გალერეა ── */}
+        <div>
+          <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface">
+            {images[activeImage] ? (
+              <Image
+                src={images[activeImage]}
+                alt={title}
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-contain p-4"
+                priority
+              />
+            ) : (
+              <span className="absolute inset-0 flex items-center justify-center text-muted">
+                <ImageOff className="h-10 w-10" />
+              </span>
+            )}
+
+            {hasDiscount && (
+              <span className="absolute left-3 top-3 rounded-sm bg-danger px-2 py-1 text-xs font-semibold text-white">
+                -{Math.round((1 - product.price! / product.oldPrice!) * 100)}%
+              </span>
+            )}
+          </div>
+
+          {images.length > 1 && (
+            <ul className="mt-3 grid grid-cols-5 gap-2">
+              {images.map((url, index) => (
+                <li key={url}>
+                  <button
+                    onClick={() => setActiveImage(index)}
+                    className={`relative block aspect-square w-full overflow-hidden rounded-md border bg-surface transition-colors ${
+                      index === activeImage ? "border-accent" : "border-border hover:border-border-strong"
+                    }`}
+                    aria-label={`${title} — ${index + 1}`}
+                  >
+                    <Image
+                      src={url}
+                      alt=""
+                      fill
+                      sizes="80px"
+                      className="object-contain p-1"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* ── ინფორმაცია ── */}
+        <div>
+          {product.brand && (
+            <p className="text-xs uppercase tracking-wide text-muted">{product.brand}</p>
+          )}
+
+          <h1 className="font-display mt-1 text-2xl text-ink lg:text-3xl">{title}</h1>
+
+          <div className="mt-3 flex items-center gap-3">
+            <span className={`text-sm ${product.inStock ? "text-success" : "text-muted"}`}>
+              {product.inStock ? s.product.inStock : s.product.outOfStock}
+            </span>
+            {product.sku && <span className="text-xs text-muted">SKU: {product.sku}</span>}
+          </div>
+
+          <div className="mt-5 flex items-baseline gap-3">
+            {product.isNegotiable || product.price === null ? (
+              <span className="text-xl font-semibold text-ink">{s.product.priceOnRequest}</span>
+            ) : (
+              <>
+                <span className="text-3xl font-semibold text-ink">
+                  {formatPrice(product.price, locale)}
+                </span>
+                {hasDiscount && (
+                  <span className="text-base text-muted line-through">
+                    {formatPrice(product.oldPrice!, locale)}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* ── CTA ── */}
+          <div className="mt-6 space-y-2.5">
+            <button
+              onClick={() => setLeadOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+            >
+              {purchaseMode === "cart" && <ShoppingCart className="h-5 w-5" />}
+              {s.product.requestQuote}
+            </button>
+
+            <div className="flex gap-2.5">
+              {settings.phonePrimary && (
+                <a
+                  href={`tel:${settings.phonePrimary}`}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent"
+                >
+                  <Phone className="h-4 w-4" />
+                  {s.product.call}
+                </a>
+              )}
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm font-medium text-body transition-colors hover:border-success hover:text-success"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp
+                </a>
+              )}
+            </div>
+          </div>
+
+          {/* ── მახასიათებლები ── */}
+          {product.specs && product.specs.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-base font-semibold text-ink">{s.product.specs}</h2>
+              <dl className="mt-3 divide-y divide-border rounded-md border border-border">
+                {product.specs.map((spec, index) => (
+                  <div key={index} className="flex gap-4 px-4 py-2.5">
+                    <dt className="w-1/2 text-sm text-muted">{t(spec.key, locale)}</dt>
+                    <dd className="w-1/2 text-sm text-ink">{t(spec.value, locale)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {leadOpen && (
+        <ProductLeadModal
+          productId={product.id}
+          productTitle={title}
+          locale={locale}
+          onClose={() => setLeadOpen(false)}
+        />
+      )}
+    </>
+  );
+}

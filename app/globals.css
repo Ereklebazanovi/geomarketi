@@ -1,26 +1,124 @@
+@import "bpg-nino-mtavruli/css/bpg-nino-mtavruli.min.css";
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  ─────────────────────────────────────────────────────────────
+  Geo Marti — დიზაინის ტოკენები
+  ─────────────────────────────────────────────────────────────
+  დიზაინი იტერაციულია: კლიენტი საიტს ცოცხლად ხედავს და შენიშვნებს
+  იძლევა. ამიტომ ფერი/ტიპოგრაფია/spacing მხოლოდ აქ იცვლება —
+  კომპონენტებში hardcoded მნიშვნელობა არ გვხვდება.
+
+  აქცენტის ფერის შესაცვლელად საკმარისია --color-accent* ოთხი ხაზი.
+*/
+
+@theme {
+  /* ── ნეიტრალური ფენა ──
+     გვერდის ფონი ოდნავ ნაცრისფერია, ბარათი კი სუფთა თეთრი —
+     ასე ტექნიკის ამოჭრილი, თეთრფონიანი ფოტო ბარათში ბუნებრივად "ჯდება". */
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f2f4f7;
+  --color-border: #e7e9ee;
+  --color-border-strong: #d4d8e0;
+
+  --color-ink: #16181d; /* სათაურები, ფასი */
+  --color-body: #4a5160; /* ძირითადი ტექსტი */
+  --color-muted: #8a91a0; /* მეტა, ძველი ფასი */
+
+  /* ── აქცენტი: ლურჯი (ნდობა / ტექნიკა) ── */
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1a3fb0;
+  --color-accent-soft: #eef3ff;
+  --color-accent-ink: #ffffff;
+
+  /* ── სტატუსები ── */
+  --color-success: #0e9f6e;
+  --color-success-soft: #e7f7f1;
+  --color-danger: #dc2626; /* ფასდაკლება, შეცდომა */
+  --color-danger-soft: #fef2f2;
+  --color-warning: #d97706;
+
+  /* ── ტიპოგრაფიის სკალა ──
+     გამსხვილებულია პირველ ვერსიასთან შედარებით (13px ბარათის სათაური
+     წვრილად იკითხებოდა). ქართული მხედრული ლათინურზე ოპტიკურად პატარაა,
+     ამიტომ იმავე რიცხვით ზომაზე უფრო წვრილად აღიქმება. */
+  --text-2xs: 0.75rem; /* 12px — ბეჯი, ბრენდის ლეიბლი */
+  --text-2xs--line-height: 1.35;
+  --text-xs: 0.8125rem; /* 13px — ბარათის მეტა */
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.875rem; /* 14px — ბარათის სათაური */
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem; /* 16px — ტექსტი */
+  --text-base--line-height: 1.65;
+  --text-lg: 1.1875rem; /* 19px — ფასი ბარათზე */
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.375rem; /* 22px — სექციის სათაური (მობ.) */
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.75rem; /* 28px — h2 */
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.125rem; /* 34px — h1 / hero (მობ.) */
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.875rem; /* 46px — hero (desktop) */
+  --text-4xl--line-height: 1.12;
+
+  /* ── ფორმა ── */
+  --radius-sm: 6px; /* ბეჯი, input */
+  --radius-md: 10px; /* ბარათი, ღილაკი */
+  --radius-lg: 16px; /* მოდალი */
+
+  /* ბარათს კიდე უჭირავს და არა ჩრდილი — ჩრდილი მხოლოდ hover-ზე */
+  --shadow-card: 0 1px 2px rgb(22 24 29 / 0.04);
+  --shadow-card-hover: 0 6px 20px rgb(22 24 29 / 0.1);
+  --shadow-modal: 0 20px 50px rgb(22 24 29 / 0.2);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* --font-noto-georgian / --font-inter მოდის next/font-იდან (app/layout.tsx) */
+  --font-display: "BPG Nino Mtavruli", var(--font-noto-georgian), sans-serif;
+  --font-sans: var(--font-noto-georgian), var(--font-inter), sans-serif;
+  --font-latin: var(--font-inter), sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+}
+
+/*
+  ლათინური/კირილიცა ლოკალები.
+  html-ს .lang-en / .lang-ru კლასი LocaleProvider-ს აყენებს.
+  BPG და Noto სტეკში რჩება, რომ შერეული ქართული სიმბოლოებიც დაიხატოს.
+  სპეციფიკურობა (0,2,1) სჯობს Tailwind-ის უტილიტებს (0,1,0) — !important არ გვჭირდება.
+*/
+html.lang-en body,
+html.lang-ru body,
+html.lang-en .font-sans,
+html.lang-ru .font-sans {
+  font-family: var(--font-inter), var(--font-noto-georgian), sans-serif;
+}
+
+html.lang-en .font-display,
+html.lang-ru .font-display {
+  font-family: var(--font-inter), "BPG Nino Mtavruli", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/*
+  ადმინის პანელი — OS-ის მშობლიური UI ფონტი.
+  საჯარო საიტის ტიპოგრაფიას არ ეხება.
+*/
+.admin-layout,
+.admin-layout * {
+  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ბარათის სათაური ყოველთვის ორ ხაზში — ბადე რომ არ "ცურავდეს" */
+.line-clamp-2-fixed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }

@@ -1,0 +1,289 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Clock, LayoutGrid, Menu, Phone, Search, X } from "lucide-react";
+import { useLocale } from "@/lib/locale-context";
+import { strings } from "@/lib/ui-strings";
+import { t } from "@/lib/i18n";
+import { LOCALES, type Category, type Locale, type SiteSettings } from "@/types";
+
+const LOCALE_LABEL: Record<Locale, string> = { ka: "ქარ", en: "ENG", ru: "РУС" };
+
+/**
+ * ნავიგაცია.
+ *
+ * მხოლოდ შუა ზოლია sticky — ზედა საკონტაქტო ზოლი და კატეგორიების რიგი
+ * გადახვევისას ქრება. სამივე რომ წებოვანი იყოს, მობილურზე ეკრანის მესამედს
+ * ნავიგაცია შეჭამდა.
+ *
+ * კატალოგის ჩამოსაშლელი mega-menu-ა ფოტოებით: 19 კატეგორიის უბრალო სია
+ * წასაკითხად რთულია, ფოტო კი ცნობადობას აჩქარებს.
+ */
+export default function Navbar({
+  categories,
+  settings,
+}: {
+  categories: Category[];
+  settings: SiteSettings;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const { locale, setLocale } = useLocale();
+  const router = useRouter();
+  const s = strings(locale);
+  const megaRef = useRef<HTMLDivElement>(null);
+
+  const path = (p: string) => `/${locale}${p}`;
+
+  // გარეთ დაჭერაზე mega-menu იხურება — hover მარტო touch-ზე არ მუშაობს
+  useEffect(() => {
+    if (!megaOpen) return;
+    function onClick(e: MouseEvent) {
+      if (megaRef.current && !megaRef.current.contains(e.target as Node)) setMegaOpen(false);
+    }
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, [megaOpen]);
+
+  function submitSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = term.trim();
+    if (q) {
+      router.push(path(`/search?q=${encodeURIComponent(q)}`));
+      setTerm("");
+    }
+  }
+
+  return (
+    <header>
+      {/* ── ზედა საკონტაქტო ზოლი ── */}
+      <div className="bg-ink text-white">
+        <div className="mx-auto flex h-9 max-w-7xl items-center gap-5 px-4">
+          {settings.phonePrimary && (
+            <a
+              href={`tel:${settings.phonePrimary}`}
+              className="flex items-center gap-1.5 text-2xs font-medium transition-opacity hover:opacity-75"
+            >
+              <Phone className="h-3.5 w-3.5 text-accent" />
+              {settings.phonePrimary}
+            </a>
+          )}
+          {settings.workingHours.ka && (
+            <span className="hidden items-center gap-1.5 text-2xs text-white/60 sm:flex">
+              <Clock className="h-3.5 w-3.5" />
+              {t(settings.workingHours, locale)}
+            </span>
+          )}
+
+          <div className="ml-auto flex items-center gap-0.5">
+            {LOCALES.map((l) => (
+              <button
+                key={l}
+                onClick={() => setLocale(l)}
+                className={`rounded-sm px-2 py-1 text-2xs font-medium transition-colors ${
+                  l === locale ? "bg-accent text-accent-ink" : "text-white/60 hover:text-white"
+                }`}
+              >
+                {LOCALE_LABEL[l]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── მთავარი ზოლი (sticky) ── */}
+      <div className="sticky top-0 z-40 border-b border-border bg-surface shadow-card">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 lg:h-18">
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="-ml-1 rounded-md p-2 text-body transition-colors hover:bg-surface-alt hover:text-ink lg:hidden"
+            aria-label={s.nav.menu}
+          >
+            <Menu className="h-6 w-6" />
+          </button>
+
+          <Link href={path("")} className="flex shrink-0 items-baseline gap-1">
+            <span className="font-display text-2xl leading-none tracking-wide text-ink">Geo</span>
+            <span className="font-display text-2xl leading-none tracking-wide text-accent">
+              Marti
+            </span>
+          </Link>
+
+          {/* კატალოგი + mega-menu */}
+          <div className="relative ml-5 hidden lg:block" ref={megaRef}>
+            <button
+              onClick={() => setMegaOpen((v) => !v)}
+              className="flex items-center gap-2 rounded-md bg-accent px-5 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+              aria-expanded={megaOpen}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              {s.nav.catalog}
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${megaOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {megaOpen && categories.length > 0 && (
+              <div className="absolute left-0 top-full mt-2 w-[46rem] rounded-lg border border-border bg-surface p-3 shadow-card-hover">
+                <ul className="grid grid-cols-3 gap-1">
+                  {categories.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        href={path(`/category/${c.slug}`)}
+                        onClick={() => setMegaOpen(false)}
+                        className="flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-accent-soft"
+                      >
+                        <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-surface-alt">
+                          {c.imageUrl && (
+                            <Image
+                              src={c.imageUrl}
+                              alt=""
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          )}
+                        </span>
+                        <span className="text-xs text-body">{t(c.name, locale)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* ძებნა */}
+          <form onSubmit={submitSearch} className="ml-auto hidden max-w-lg flex-1 lg:block">
+            <div className="flex overflow-hidden rounded-md border border-border transition-colors focus-within:border-accent">
+              <input
+                type="search"
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                placeholder={s.catalog.searchPlaceholder}
+                className="min-w-0 flex-1 bg-surface-alt px-4 py-3 text-sm text-ink outline-none"
+              />
+              <button
+                type="submit"
+                className="flex items-center bg-ink px-4 text-white transition-colors hover:bg-accent"
+                aria-label={s.nav.search}
+              >
+                <Search className="h-5 w-5" />
+              </button>
+            </div>
+          </form>
+
+          <Link
+            href={path("/search")}
+            className="ml-auto rounded-md p-2 text-body transition-colors hover:bg-surface-alt hover:text-ink lg:hidden"
+            aria-label={s.nav.search}
+          >
+            <Search className="h-6 w-6" />
+          </Link>
+        </div>
+      </div>
+
+      {/* ── კატეგორიების რიგი ── */}
+      {categories.length > 0 && (
+        <nav className="border-b border-border bg-surface">
+          <div className="mx-auto max-w-7xl px-4">
+            <ul className="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={path(`/category/${c.slug}`)}
+                    className="block whitespace-nowrap rounded-md px-3 py-2 text-xs text-body transition-colors hover:bg-accent-soft hover:text-accent"
+                  >
+                    {t(c.name, locale)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      )}
+
+      {/* ── მობილური მენიუ ── */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-ink/50" onClick={() => setMenuOpen(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85%] flex-col bg-surface">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
+              <span className="font-display text-xl text-ink">
+                Geo<span className="text-accent">Marti</span>
+              </span>
+              <button
+                onClick={() => setMenuOpen(false)}
+                className="rounded-md p-2 text-muted transition-colors hover:text-ink"
+                aria-label={s.nav.close}
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-3">
+              <Link
+                href={path("/catalog")}
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2 rounded-md bg-accent px-3 py-3 text-sm font-medium text-accent-ink"
+              >
+                <LayoutGrid className="h-4 w-4" />
+                {s.nav.catalog}
+              </Link>
+
+              <p className="px-3 pb-1 pt-4 text-2xs uppercase tracking-widest text-muted">
+                {s.nav.categories}
+              </p>
+              {categories.map((c) => (
+                <Link
+                  key={c.id}
+                  href={path(`/category/${c.slug}`)}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-surface-alt"
+                >
+                  <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md bg-surface-alt">
+                    {c.imageUrl && (
+                      <Image src={c.imageUrl} alt="" fill sizes="36px" className="object-cover" />
+                    )}
+                  </span>
+                  <span className="text-sm text-body">{t(c.name, locale)}</span>
+                </Link>
+              ))}
+
+              <div className="mt-4 border-t border-border pt-3">
+                {[
+                  { href: "/about", label: s.nav.about },
+                  { href: "/contact", label: s.nav.contact },
+                  { href: "/blog", label: s.nav.blog },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={path(item.href)}
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded-md px-3 py-2.5 text-sm text-body transition-colors hover:bg-surface-alt hover:text-ink"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+
+            {settings.phonePrimary && (
+              <a
+                href={`tel:${settings.phonePrimary}`}
+                className="flex shrink-0 items-center gap-2 border-t border-border p-4 text-sm font-medium text-accent"
+              >
+                <Phone className="h-4 w-4" />
+                {settings.phonePrimary}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

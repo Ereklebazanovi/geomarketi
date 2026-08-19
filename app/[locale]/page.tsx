@@ -1,0 +1,161 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, PackageOpen, ShieldCheck, Truck, Wrench } from "lucide-react";
+import { isLocale, t } from "@/lib/i18n";
+import { strings } from "@/lib/ui-strings";
+import { getCategories, getFeaturedProducts, getHomeSettings } from "@/lib/server-data";
+import ProductCard from "@/components/products/ProductCard";
+import HeroSlider from "@/components/home/HeroSlider";
+import { DEFAULT_LOCALE } from "@/types";
+
+export const revalidate = 300;
+
+/** ტექსტები ui-strings-იდან მოდის — იკონები კი მხოლოდ აქ ცხოვრობს. */
+const TRUST_ICONS = [ShieldCheck, Truck, Wrench] as const;
+
+export default async function HomePage({ params }: PageProps<"/[locale]">) {
+  const { locale: raw } = await params;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  const s = strings(locale);
+
+  const [home, categories, featured] = await Promise.all([
+    getHomeSettings(),
+    getCategories(),
+    getFeaturedProducts(10),
+  ]);
+
+  // ძველი ერთფოტოიანი ველიც მუშაობს — თუ სლაიდები ჯერ არ ატვირთულა
+  const heroSlides = home.heroSlides.length > 0
+    ? home.heroSlides
+    : home.heroImageUrl
+      ? [home.heroImageUrl]
+      : [];
+
+  return (
+    <>
+      {/* ─── Hero ─── */}
+      {heroSlides.length > 0 ? (
+        <HeroSlider
+          slides={heroSlides}
+          title={t(home.heroTitle, locale)}
+          subtitle={t(home.heroSubtitle, locale)}
+          ctaLabel={t(home.heroCtaLabel, locale) || s.catalog.title}
+          ctaHref={home.heroCtaHref}
+          locale={locale}
+        />
+      ) : (
+        // ფოტოს გარეშე სლაიდერს აზრი არ აქვს — მაშინ უბრალო ტექსტური ბლოკია
+        <section className="border-b border-border bg-surface">
+          <div className="mx-auto max-w-7xl px-4 py-12">
+            <h1 className="font-display max-w-2xl text-3xl leading-tight text-ink lg:text-4xl">
+              {t(home.heroTitle, locale)}
+            </h1>
+            <p className="mt-4 max-w-lg text-base text-body">{t(home.heroSubtitle, locale)}</p>
+            <Link
+              href={`/${locale}${home.heroCtaHref}`}
+              className="mt-6 inline-flex items-center gap-2 rounded-md bg-accent px-6 py-3 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+            >
+              {t(home.heroCtaLabel, locale) || s.catalog.title}
+              <ArrowRight className="h-5 w-5" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* ─── კატეგორიები ─── */}
+      {categories.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-10">
+          <div className="mb-5 flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-xl text-ink lg:text-2xl">{s.nav.categories}</h2>
+            <Link
+              href={`/${locale}/catalog`}
+              className="text-sm font-medium text-accent hover:underline"
+            >
+              {s.catalog.allProducts}
+            </Link>
+          </div>
+
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <Link
+                  href={`/${locale}/category/${category.slug}`}
+                  className="group flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface shadow-card transition-shadow hover:shadow-card-hover"
+                >
+                  <div className="relative aspect-4/3 bg-surface-alt">
+                    {category.imageUrl ? (
+                      <Image
+                        src={category.imageUrl}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 50vw, 20vw"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center text-muted">
+                        <PackageOpen className="h-6 w-6" />
+                      </span>
+                    )}
+                  </div>
+                  <span className="p-3 text-sm text-ink transition-colors group-hover:text-accent">
+                    {t(category.name, locale)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* ─── გამორჩეული პროდუქტები ─── */}
+      <section className="mx-auto max-w-7xl px-4 pb-10">
+        <div className="mb-5 flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-xl text-ink lg:text-2xl">{s.catalog.allProducts}</h2>
+        </div>
+
+        {featured.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {featured.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                locale={locale}
+                priority={index < 5}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-border-strong bg-surface p-10 text-center">
+            <PackageOpen className="mx-auto h-7 w-7 text-muted" />
+            <p className="mt-3 text-sm text-body">{s.catalog.empty}</p>
+            <p className="mt-1 text-sm text-muted">{s.home.comingSoon}</p>
+          </div>
+        )}
+      </section>
+
+      {/* ─── ნდობის ბლოკი ─── */}
+      <section className="border-t border-border bg-surface">
+        <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-3">
+          {[
+            { title: s.home.warranty, text: s.home.warrantyText },
+            { title: s.home.delivery, text: s.home.deliveryText },
+            { title: s.home.service, text: s.home.serviceText },
+          ].map(({ title, text }, index) => {
+            const Icon = TRUST_ICONS[index];
+            return (
+              <li key={title} className="flex gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-soft">
+                  <Icon className="h-5 w-5 text-accent" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">{title}</h3>
+                  <p className="mt-0.5 text-sm text-body">{text}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </>
+  );
+}

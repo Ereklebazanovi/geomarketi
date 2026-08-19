@@ -1,7 +1,41 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // firebase-admin native მოდულებს იყენებს — bundler-მა არ უნდა შეფუთოს
+  serverExternalPackages: ["firebase-admin"],
+
+  images: {
+    /*
+      ტრანსფორმაცია URL-ში ჩაისმის (f_auto, q_auto, w_) და Cloudinary თავად
+      არჩევს ფორმატს ბრაუზერის მიხედვით — Next-ის ოპტიმიზატორს გვერდს ვუვლით.
+
+      loader გლობალურად ეწერება და არა `loader` prop-ით: prop ფუნქციაა და
+      Server Component-იდან Client Component-ში ვერ სერიალიზდება.
+    */
+    loader: "custom",
+    loaderFile: "./lib/cloudinary-loader.ts",
+
+    // images.domains Next 16-ში deprecated-ია — remotePatterns გვაქვს.
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      },
+    ],
+    // Next 16-ის default [75]-ია; ბარათებზე უფრო მსუბუქი ხარისხიც გვჭირდება
+    qualities: [60, 75, 90],
+  },
+
+  async redirects() {
+    return [
+      // /admin → პირველი სამუშაო ეკრანი.
+      // კონფიგში და არა `redirect()`-ით page-ში: სერვერი მაშინვე 307-ს აბრუნებს,
+      // page-ის ვარიანტში კი ცარიელი ადმინის ჩარჩო ჯერ დაიხატებოდა და
+      // გადამისამართება მხოლოდ ჰიდრატაციის შემდეგ მოხდებოდა.
+      { source: "/admin", destination: "/admin/categories", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;
