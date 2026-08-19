@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getCategories, getProducts } from "@/lib/server-data";
+import { SITE_URL } from "@/lib/site";
 import { LOCALES } from "@/types";
 
 /**
@@ -11,7 +12,7 @@ import { LOCALES } from "@/types";
 
 export const revalidate = 3600;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://geomarti.ge";
+
 
 /** ერთი ჩანაწერი სამივე ენის hreflang-ით */
 function entry(

@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Georgian } from "next/font/google";
 import { notFound } from "next/navigation";
 import { LocaleProvider } from "@/lib/locale-context";
 import { isLocale } from "@/lib/i18n";
+import { SITE_URL } from "@/lib/site";
 import { getCategories, getSiteSettings } from "@/lib/server-data";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -38,7 +39,7 @@ const inter = Inter({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://geomarti.ge";
+
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

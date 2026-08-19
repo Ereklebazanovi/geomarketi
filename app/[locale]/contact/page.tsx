@@ -3,6 +3,7 @@ import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { isLocale, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import { getSiteSettings } from "@/lib/server-data";
+import { SITE_URL } from "@/lib/site";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
 export const revalidate = 300;
@@ -43,7 +44,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
     "@type": "Organization",
     name: "Geo Marti",
     legalName: s.footer.legal,
-    url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://geomarti.ge",
+    url: SITE_URL,
     ...(settings.email ? { email: settings.email } : {}),
     ...(settings.phonePrimary ? { telephone: settings.phonePrimary } : {}),
     ...(settings.address.ka
