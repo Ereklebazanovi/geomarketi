@@ -91,39 +91,25 @@ async function main() {
   );
   await expect("orders წაკითხვა", false, () => getDocs(collection(db, "orders")));
 
-  // ლიდის შექმნა ანონიმურად უნდა შეიძლებოდეს — ეს "მოითხოვე შეთავაზება" ფორმაა
-  let leadId: string | null = null;
-  await expect("ლიდის შექმნა (სწორი ველებით)", true, async () => {
-    const ref = await addDoc(collection(db, "leads"), {
+  /*
+    ლიდს ახლა მხოლოდ სერვერი წერს (/api/leads, Admin SDK). კლიენტიდან
+    პირდაპირი ჩაწერა უნდა დაიბლოკოს — თორემ ლიდი პანელში მოხვდებოდა
+    ელფოსტის შეტყობინების გარეშე.
+  */
+  await expect("ლიდის შექმნა კლიენტიდან", false, () =>
+    addDoc(collection(db, "leads"), {
       name: "წესების ტესტი",
       phone: "+995500000000",
       productId: "__test__",
       productTitle: "ტესტი",
       status: "new",
       createdAt: serverTimestamp(),
-    });
-    leadId = ref.id;
-  });
-
-  await expect("ლიდის შექმნა status: done-ით", false, () =>
-    addDoc(collection(db, "leads"), {
-      name: "ტესტი",
-      phone: "+995500000000",
-      productId: "__test__",
-      status: "done",
-      createdAt: serverTimestamp(),
     }),
   );
 
-  if (leadId) {
-    // ანონიმური წაშლა უნდა ჩავარდეს — ესეც შემოწმებაა
-    await expect("სატესტო ლიდის წაშლა ანონიმურად", false, () =>
-      deleteDoc(doc(db, "leads", leadId as string)),
-    );
-    console.log(
-      `\n  ℹ სატესტო ლიდი დარჩა ბაზაში (id: ${leadId}) — წაშალე ადმინკიდან "მოთხოვნები"-ში.`,
-    );
-  }
+  await expect("ლიდის წაშლა ანონიმურად", false, () =>
+    deleteDoc(doc(db, "leads", "zz-rules-check")),
+  );
 
   if (failures === 0) {
     console.log("\n✓ ყველა შემოწმება გავიდა — წესები სწორად მუშაობს.\n");

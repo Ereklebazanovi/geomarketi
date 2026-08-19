@@ -21,16 +21,13 @@ service cloud.firestore {
     match /blog/{id}       { allow read: if true; allow write: if isAdmin(); }
     match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
 
-    // ლიდს ქმნის ანონიმური ვიზიტორი, კითხულობს მხოლოდ ადმინი.
+    // ლიდს ჩაწერს მხოლოდ სერვერი Admin SDK-ით (/api/leads), კითხულობს ადმინი.
+    //
+    // ⚠ ანონიმური `create` განზრახ დახურულია. თუ კლიენტს პირდაპირ ჩაწერის
+    // საშუალება აქვს, ლიდი პანელში მოხვდება ელფოსტის შეტყობინების გარეშე —
+    // ანუ შეთავაზების „ორ ადგილას მიდის" პირობა დაირღვევა.
     match /leads/{id} {
-      allow create: if request.resource.data.keys().hasAll(['name','phone','productId','status','createdAt'])
-                    && request.resource.data.status == 'new'
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.name.size() <= 100
-                    && request.resource.data.phone is string
-                    && request.resource.data.phone.size() > 0
-                    && request.resource.data.phone.size() <= 30;
+      allow create: if false;
       allow read, update, delete: if isAdmin();
     }
 
