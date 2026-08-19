@@ -8,7 +8,7 @@ import ProductCard from "@/components/products/ProductCard";
 import HeroSlider from "@/components/home/HeroSlider";
 import { DEFAULT_LOCALE } from "@/types";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 /** ტექსტები ui-strings-იდან მოდის — იკონები კი მხოლოდ აქ ცხოვრობს. */
 const TRUST_ICONS = [ShieldCheck, Truck, Wrench] as const;

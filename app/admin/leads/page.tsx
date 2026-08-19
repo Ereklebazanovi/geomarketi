@@ -6,6 +6,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -43,8 +44,13 @@ export default function AdminLeadsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    // real-time: ახალი მოთხოვნა გვერდის განახლების გარეშე უნდა გამოჩნდეს
-    const q = query(collection(db, "leads"), orderBy("createdAt", "desc"));
+    /*
+      real-time: ახალი მოთხოვნა გვერდის განახლების გარეშე უნდა გამოჩნდეს.
+
+      ⚠ `limit` აუცილებელია: ლიმიტის გარეშე მსმენელი მთელ კოლექციას იკითხავს
+      და ბაზის კვოტას ჭამს. ძველი მოთხოვნები ისედაც დამუშავებულია.
+    */
+    const q = query(collection(db, "leads"), orderBy("createdAt", "desc"), limit(200));
     return onSnapshot(
       q,
       (snap) => {

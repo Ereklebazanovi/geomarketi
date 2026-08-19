@@ -6,7 +6,7 @@ import { getSiteSettings } from "@/lib/server-data";
 import { SITE_URL } from "@/lib/site";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));

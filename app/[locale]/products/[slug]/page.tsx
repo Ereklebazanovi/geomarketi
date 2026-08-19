@@ -14,7 +14,7 @@ import ProductDetailClient from "@/components/products/ProductDetailClient";
 import ProductCard from "@/components/products/ProductCard";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 /**
  * პროდუქტები build-ზე არ პრერენდერდება: 400 პროდუქტი × 3 ენა = 1200 გვერდი,

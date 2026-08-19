@@ -8,7 +8,7 @@ import { getCategories, getCategoryBySlug, getProducts } from "@/lib/server-data
 import ProductGrid from "@/components/products/ProductGrid";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 /** ყველა კატეგორია × სამი ენა build-ზე პრერენდერდება. */
 export async function generateStaticParams() {

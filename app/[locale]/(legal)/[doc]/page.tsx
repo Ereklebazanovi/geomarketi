@@ -13,7 +13,7 @@ import { DEFAULT_LOCALE, LOCALES } from "@/types";
  * განსხვავება მხოლოდ შიგთავსშია, რომელიც content/legal.ts-შია.
  */
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 const SLUGS = Object.keys(LEGAL_DOCUMENTS) as LegalDocument["slug"][];
 

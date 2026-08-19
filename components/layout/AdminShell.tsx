@@ -20,7 +20,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 
@@ -195,10 +195,16 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     }
   }, [isAdmin, loading, isLoginPage, router]);
 
-  // ახალი მოთხოვნების badge — real-time, ამიტომ კლიენტის SDK
+  /*
+    ახალი მოთხოვნების badge — real-time, ამიტომ კლიენტის SDK.
+
+    ⚠ `limit` აუცილებელია: მსმენელი ყოველ დამატებაზე ხელახლა კითხულობს
+    შესაბამის დოკუმენტებს და გახსნილი ადმინკა მთელი დღე მუშაობს. badge-ს
+    ზუსტი რიცხვი 99-ს შემდეგ ისედაც არ სჭირდება.
+  */
   useEffect(() => {
     if (!isAdmin) return;
-    const q = query(collection(db, "leads"), where("status", "==", "new"));
+    const q = query(collection(db, "leads"), where("status", "==", "new"), limit(100));
     return onSnapshot(
       q,
       (snap) => setNewLeads(snap.size),

@@ -6,7 +6,7 @@ import { getCategories, getProducts } from "@/lib/server-data";
 import SearchClient from "@/components/products/SearchClient";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));

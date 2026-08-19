@@ -62,7 +62,7 @@ export const viewport: Viewport = {
  * §10.3: ISR და არა force-dynamic — ყოველი ვიზიტი Firestore-ის წაკითხვას
  * აღარ ნიშნავს. ადმინის ცვლილებაზე /api/admin/revalidate ასუფთავებს.
  */
-export const revalidate = 300;
+export const revalidate = 1800;
 
 /** სამივე ლოკალი build-ზე პრერენდერდება. */
 export function generateStaticParams() {

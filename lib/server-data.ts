@@ -13,14 +13,55 @@ import type {
 /**
  * საჯარო გვერდების მონაცემები — სერვერზე, Admin SDK-ით.
  *
- * გვერდები ISR-ზეა (`revalidate = 300`), ანუ ეს ფუნქციები ყოველ ვიზიტზე კი არა,
- * 5 წუთში ერთხელ სრულდება; ადმინის ცვლილებაზე კი /api/admin/revalidate ასუფთავებს.
+ * გვერდები ISR-ზეა (`revalidate = 1800`), ანუ ეს ფუნქციები ყოველ ვიზიტზე კი არა,
+ * ნახევარ საათში ერთხელ სრულდება; ადმინის ცვლილებაზე კი /api/admin/revalidate
+ * ასუფთავებს, ამიტომ გრძელი ინტერვალი კლიენტს არ აყოვნებს.
  *
  * ⚠ Timestamp-ები აქვე იშლება რიცხვად: Firestore-ის Timestamp კლასის ინსტანციაა
  * და Client Component-ში პირდაპირ ვერ გადავა.
  */
 
 type Doc = FirebaseFirestore.QueryDocumentSnapshot | FirebaseFirestore.DocumentSnapshot;
+
+/*
+  ── წაკითხვების დამახსოვრება პროცესის დონეზე ──
+
+  ⚠ რატომ არსებობს: `next build` ~100 გვერდს ხატავს და თითოეული ლეიაუტი
+  `settings/general`-საც კითხულობს და კატეგორიების მთელ კოლექციასაც. ეს
+  ერთი build-ისთვის რამდენიმე ათასი წაკითხვაა და 2026-08-19-ს Firestore-ის
+  უფასო დღიური ლიმიტი სწორედ ამან ამოწურა: build ჩავარდა
+  `RESOURCE_EXHAUSTED`-ით და საიტი ვერ განთავსდა.
+
+  ვინაიდან build ერთი პროცესია (უფრო სწორად რამდენიმე worker-ი), მოდულის
+  დონეზე დამახსოვრება იმავე მონაცემს ერთხელ კითხულობს და ასეულობით
+  გამეორებას აქრობს.
+
+  Next-ის `use cache` განზრახ არ გამოგვიყენებია: ის `cacheComponents: true`-ს
+  ითხოვს, რაც მთელ რენდერის მოდელს ცვლის (PPR) და გაშვების წინ სახიფათოა.
+
+  TTL მოკლეა, რომ ადმინის ცვლილება არ დაიკარგოს: ISR ისედაც `revalidate`-ს
+  ელოდება, ეს კი მხოლოდ ერთი რენდერის ტალღის შიგნით ზოგავს წაკითხვებს.
+*/
+const MEMO_TTL_MS = 60_000;
+
+type Entry = { value: Promise<unknown>; at: number };
+const memoStore = new Map<string, Entry>();
+
+function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = memoStore.get(key);
+  if (hit && now - hit.at < MEMO_TTL_MS) return hit.value as Promise<T>;
+
+  const value = load().catch((err) => {
+    // ჩავარდნილი მოთხოვნა არ უნდა დარჩეს ქეშში, თორემ ერთი შეცდომა
+    // მთელ TTL-ს გაანადგურებს
+    memoStore.delete(key);
+    throw err;
+  });
+
+  memoStore.set(key, { value, at: now });
+  return value;
+}
 
 function millis(value: unknown): number {
   if (value && typeof value === "object" && "toMillis" in value) {
@@ -73,17 +114,21 @@ function mapProduct(doc: Doc): Product {
   };
 }
 
-/** ხილული კატეგორიები, რიგითობით. */
+/** ხილული კატეგორიები, რიგითობით. ლეიაუტიდან ყოველ გვერდზე იძახება. */
 export async function getCategories(): Promise<Category[]> {
-  const snap = await getAdminDb().collection("categories").orderBy("priority").get();
-  return snap.docs.map(mapCategory).filter((c) => c.isActive);
+  return memo("categories", async () => {
+    const snap = await getAdminDb().collection("categories").orderBy("priority").get();
+    return snap.docs.map(mapCategory).filter((c) => c.isActive);
+  });
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
-  const doc = await getAdminDb().collection("categories").doc(slug).get();
-  if (!doc.exists) return null;
-  const category = mapCategory(doc);
-  return category.isActive ? category : null;
+  return memo(`category:${slug}`, async () => {
+    const doc = await getAdminDb().collection("categories").doc(slug).get();
+    if (!doc.exists) return null;
+    const category = mapCategory(doc);
+    return category.isActive ? category : null;
+  });
 }
 
 type ProductQuery = {
@@ -92,25 +137,34 @@ type ProductQuery = {
 };
 
 export async function getProducts({ categoryId, limit }: ProductQuery = {}): Promise<Product[]> {
-  let ref = getAdminDb().collection("products").where("isActive", "==", true);
-  if (categoryId) ref = ref.where("categoryId", "==", categoryId);
-
   /*
-    სორტირება მეხსიერებაში ხდება და არა orderBy-ით: `where` + `orderBy` სხვა
-    ველზე Firestore-ში კომპოზიტურ ინდექსს მოითხოვს, კატალოგი კი 400 პროდუქტია —
-    ეს მოცულობა ინდექსის მართვას არ ღირს.
+    ⚠ `limit` ქეშის გასაღებში არ შედის: ის მხოლოდ ჭრის უკვე დალაგებულ სიას.
+    ერთი კატეგორია სამივე ენაზე ერთსა და იმავე მოთხოვნას აგზავნიდა, ანუ
+    სამჯერ იკითხებოდა იგივე მონაცემი.
   */
-  const snap = await ref.get();
-  const products = snap.docs.map(mapProduct).sort((a, b) => b.createdAt - a.createdAt);
+  const all = await memo(`products:${categoryId ?? "all"}`, async () => {
+    let ref = getAdminDb().collection("products").where("isActive", "==", true);
+    if (categoryId) ref = ref.where("categoryId", "==", categoryId);
 
-  return limit ? products.slice(0, limit) : products;
+    /*
+      სორტირება მეხსიერებაში ხდება და არა orderBy-ით: `where` + `orderBy` სხვა
+      ველზე Firestore-ში კომპოზიტურ ინდექსს მოითხოვს, კატალოგი კი 400 პროდუქტია —
+      ეს მოცულობა ინდექსის მართვას არ ღირს.
+    */
+    const snap = await ref.get();
+    return snap.docs.map(mapProduct).sort((a, b) => b.createdAt - a.createdAt);
+  });
+
+  return limit ? all.slice(0, limit) : all;
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const doc = await getAdminDb().collection("products").doc(slug).get();
-  if (!doc.exists) return null;
-  const product = mapProduct(doc);
-  return product.isActive ? product : null;
+  return memo(`product:${slug}`, async () => {
+    const doc = await getAdminDb().collection("products").doc(slug).get();
+    if (!doc.exists) return null;
+    const product = mapProduct(doc);
+    return product.isActive ? product : null;
+  });
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -133,6 +187,10 @@ const DEFAULT_SETTINGS: SiteSettings = {
  * შესაბამის ბლოკს — და არა "undefined"-ს ფუთერში.
  */
 export async function getSiteSettings(): Promise<SiteSettings> {
+  return memo("settings:general", loadSiteSettings);
+}
+
+async function loadSiteSettings(): Promise<SiteSettings> {
   const doc = await getAdminDb().collection("settings").doc("general").get();
   if (!doc.exists) return DEFAULT_SETTINGS;
   const d = doc.data() ?? {};
@@ -163,6 +221,10 @@ const DEFAULT_HOME: HomeSettings = {
 };
 
 export async function getHomeSettings(): Promise<HomeSettings> {
+  return memo("settings:home", loadHomeSettings);
+}
+
+async function loadHomeSettings(): Promise<HomeSettings> {
   const doc = await getAdminDb().collection("settings").doc("home").get();
   if (!doc.exists) return DEFAULT_HOME;
   const d = doc.data() ?? {};
@@ -186,12 +248,15 @@ export async function getHomeSettings(): Promise<HomeSettings> {
 export async function getFeaturedProducts(count = 10): Promise<Product[]> {
   const home = await getHomeSettings();
 
-  if (home.featuredProductIds.length > 0) {
-    const db = getAdminDb();
-    const docs = await db.getAll(
-      ...home.featuredProductIds.slice(0, count).map((id) => db.collection("products").doc(id)),
-    );
-    const picked = docs.filter((d) => d.exists).map(mapProduct).filter((p) => p.isActive);
+  const ids = home.featuredProductIds.slice(0, count);
+
+  if (ids.length > 0) {
+    // მთავარი გვერდი სამივე ენაზე ერთსა და იმავე დოკუმენტებს იღებდა
+    const picked = await memo(`featured:${ids.join(",")}`, async () => {
+      const db = getAdminDb();
+      const docs = await db.getAll(...ids.map((id) => db.collection("products").doc(id)));
+      return docs.filter((d) => d.exists).map(mapProduct).filter((p) => p.isActive);
+    });
     if (picked.length > 0) return picked;
   }
 
@@ -199,8 +264,13 @@ export async function getFeaturedProducts(count = 10): Promise<Product[]> {
 }
 
 export async function getBlogPosts(limit?: number): Promise<BlogPost[]> {
+  const posts = await memo("blog:published", loadBlogPosts);
+  return limit ? posts.slice(0, limit) : posts;
+}
+
+async function loadBlogPosts(): Promise<BlogPost[]> {
   const snap = await getAdminDb().collection("blog").where("isPublished", "==", true).get();
-  const posts = snap.docs
+  return snap.docs
     .map((doc) => {
       const d = doc.data();
       return {
@@ -215,6 +285,4 @@ export async function getBlogPosts(limit?: number): Promise<BlogPost[]> {
       };
     })
     .sort((a, b) => b.publishedAt - a.publishedAt);
-
-  return limit ? posts.slice(0, limit) : posts;
 }
