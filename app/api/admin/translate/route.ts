@@ -1,4 +1,4 @@
-import { verifyAdmin } from "@/lib/firebase-admin";
+import { verifyAdmin } from "@/lib/admin-auth";
 
 /**
  * ავტო-თარგმანი MyMemory API-ით.

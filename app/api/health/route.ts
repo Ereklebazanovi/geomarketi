@@ -25,6 +25,7 @@ export async function GET() {
     await probe("firebase-admin/auth", () => import("firebase-admin/auth")),
     await probe("firebase-admin/firestore", () => import("firebase-admin/firestore")),
     await probe("lib/firebase-admin", () => import("@/lib/firebase-admin")),
+    await probe("lib/admin-auth", () => import("@/lib/admin-auth")),
   );
 
   return Response.json({

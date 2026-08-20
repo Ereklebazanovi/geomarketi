@@ -1,7 +1,22 @@
 import "server-only";
 import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
-import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
+
+/*
+  ⚠ `firebase-admin/auth` აქ განზრახ არ იმპორტირდება.
+
+  firebase-admin Next-ის ჩაშენებული სიით external-ია, ანუ runtime-ზე
+  `require()`-ით იტვირთება. `auth` ქვემოდული jwks-rsa-ზე გადის, ის კი
+  jose@6-ზე, რომელიც სუფთა ESM-ია — Vercel-ზე ეს ERR_REQUIRE_ESM-ია და
+  მოდულის ჩატვირთვა მთლიანად ვარდება.
+
+  სანამ ეს ფაილი auth-საც იმპორტავდა, ყველა API route 500-ს აბრუნებდა,
+  მათ შორის ლიდის ფორმა, რომელსაც ავტორიზაცია საერთოდ არ სჭირდება.
+  `app` და `firestore` ქვემოდულები გამართულად იტვირთება.
+
+  ავტორიზაცია გატანილია lib/admin-auth.ts-ში: მას მხოლოდ /api/admin/*
+  იმპორტავს და ამ ჯაჭვს საჯარო გზები აღარ ეხება.
+*/
 
 /**
  * Admin SDK — ზარმაცი ინიციალიზაციით.
@@ -32,33 +47,9 @@ function getAdminApp(): App {
   return app;
 }
 
-export function getAdminAuth(): Auth {
-  return getAuth(getAdminApp());
-}
-
 export function getAdminDb(): Firestore {
   return getFirestore(getAdminApp());
 }
 
-/**
- * ადმინის ავტორიზაცია API route-ებისთვის.
- *
- * ⚠ ტოკენის ვალიდობა საკმარისი არ არის: თუ Firebase Console-ში self-signup
- * ჩართულია, ნებისმიერ დარეგისტრირებულს ექნება ვალიდური ტოკენი. ამიტომ
- * `admins/{uid}` დოკუმენტის არსებობასაც ვამოწმებთ — ზუსტად ისე, როგორც
- * Firestore-ის წესებში.
- *
- * @returns ადმინის uid, ან null თუ წვდომა არ აქვს
- */
-export async function verifyAdmin(request: Request): Promise<string | null> {
-  const header = request.headers.get("authorization");
-  if (!header?.startsWith("Bearer ")) return null;
-
-  try {
-    const decoded = await getAdminAuth().verifyIdToken(header.slice(7));
-    const adminDoc = await getAdminDb().collection("admins").doc(decoded.uid).get();
-    return adminDoc.exists ? decoded.uid : null;
-  } catch {
-    return null;
-  }
-}
+/** ხელმისაწვდომია lib/admin-auth.ts-ისთვის, რომ App ერთი დარჩეს. */
+export { getAdminApp };

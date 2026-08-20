@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { verifyAdmin } from "@/lib/firebase-admin";
+import { verifyAdmin } from "@/lib/admin-auth";
 
 /**
  * ISR-ის ინვალიდაცია ადმინის ცვლილების შემდეგ.
