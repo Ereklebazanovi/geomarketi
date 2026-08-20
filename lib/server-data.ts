@@ -49,8 +49,19 @@ const memoStore = new Map<string, Entry>();
 
 function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
   const now = Date.now();
+
+  /*
+    დიაგნოსტიკა: `GM_DEBUG_READS=1 npm run build` ბეჭდავს ორ სახეობას —
+    `[call]` რამდენჯერ მოითხოვა კოდმა და `[read]` რამდენჯერ მივიდა ბაზამდე.
+    სხვაობა გვიჩვენებს, დამახსოვრება მუშაობს თუ არა. ლიმიტის ამოწურვის
+    შემდეგ ეს ერთადერთი გზა იყო ეფექტი გაგვეზომა და არა გვევარაუდა.
+  */
+  if (process.env.GM_DEBUG_READS) console.error(`[call] ${key}`);
+
   const hit = memoStore.get(key);
   if (hit && now - hit.at < MEMO_TTL_MS) return hit.value as Promise<T>;
+
+  if (process.env.GM_DEBUG_READS) console.error(`[read] ${key}`);
 
   const value = load().catch((err) => {
     // ჩავარდნილი მოთხოვნა არ უნდა დარჩეს ქეშში, თორემ ერთი შეცდომა
