@@ -1,8 +1,20 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // firebase-admin native მოდულებს იყენებს — bundler-მა არ უნდა შეფუთოს
-  serverExternalPackages: ["firebase-admin"],
+  /*
+    ⚠ `serverExternalPackages: ["firebase-admin"]` აქ იყო და მოხსნილია.
+
+    გარეთ დატოვებული პაკეტი runtime-ზე `require()`-ით იტვირთება. Vercel-ზე
+    ეს ჯაჭვი წყდებოდა: firebase-admin/auth → jwks-rsa → jose@6, რომელიც
+    სუფთა ESM-ია, და ფუნქცია ჩატვირთვისავე ვარდებოდა ERR_REQUIRE_ESM-ით.
+    შედეგად ყველა API route 500-ს აბრუნებდა, `/api/app` და `/firestore` კი
+    იტვირთებოდა — ანუ მარტო `auth` იყო გატეხილი.
+
+    ლოკალურად არ ჩანდა, რადგან Node-ის require(ESM) იქ მუშაობს.
+    jose-ის ვერსიის დაწევა გამოსავალი არ არის: jwks-rsa `^6.1.3`-ს ითხოვს.
+
+    შეფუთვისას ESM/CJS build-ზე წყდება და runtime-ზე require აღარ ხდება.
+  */
 
   images: {
     /*
