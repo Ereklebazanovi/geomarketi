@@ -4,9 +4,13 @@
  * გაშვება:
  *   npm run create:admin -- admin@geomarti.ge "პაროლი123"
  *
+ * დავიწყებული პაროლის შეცვლა (მომხმარებელი უკვე არსებობს):
+ *   npm run create:admin -- admin@geomarti.ge "ახალიპაროლი" --set-password
+ *
  * რას აკეთებს:
  *   1. ქმნის (ან პოულობს) Firebase Auth-ის მომხმარებელს
- *   2. წერს `admins/{uid}` დოკუმენტს — სწორედ ეს ანიჭებს წვდომას
+ *   2. `--set-password`-ით არსებულს პაროლს უცვლის
+ *   3. წერს `admins/{uid}` დოკუმენტს — სწორედ ეს ანიჭებს წვდომას
  *
  * ⚠ `admins` კოლექციაში ჩაწერა Firestore-ის წესებით აკრძალულია (`allow write: if false`),
  * ანუ ადმინის დამატება მხოლოდ Admin SDK-იდან შეიძლება — ბრაუზერიდან ვერავინ
@@ -50,11 +54,25 @@ async function main() {
   const auth = getAuth();
   const db = getFirestore();
 
+  /*
+    არსებულ მომხმარებელს პაროლი ნაგულისხმევად არ ეცვლება: სკრიპტის ორჯერ
+    გაშვება შემთხვევით არავის უნდა ჩამოართვას წვდომა. დავიწყებული პაროლის
+    შემთხვევაში საჭიროა ცხადი დათქმა.
+  */
+  const setPassword = process.argv.includes("--set-password");
+
   let uid: string;
   try {
     const existing = await auth.getUserByEmail(email);
     uid = existing.uid;
-    console.log(`ℹ მომხმარებელი უკვე არსებობს: ${email}`);
+
+    if (setPassword) {
+      await auth.updateUser(uid, { password });
+      console.log(`↻ პაროლი შეიცვალა: ${email}`);
+    } else {
+      console.log(`ℹ მომხმარებელი უკვე არსებობს: ${email}`);
+      console.log("  პაროლის შესაცვლელად დაამატე --set-password");
+    }
   } catch {
     const created = await auth.createUser({ email, password, emailVerified: true });
     uid = created.uid;
