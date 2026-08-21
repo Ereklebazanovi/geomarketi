@@ -95,13 +95,12 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/cate
         </p>
         {description && <p className="mt-3 max-w-3xl text-base text-body">{description}</p>}
       </header>
-
       <ProductGrid
-        products={products}
-        categories={categories}
-        locale={locale}
-        showCategoryFilter={false}
-      />
+          products={products}
+          categories={categories}
+          locale={locale}
+          showCategoryFilter={false}
+        />
     </div>
   );
 }

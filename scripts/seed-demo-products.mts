@@ -111,6 +111,26 @@ async function resolvePhoto(photoId: string, categoryId: string, report: string[
   return url;
 }
 
+/*
+  ── დამატების თარიღი ──
+
+  ⚠ ყველა ჩანაწერს ერთი `serverTimestamp()` რომ ჰქონდეს, "ჯერ ახალი"
+  დალაგება ჩაწერის რიგს იმეორებს. შედეგად კატალოგი შეთავაზების
+  კატეგორიებით იწყებოდა და პირველი თორმეტი ბარათი ფასის გარეშე იყო —
+  მაღაზიისთვის ყველაზე ცუდი პირველი ეკრანი.
+
+  id-დან გამოთვლილი სტაბილური რიცხვი თარიღებს ბოლო 90 დღეზე ფანტავს:
+  კატეგორიები ერევა, შედეგი კი ყოველ გაშვებაზე ერთი და იგივეა.
+*/
+const SPREAD_DAYS = 90;
+
+function seededCreatedAt(id: string): Date {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  const offsetMs = (hash % (SPREAD_DAYS * 24 * 60)) * 60_000;
+  return new Date(Date.now() - offsetMs);
+}
+
 function toFirestore(item: DemoProduct, images: string[]) {
   return {
     slug: item.id,
@@ -183,7 +203,7 @@ async function main() {
       await db
         .collection("products")
         .doc(item.id)
-        .set({ ...toFirestore(item, images), createdAt: FieldValue.serverTimestamp() });
+        .set({ ...toFirestore(item, images), createdAt: seededCreatedAt(item.id) });
 
       done++;
       console.log(`  + ${item.id}`);

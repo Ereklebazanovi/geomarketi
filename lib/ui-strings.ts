@@ -54,6 +54,10 @@ export type UiStrings = {
     from: string;
     to: string;
     allBrands: string;
+    showMore: string;
+    showLess: string;
+    activeFilters: string;
+    showResults: string;
     found: string;
     resultsFor: string;
     searchHint: string;
@@ -159,6 +163,10 @@ const UI: Record<Locale, UiStrings> = {
       from: "დან",
       to: "მდე",
       allBrands: "ყველა ბრენდი",
+      showMore: "მეტის ჩვენება",
+      showLess: "ნაკლების ჩვენება",
+      activeFilters: "არჩეული",
+      showResults: "ჩვენება",
       found: "ნაპოვნია",
       resultsFor: "ძებნის შედეგი",
       searchHint: "ჩაწერეთ პროდუქტის დასახელება ან ბრენდი.",
@@ -263,6 +271,10 @@ const UI: Record<Locale, UiStrings> = {
       from: "From",
       to: "To",
       allBrands: "All brands",
+      showMore: "Show more",
+      showLess: "Show less",
+      activeFilters: "Selected",
+      showResults: "Show",
       found: "Found",
       resultsFor: "Search results",
       searchHint: "Enter a product name or brand.",
@@ -367,6 +379,10 @@ const UI: Record<Locale, UiStrings> = {
       from: "От",
       to: "До",
       allBrands: "Все бренды",
+      showMore: "Показать ещё",
+      showLess: "Показать меньше",
+      activeFilters: "Выбрано",
+      showResults: "Показать",
       found: "Найдено",
       resultsFor: "Результаты поиска",
       searchHint: "Введите название товара или бренд.",
