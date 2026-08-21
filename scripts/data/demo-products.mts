@@ -662,7 +662,7 @@ const CLIMATE: DemoProduct[] = [
     brand: "Midea",
     sku: "MSAGBU-09",
     price: 1290,
-    photos: ["photo-1614633833026-0820552978b6", "photo-1581094794329-c8112a89af12"],
+    photos: ["photo-1718203862467-c33159fdc504", "photo-1581094794329-c8112a89af12"],
     specs: [
       { k: "power", v: u("9000 BTU") },
       { k: "area", v: { ka: "22 კვ.მ-მდე", en: "up to 22 sq m", ru: "до 22 кв.м" } },
@@ -815,7 +815,7 @@ const KITCHEN: DemoProduct[] = [
     sku: "GDV1-EU",
     price: 649,
     oldPrice: 799,
-    photos: ["photo-1517668808822-9ebb02f2a0e6", "photo-1495474472287-4d71bcdd2085"],
+    photos: ["photo-1495474472287-4d71bcdd2085", "photo-1517668808822-9ebb02f2a0e6"],
     specs: [
       { k: "capacity", v: u("1.1 L") },
       { k: "power", v: u("1500 W") },
@@ -892,7 +892,7 @@ const HOUSEHOLD: DemoProduct[] = [
     sku: "RCNA406E35ZXB",
     price: 2450,
     oldPrice: 2790,
-    photos: ["photo-1571175443880-49e1d25b2bc5", "photo-1721613877687-c9099b698faa"],
+    photos: ["photo-1584568694244-14fbdf83bd30", "photo-1571175443880-49e1d25b2bc5"],
     specs: [
       { k: "capacity", v: u("362 L") },
       { k: "energy", v: u("A++") },
@@ -930,7 +930,7 @@ const HOUSEHOLD: DemoProduct[] = [
     brand: "Bosch",
     sku: "SMS25AW01R",
     price: 1990,
-    photos: ["photo-1584622650111-993a426fbf0a", "photo-1556911220-bff31c812dba"],
+    photos: ["photo-1556911220-bff31c812dba", "photo-1584622650111-993a426fbf0a"],
     specs: [
       { k: "capacity", v: { ka: "12 კომპლექტი", en: "12 place settings", ru: "12 комплектов" } },
       { k: "energy", v: u("A++") },
@@ -967,7 +967,7 @@ const HOUSEHOLD: DemoProduct[] = [
     sku: "LUT5NF28W0",
     price: 2190,
     inStock: false,
-    photos: ["photo-1571175443880-49e1d25b2bc5", "photo-1584568694244-14fbdf83bd30"],
+    photos: ["photo-1584568694244-14fbdf83bd30", "photo-1571175443880-49e1d25b2bc5"],
     specs: [
       { k: "capacity", v: u("280 L") },
       { k: "energy", v: u("A+") },
@@ -1060,7 +1060,7 @@ const AUTO: DemoProduct[] = [
     sku: "SUCX040101",
     price: 89,
     inStock: false,
-    photos: ["photo-1503736334956-4c8f8e92946d", "photo-1449965408869-eaa3f722e40d"],
+    photos: ["photo-1449965408869-eaa3f722e40d", "photo-1503736334956-4c8f8e92946d"],
     specs: [{ k: "power", v: u("15 W") }],
   },
 ];
@@ -1544,7 +1544,7 @@ const INDUSTRIAL: DemoProduct[] = [
     brand: "",
     sku: "",
     price: null,
-    photos: ["photo-1581092160562-40aa08e78837", "photo-1717386255773-1e3037c81788"],
+    photos: ["photo-1717386255773-1e3037c81788", "photo-1581092918056-0c4c3acd3789"],
     specs: [{ k: "size", v: { ka: "პროექტით", en: "Per project", ru: "По проекту" } }],
   },
 ];
