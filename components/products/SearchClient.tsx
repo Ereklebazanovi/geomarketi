@@ -73,11 +73,20 @@ export default function SearchClient({
 
       <div className="relative mb-6 max-w-2xl">
         <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+        {/*
+          ⚠ `type="text"` და არა `type="search"`: Chrome-ი საძებნ ველს
+          საკუთარ გასუფთავების ჯვარს უხატავს და ჩვენს ღილაკთან ერთად ორი
+          ერთნაირი ჯვარი გამოდიოდა. ჩვენი ღილაკი დარჩა, რადგან ის ყველა
+          ბრაუზერში ერთნაირად გამოიყურება (Firefox ნეიტივს საერთოდ არ ხატავს)
+          და aria-label აქვს.
+        */}
         <input
-          type="search"
+          type="text"
           autoFocus
           value={term}
           onChange={(e) => setTerm(e.target.value)}
+          // ნეიტივ ველს Escape თვითონ ასუფთავებდა — ეს ქცევა შენარჩუნებულია
+          onKeyDown={(e) => e.key === "Escape" && setTerm("")}
           placeholder={s.catalog.searchPlaceholder}
           className="w-full rounded-md border border-border bg-surface py-3.5 pl-12 pr-11 text-base text-ink outline-none transition-colors focus:border-accent"
         />
