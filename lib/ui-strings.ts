@@ -15,6 +15,7 @@ export type UiStrings = {
     home: string;
     catalog: string;
     categories: string;
+    allCategories: string;
     blog: string;
     about: string;
     contact: string;
@@ -119,6 +120,7 @@ const UI: Record<Locale, UiStrings> = {
       home: "მთავარი",
       catalog: "კატალოგი",
       categories: "კატეგორიები",
+      allCategories: "ყველა კატეგორია",
       blog: "ბლოგი",
       about: "ჩვენს შესახებ",
       contact: "კონტაქტი",
@@ -222,6 +224,7 @@ const UI: Record<Locale, UiStrings> = {
       home: "Home",
       catalog: "Catalog",
       categories: "Categories",
+      allCategories: "All categories",
       blog: "Blog",
       about: "About us",
       contact: "Contact",
@@ -325,6 +328,7 @@ const UI: Record<Locale, UiStrings> = {
       home: "Главная",
       catalog: "Каталог",
       categories: "Категории",
+      allCategories: "Все категории",
       blog: "Блог",
       about: "О нас",
       contact: "Контакты",

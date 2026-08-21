@@ -198,7 +198,7 @@ export default function ProductGrid({
             )}
           </button>
 
-          <span className="text-sm text-muted">
+          <span className="whitespace-nowrap text-sm text-muted">
             {s.catalog.found}: {visible.length}
           </span>
 

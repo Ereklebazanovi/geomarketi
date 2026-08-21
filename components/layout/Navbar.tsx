@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Clock, LayoutGrid, Menu, Phone, Search, X } from "lucide-react";
 import { useLocale } from "@/lib/locale-context";
@@ -11,6 +11,15 @@ import { t } from "@/lib/i18n";
 import { LOCALES, type Category, type Locale, type SiteSettings } from "@/types";
 
 const LOCALE_LABEL: Record<Locale, string> = { ka: "ქარ", en: "ENG", ru: "РУС" };
+
+/**
+ * რამდენი კატეგორია ჩანს დესკტოპის რიგში.
+ *
+ * ⚠ 19-ვე ერთ რიგში არ ეტევა. ადრე ზოლი უბრალოდ იჭრებოდა და ბოლო
+ * კატეგორიები უხილავი რჩებოდა. ექვსი უსაფრთხოდ ეტევა 1280px-ზეც, დანარჩენს
+ * კი "ყველა კატეგორია" ხსნის — ჩუმი ჭრის ნაცვლად ცხადი შესასვლელი.
+ */
+const VISIBLE_ON_DESKTOP = 6;
 
 /**
  * ნავიგაცია.
@@ -34,10 +43,31 @@ export default function Navbar({
   const [term, setTerm] = useState("");
   const { locale, setLocale } = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
   const s = strings(locale);
   const megaRef = useRef<HTMLDivElement>(null);
 
   const path = (p: string) => `/${locale}${p}`;
+
+  /**
+   * მიმდინარე კატეგორია, რომ რიგში აღინიშნოს.
+   * ადრე ვიზიტორი ვერ ხედავდა, რომელ კატეგორიაშია.
+   */
+  const activeSlug = pathname?.match(/\/category\/([^/?#]+)/)?.[1] ?? "";
+
+  /*
+    მობილურზე აქტიური კატეგორია რიგის შუაში მოგვყავს.
+
+    ⚠ ამის გარეშე ტელევიზორების გვერდზე რიგი "მობილური ტელეფონებით" იწყებოდა
+    და აქტიური ჩიპი ეკრანს მიღმა, კიდის მილევის ქვეშ რჩებოდა — ვიზიტორი
+    ვერ ხედავდა სად იმყოფება.
+  */
+  const stripRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!activeSlug) return;
+    const el = stripRef.current?.querySelector('[aria-current="page"]');
+    el?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [activeSlug]);
 
   // გარეთ დაჭერაზე mega-menu იხურება — hover მარტო touch-ზე არ მუშაობს
   useEffect(() => {
@@ -191,18 +221,80 @@ export default function Navbar({
       {categories.length > 0 && (
         <nav className="border-b border-border bg-surface">
           <div className="mx-auto max-w-7xl px-4">
-            <ul className="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {categories.map((c) => (
-                <li key={c.id}>
+            {/*
+              დესკტოპი: 19 კატეგორია ერთ რიგში არ ეტევა და ადრე ჩუმად იჭრებოდა —
+              ბოლო კატეგორიები უბრალოდ არ ჩანდა და მინიშნებაც არ იყო. ახლა
+              ცხადად ვაჩვენებთ პირველებს და დანარჩენს mega-menu ხსნის.
+            */}
+            <ul className="hidden items-center gap-1 py-1.5 lg:flex">
+              {categories.slice(0, VISIBLE_ON_DESKTOP).map((c) => (
+                <li key={c.id} className="shrink-0">
                   <Link
                     href={path(`/category/${c.slug}`)}
-                    className="block whitespace-nowrap rounded-md px-3 py-2 text-xs text-body transition-colors hover:bg-accent-soft hover:text-accent"
+                    aria-current={activeSlug === c.slug ? "page" : undefined}
+                    className={`block whitespace-nowrap rounded-md px-3 py-2 text-xs transition-colors ${
+                      activeSlug === c.slug
+                        ? "bg-accent-soft font-medium text-accent"
+                        : "text-body hover:bg-accent-soft hover:text-accent"
+                    }`}
                   >
                     {t(c.name, locale)}
                   </Link>
                 </li>
               ))}
+
+              {categories.length > VISIBLE_ON_DESKTOP && (
+                <li className="ml-auto shrink-0">
+                  <button
+                    onClick={() => setMegaOpen(true)}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
+                  >
+                    {s.nav.allCategories}
+                    <span className="text-muted">{categories.length}</span>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              )}
             </ul>
+
+            {/*
+              მობილური: გასაქროლი რიგი დარჩა, მაგრამ ახლა ჩანს, რომ გასაქროლია —
+              მარჯვნივ გადასვლის მინიშნება და ბოლოში "ყველა" ჩიპი, რომელიც
+              სრულ სიას ხსნის. `-mx-4 px-4` საზღვრებამდე ატარებს რიგს, რომ
+              ბოლო ელემენტი კიდეზე არ მიეკროს.
+            */}
+            <div className="relative lg:hidden">
+              <ul ref={stripRef} className="-mx-4 flex gap-1 overflow-x-auto px-4 py-1.5 scrollbar-none">
+                {categories.map((c) => (
+                  <li key={c.id} className="shrink-0">
+                    <Link
+                      href={path(`/category/${c.slug}`)}
+                      aria-current={activeSlug === c.slug ? "page" : undefined}
+                      className={`block whitespace-nowrap rounded-md px-3 py-2 text-xs transition-colors ${
+                        activeSlug === c.slug
+                          ? "bg-accent-soft font-medium text-accent"
+                          : "text-body hover:bg-accent-soft hover:text-accent"
+                      }`}
+                    >
+                      {t(c.name, locale)}
+                    </Link>
+                  </li>
+                ))}
+                <li className="shrink-0">
+                  <button
+                    onClick={() => setMenuOpen(true)}
+                    className="whitespace-nowrap rounded-md px-3 py-2 text-xs font-medium text-accent"
+                  >
+                    {s.nav.allCategories}
+                  </button>
+                </li>
+              </ul>
+              {/* კიდის მილევა: ვიზუალური ნიშანი, რომ რიგი გრძელდება */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-surface to-transparent"
+              />
+            </div>
           </div>
         </nav>
       )}
