@@ -42,7 +42,7 @@ const SETTINGS: NavItem[] = [
   { label: "ბლოგი", href: "/admin/blog", icon: FileText, ready: false },
   { label: "მთავარი გვერდი", href: "/admin/settings/home", icon: LayoutGrid, ready: true },
   { label: "საიტის პარამეტრები", href: "/admin/settings/general", icon: Settings, ready: true },
-  { label: "მენეჯერები", href: "/admin/settings/managers", icon: Users, ready: false },
+  { label: "მენეჯერები", href: "/admin/settings/managers", icon: Users, ready: true },
 ];
 
 const LEADS_HREF = "/admin/leads";
