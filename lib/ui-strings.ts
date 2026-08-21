@@ -115,6 +115,14 @@ export type UiStrings = {
     iosHint: string;
     dismiss: string;
   };
+  blog: {
+    title: string;
+    subtitle: string;
+    empty: string;
+    readMore: string;
+    published: string;
+    backToList: string;
+  };
   contact: {
     subtitle: string;
     hours: string;
@@ -235,6 +243,14 @@ const UI: Record<Locale, UiStrings> = {
       iosHint: "გახსენი გაზიარების მენიუ და აირჩიე „ეკრანზე დამატება“.",
       dismiss: "მოგვიანებით",
     },
+    blog: {
+      title: "ბლოგი",
+      subtitle: "სიახლეები, რჩევები და ტექნიკის მიმოხილვები",
+      empty: "პოსტი ჯერ არ არის.",
+      readMore: "სრულად",
+      published: "გამოქვეყნდა",
+      backToList: "ყველა პოსტი",
+    },
     contact: {
       subtitle: "დაგვიკავშირდით ნებისმიერ დროს, გიპასუხებთ სამუშაო საათებში.",
       hours: "სამუშაო საათები",
@@ -354,6 +370,14 @@ const UI: Record<Locale, UiStrings> = {
       iosHint: "Open the share menu and choose Add to Home Screen.",
       dismiss: "Later",
     },
+    blog: {
+      title: "Blog",
+      subtitle: "News, tips and appliance reviews",
+      empty: "No posts yet.",
+      readMore: "Read more",
+      published: "Published",
+      backToList: "All posts",
+    },
     contact: {
       subtitle: "Get in touch any time, we reply during working hours.",
       hours: "Working hours",
@@ -472,6 +496,14 @@ const UI: Record<Locale, UiStrings> = {
       installAction: "Установить",
       iosHint: "Откройте меню «Поделиться» и выберите «На экран Домой».",
       dismiss: "Позже",
+    },
+    blog: {
+      title: "Блог",
+      subtitle: "Новости, советы и обзоры техники",
+      empty: "Постов пока нет.",
+      readMore: "Подробнее",
+      published: "Опубликовано",
+      backToList: "Все посты",
     },
     contact: {
       subtitle: "Свяжитесь с нами в любое время, мы ответим в рабочие часы.",

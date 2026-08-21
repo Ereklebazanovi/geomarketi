@@ -279,6 +279,33 @@ export async function getBlogPosts(limit?: number): Promise<BlogPost[]> {
   return limit ? posts.slice(0, limit) : posts;
 }
 
+/**
+ * ერთი პოსტი slug-ით.
+ *
+ * ⚠ გამოუქვეყნებელი პოსტი `null`-ს აბრუნებს: დოკუმენტის იდენტიფიკატორის
+ * გამოცნობით დაუმთავრებელი ტექსტი საჯაროდ არ უნდა გაიხსნას.
+ */
+export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  return memo(`blog:${slug}`, async () => {
+    const doc = await getAdminDb().collection("blog").doc(slug).get();
+    if (!doc.exists) return null;
+
+    const d = doc.data() ?? {};
+    if (d.isPublished !== true) return null;
+
+    return {
+      id: doc.id,
+      slug: typeof d.slug === "string" ? d.slug : doc.id,
+      title: toLocalizedString(d.title),
+      excerpt: toLocalizedString(d.excerpt),
+      body: toLocalizedString(d.body),
+      coverImage: typeof d.coverImage === "string" ? d.coverImage : "",
+      isPublished: true,
+      publishedAt: millis(d.publishedAt),
+    };
+  });
+}
+
 async function loadBlogPosts(): Promise<BlogPost[]> {
   const snap = await getAdminDb().collection("blog").where("isPublished", "==", true).get();
   return snap.docs

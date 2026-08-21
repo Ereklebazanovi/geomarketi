@@ -123,3 +123,47 @@ html.lang-ru .font-display {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+
+/*
+  ბლოგის ტექსტი. HTML ადმინის რედაქტორიდან მოდის, ანუ კლასები ვერ დაედება —
+  სტილი ტეგებზე უნდა იყოს მიბმული.
+*/
+.blog-body h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 2rem 0 0.75rem;
+}
+.blog-body h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin: 1.5rem 0 0.5rem;
+}
+.blog-body p {
+  margin: 0 0 1rem;
+}
+.blog-body ul,
+.blog-body ol {
+  margin: 0 0 1rem 1.25rem;
+  list-style: revert;
+}
+.blog-body li {
+  margin: 0.25rem 0;
+}
+.blog-body a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.blog-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}
+.blog-body blockquote {
+  border-left: 3px solid var(--color-accent);
+  padding-left: 1rem;
+  color: var(--color-muted);
+  margin: 1rem 0;
+}

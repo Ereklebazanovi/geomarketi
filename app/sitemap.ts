@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getCategories, getProducts } from "@/lib/server-data";
+import { getBlogPosts, getCategories, getProducts } from "@/lib/server-data";
 import { SITE_URL } from "@/lib/site";
 import { LOCALES } from "@/types";
 
@@ -31,13 +31,18 @@ function entry(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, products] = await Promise.all([getCategories(), getProducts()]);
+  const [categories, products, posts] = await Promise.all([
+    getCategories(),
+    getProducts(),
+    getBlogPosts(),
+  ]);
 
   return [
     ...entry("", { priority: 1, changeFrequency: "daily" }),
     ...entry("/catalog", { priority: 0.9, changeFrequency: "daily" }),
     ...entry("/about", { priority: 0.5, changeFrequency: "monthly" }),
     ...entry("/contact", { priority: 0.5, changeFrequency: "monthly" }),
+    ...entry("/blog", { priority: 0.6, changeFrequency: "weekly" }),
 
     ...categories.flatMap((c) =>
       entry(`/category/${c.slug}`, { priority: 0.8, changeFrequency: "daily" }),
@@ -48,6 +53,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.7,
         changeFrequency: "weekly",
         lastModified: p.updatedAt ? new Date(p.updatedAt) : undefined,
+      }),
+    ),
+
+    // ბლოგი: მხოლოდ გამოქვეყნებული პოსტები — getBlogPosts ისედაც ფილტრავს
+    ...posts.flatMap((post) =>
+      entry(`/blog/${post.slug}`, {
+        priority: 0.6,
+        changeFrequency: "monthly",
+        lastModified: post.publishedAt ? new Date(post.publishedAt) : undefined,
       }),
     ),
 
