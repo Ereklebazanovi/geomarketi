@@ -6,6 +6,7 @@ import { ImageOff, MessageCircle, Phone, ShoppingCart } from "lucide-react";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
+import { ViberIcon } from "@/components/icons/SocialIcons";
 import type { Locale, Product, PurchaseMode, SiteSettings } from "@/types";
 
 /**
@@ -43,6 +44,16 @@ export default function ProductDetailClient({
   const whatsappHref = settings.phoneWhatsapp
     ? `https://wa.me/${settings.phoneWhatsapp}?text=${encodeURIComponent(`${title}. ${s.product.requestQuote}`)}`
     : "";
+
+  /*
+    ⚠ Viber-ს WhatsApp-ისგან განსხვავებით წინასწარი ტექსტი არ გადაეცემა:
+    `viber://chat` მხოლოდ ნომერს იღებს. ამიტომ პროდუქტის დასახელება აქ
+    ვერ ჩაიდება და მენეჯერს ვიზიტორი თვითონ ეტყვის.
+
+    ღილაკი მხოლოდ მაშინ ჩნდება, როცა პანელში ნომერი შევსებულია (§10.9:
+    კონტაქტები კოდში არასოდეს).
+  */
+  const viberHref = settings.phoneViber ? `viber://chat?number=%2B${settings.phoneViber}` : "";
 
   return (
     <>
@@ -139,13 +150,17 @@ export default function ProductDetailClient({
               {s.product.requestQuote}
             </button>
 
-            <div className="flex gap-2.5">
+            {/*
+              სამი არხი ერთ რიგში ვიწრო ეკრანზე არ ეტევა, ამიტომ `flex-wrap`
+              და `basis` — ღილაკი ტექსტს არ ჭრის, საჭიროებისას ახალ ხაზზე გადადის.
+            */}
+            <div className="flex flex-wrap gap-2.5">
               {settings.phonePrimary && (
                 <a
                   href={`tel:${settings.phonePrimary}`}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent"
+                  className="flex flex-1 basis-28 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-3 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent"
                 >
-                  <Phone className="h-4 w-4" />
+                  <Phone className="h-4 w-4 shrink-0" />
                   {s.product.call}
                 </a>
               )}
@@ -154,10 +169,19 @@ export default function ProductDetailClient({
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm font-medium text-body transition-colors hover:border-success hover:text-success"
+                  className="flex flex-1 basis-28 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-3 text-sm font-medium text-body transition-colors hover:border-success hover:text-success"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <MessageCircle className="h-4 w-4 shrink-0" />
                   WhatsApp
+                </a>
+              )}
+              {viberHref && (
+                <a
+                  href={viberHref}
+                  className="flex flex-1 basis-28 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-3 text-sm font-medium text-body transition-colors hover:border-viber hover:text-viber"
+                >
+                  <ViberIcon className="h-4 w-4 shrink-0" />
+                  Viber
                 </a>
               )}
             </div>

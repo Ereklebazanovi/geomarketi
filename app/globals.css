@@ -35,6 +35,7 @@
   /* ── სტატუსები ── */
   --color-success: #0e9f6e;
   --color-success-soft: #e7f7f1;
+  --color-viber: #7360f2; /* Viber-ის ბრენდის ფერი, სწრაფი კონტაქტის ღილაკისთვის */
   --color-danger: #dc2626; /* ფასდაკლება, შეცდომა */
   --color-danger-soft: #fef2f2;
   --color-warning: #d97706;
