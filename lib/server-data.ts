@@ -74,6 +74,30 @@ function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
+/*
+  ── დოკუმენტის იდენტიფიკატორის შემოწმება ──
+
+  ⚠ Firestore ზოგ სახელს დაცულად თვლის და `doc()`-ს შეცდომას აგდებინებს
+  ჯერ კიდევ ქსელამდე. ეს შეცდომა გვერდის რენდერს წყვეტდა და ვიზიტორი
+  სერვერის შეცდომას ხედავდა 404-ის ნაცვლად.
+
+  ცოცხალ საიტზე ეს ასე გამოიყურებოდა:
+    /ka/products/aratsarsebuli → 404 (სწორი)
+    /ka/products/__enc__       → 500 (არასწორი)
+
+  ვინაიდან slug მისამართიდან მოდის, ნებისმიერ რობოტს ან ცნობისმოყვარეს
+  შეუძლია ასეთი გვერდი მოითხოვოს. 500-ები ინდექსაციასაც ვნებს და
+  მონიტორინგსაც ხმაურით ავსებს.
+
+  წესები: `.` და `..` აკრძალულია, `/` არ შეიძლება, `__...__` დაცულია.
+*/
+function isValidDocId(id: string): boolean {
+  if (!id || id === "." || id === "..") return false;
+  if (id.includes("/")) return false;
+  if (/^__.*__$/.test(id)) return false;
+  return new TextEncoder().encode(id).length <= 1500;
+}
+
 function millis(value: unknown): number {
   if (value && typeof value === "object" && "toMillis" in value) {
     return (value as { toMillis: () => number }).toMillis();
@@ -134,6 +158,8 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
+  if (!isValidDocId(slug)) return null;
+
   return memo(`category:${slug}`, async () => {
     const doc = await getAdminDb().collection("categories").doc(slug).get();
     if (!doc.exists) return null;
@@ -170,6 +196,8 @@ export async function getProducts({ categoryId, limit }: ProductQuery = {}): Pro
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
+  if (!isValidDocId(slug)) return null;
+
   return memo(`product:${slug}`, async () => {
     const doc = await getAdminDb().collection("products").doc(slug).get();
     if (!doc.exists) return null;
@@ -286,6 +314,8 @@ export async function getBlogPosts(limit?: number): Promise<BlogPost[]> {
  * გამოცნობით დაუმთავრებელი ტექსტი საჯაროდ არ უნდა გაიხსნას.
  */
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  if (!isValidDocId(slug)) return null;
+
   return memo(`blog:${slug}`, async () => {
     const doc = await getAdminDb().collection("blog").doc(slug).get();
     if (!doc.exists) return null;
