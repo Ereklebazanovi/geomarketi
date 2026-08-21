@@ -16,7 +16,8 @@
     "fix:dashes": "node --env-file=.env.local scripts/strip-em-dash.mts",
     "check:rules": "node --env-file=.env.local scripts/check-rules.mts",
     "check:admin": "node --env-file=.env.local scripts/check-admin-flow.mts",
-    "check:auth": "node --env-file=.env.local scripts/check-admin-auth.mts"
+    "check:auth": "node --env-file=.env.local scripts/check-admin-auth.mts",
+    "check:search": "node --env-file=.env.local scripts/check-search.mts"
   },
   "dependencies": {
     "bpg-nino-mtavruli": "^1.0.0",

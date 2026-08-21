@@ -6,27 +6,27 @@ import { Search, X } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
 import { strings } from "@/lib/ui-strings";
 import { t } from "@/lib/i18n";
+import { buildHaystack, matchesQuery } from "@/lib/search";
 import type { Category, Locale, Product } from "@/types";
 
-/** ძებნა სამივე ენის დასახელებაზე + ბრენდზე + SKU-ზე. */
-function matches(product: Product, term: string, categoryName: string): boolean {
-  const haystack = [
+/**
+ * ძებნა სამივე ენის დასახელებაზე, აღწერაზე, ბრენდზე, SKU-ზე და კატეგორიაზე.
+ *
+ * დამთხვევის ლოგიკა `lib/search.ts`-შია: ტრანსლიტერაცია და სინონიმები.
+ * ანუ "samsung" და "სამსუნგი" ერთსა და იმავეს პოულობს, "fridge" კი
+ * ქართულ "მაცივარს". ყველა სიტყვა უნდა დაკმაყოფილდეს, რომ "სარეცხი bosch"
+ * ორივეს ითვალისწინებდეს.
+ */
+function productHaystack(product: Product, categoryName: string): string {
+  return buildHaystack([
     product.title.ka,
     product.title.en,
     product.title.ru,
-    product.brand ?? "",
-    product.sku ?? "",
+    product.description.ka,
+    product.brand,
+    product.sku,
     categoryName,
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  // ყველა სიტყვა უნდა მოიძებნოს — "სარეცხი samsung" ორივეს ითვალისწინებს
-  return term
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => haystack.includes(word));
+  ]);
 }
 
 export default function SearchClient({
@@ -47,11 +47,23 @@ export default function SearchClient({
     [categories, locale],
   );
 
+  /*
+    საძებნი ტექსტი ერთხელ იგება და აკრეფისას აღარ გადაითვლება.
+    400 პროდუქტზე ყოველ ასოზე ხელახლა აგება შესამჩნევ შეფერხებას მისცემდა.
+  */
+  const haystacks = useMemo(
+    () =>
+      new Map(
+        products.map((p) => [p.id, productHaystack(p, categoryNames.get(p.categoryId) ?? "")]),
+      ),
+    [products, categoryNames],
+  );
+
   const results = useMemo(() => {
     const q = term.trim();
     if (q.length < 2) return [];
-    return products.filter((p) => matches(p, q, categoryNames.get(p.categoryId) ?? ""));
-  }, [products, term, categoryNames]);
+    return products.filter((p) => matchesQuery(haystacks.get(p.id) ?? "", q));
+  }, [products, term, haystacks]);
 
   const hasQuery = term.trim().length >= 2;
 
