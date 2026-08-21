@@ -33,7 +33,17 @@ const GENERAL = {
   phonePrimary: "",
   phoneWhatsapp: "",
   phoneViber: "",
-  email: "Servisgeomart@gmail.com",
+  /*
+    ⚠ დროებით სატესტო მისამართია. ფაუნდერის ნამდვილი ყუთია
+    Servisgeomart@gmail.com და გაშვებამდე უნდა დაბრუნდეს — თორემ
+    კლიენტის ყველა მოთხოვნა დეველოპერის ფოსტაზე დაგროვდება და ამას
+    ვერავინ შეამჩნევს.
+
+    ორივე ადგილას იცვლება: აქ და მართვის პანელში (პარამეტრები → ელფოსტა).
+    იხ. docs/status.md, "გაშვებამდე აუცილებელი".
+  */
+  // email: "Servisgeomart@gmail.com",  ← ფაუნდერი, გაშვებამდე დასაბრუნებელი
+  email: "ebazanovi@gmail.com",
   address: {
     ka: "ქარელის რაიონი, დაბა აგარა",
     en: "Agara, Kareli district, Georgia",
