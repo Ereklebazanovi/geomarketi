@@ -118,6 +118,17 @@ Vercel-ის ლოგშია პრეფიქსით `[leads]`.
 - გაზომვა: `GM_DEBUG_READS=1 npm run build`. `[call]` არის მოთხოვნა კოდიდან,
   `[read]` კი რეალური მისვლა ბაზამდე. 2026-08-20-ის გაზომვით 443 → 104
 
+**apex და www ერთი უნდა იყოს.** ახლა `geomarti.ge` გადამისამართებს
+`www.geomarti.ge`-ზე, ანუ www არის მთავარი. `NEXT_PUBLIC_SITE_URL`-იც
+შესაბამისად www-ზეა, რომ canonical და hreflang რეალობას ემთხვეოდეს.
+
+- ⚠ **სხვა ჰოსტზე გადამისამართებისას `fetch` აგდებს `Authorization`
+  ჰედერს.** ამიტომ apex-ზე გაგზავნილი ადმინის ზარი 401-ს აბრუნებდა და
+  ავტორიზაციის ხარვეზად გამოიყურებოდა. სინამდვილეში ავტორიზაცია მუშაობდა
+- თუ ოდესმე apex გახდება მთავარი (Vercel → Settings → Domains), მაშინ
+  `NEXT_PUBLIC_SITE_URL`-იც უნდა შეიცვალოს, თორემ იგივე შეუსაბამობა
+  საპირისპირო მხარეს გაჩნდება
+
 **`firebase-admin/auth` Vercel-ზე არ იტვირთება.** პაკეტი Next-ის ჩაშენებული
 სიით external-ია (`next/dist/lib/server-external-packages.jsonc`), ანუ
 runtime-ზე `require()`-ით იდება. `auth` ქვემოდული jwks-rsa-ზე გადის, ის კი
