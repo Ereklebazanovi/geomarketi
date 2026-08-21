@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, PackageOpen, ShieldCheck, Truck, Wrench } from "lucide-react";
@@ -6,9 +7,37 @@ import { strings } from "@/lib/ui-strings";
 import { getCategories, getFeaturedProducts, getHomeSettings } from "@/lib/server-data";
 import ProductCard from "@/components/products/ProductCard";
 import HeroSlider from "@/components/home/HeroSlider";
-import { DEFAULT_LOCALE } from "@/types";
+import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
 export const revalidate = 1800;
+
+/**
+ * ⚠ მთავარ გვერდს `generateMetadata` არ ჰქონდა და შედეგად canonical-იც
+ * აკლდა და hreflang-იც: სამი ენის სამი მთავარი გვერდი ერთმანეთს არ
+ * უკავშირდებოდა და Google-ისთვის დუბლიკატებად გამოიყურებოდა. დანარჩენ
+ * გვერდებს (კატალოგი, კატეგორია, პროდუქტი) ეს თავიდანვე ჰქონდა.
+ */
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale: raw } = await params;
+  const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  const s = strings(locale);
+
+  return {
+    title: { absolute: `Geo Marti | ${s.home.metaTitle}` },
+    description: s.home.metaDescription,
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}`])),
+    },
+    openGraph: {
+      type: "website",
+      url: `/${locale}`,
+      siteName: "Geo Marti",
+      title: `Geo Marti | ${s.home.metaTitle}`,
+      description: s.home.metaDescription,
+    },
+  };
+}
 
 /** ტექსტები ui-strings-იდან მოდის — იკონები კი მხოლოდ აქ ცხოვრობს. */
 const TRUST_ICONS = [ShieldCheck, Truck, Wrench] as const;

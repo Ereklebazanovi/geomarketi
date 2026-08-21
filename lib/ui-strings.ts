@@ -79,6 +79,9 @@ export type UiStrings = {
     back: string;
   };
   home: {
+    /** მთავარი გვერდის <title> და meta description */
+    metaTitle: string;
+    metaDescription: string;
     comingSoon: string;
     warranty: string;
     warrantyText: string;
@@ -180,6 +183,9 @@ const UI: Record<Locale, UiStrings> = {
       back: "უკან",
     },
     home: {
+      metaTitle: "საყოფაცხოვრებო და ციფრული ტექნიკა",
+      metaDescription:
+        "მობილურები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს და საყოფაცხოვრებო ტექნიკა. მიწოდება საქართველოს მასშტაბით, ოფიციალური გარანტიით.",
       comingSoon: "პროდუქცია მალე დაემატება.",
       warranty: "გარანტია",
       warrantyText: "ოფიციალური გარანტია ყველა ტექნიკაზე",
@@ -280,6 +286,9 @@ const UI: Record<Locale, UiStrings> = {
       back: "Back",
     },
     home: {
+      metaTitle: "Home and digital appliances",
+      metaDescription:
+        "Phones, TVs, washing machines, kitchen and household appliances. Delivery across Georgia with official warranty.",
       comingSoon: "Products will be added soon.",
       warranty: "Warranty",
       warrantyText: "Official warranty on all appliances",
@@ -380,6 +389,9 @@ const UI: Record<Locale, UiStrings> = {
       back: "Назад",
     },
     home: {
+      metaTitle: "Бытовая и цифровая техника",
+      metaDescription:
+        "Телефоны, телевизоры, стиральные машины, кухонная и бытовая техника. Доставка по всей Грузии с официальной гарантией.",
       comingSoon: "Товары скоро появятся.",
       warranty: "Гарантия",
       warrantyText: "Официальная гарантия на всю технику",
