@@ -975,6 +975,621 @@ const HOUSEHOLD: DemoProduct[] = [
   },
 ];
 
+/* ── შენი ავტო ── */
+const AUTO: DemoProduct[] = [
+  {
+    id: "demo-auto-dashcam-70mai",
+    categoryId: "sheni-avto",
+    title: u("70mai Dash Cam A510 ვიდეორეგისტრატორი"),
+    description: {
+      ka: "2.5K ჩაწერა და ღამის რეჟიმი. GPS მოდული სიჩქარესა და მარშრუტს ინახავს.",
+      en: "2.5K recording with a night mode. The GPS module logs speed and route.",
+      ru: "Запись 2.5K и ночной режим. GPS-модуль сохраняет скорость и маршрут.",
+    },
+    brand: "70mai",
+    sku: "A510",
+    price: 349,
+    oldPrice: 429,
+    photos: ["photo-1449965408869-eaa3f722e40d", "photo-1552519507-da3b142c6e3d"],
+    specs: [
+      { k: "resolution", v: u("2592 x 1944") },
+      { k: "screen", v: u('2"') },
+    ],
+  },
+  {
+    id: "demo-auto-compressor",
+    categoryId: "sheni-avto",
+    title: u("Xiaomi Portable Air Pump 2 კომპრესორი"),
+    description: {
+      ka: "ჯიბის ზომის კომპრესორი, რომელიც წნევას თვითონ აკონტროლებს და საჭირო მაჩვენებელზე ითიშება. ველოსიპედსაც და ბურთსაც უდგება.",
+      en: "A pocket sized pump that monitors pressure and stops at the set value. Works for bikes and balls too.",
+      ru: "Компрессор карманного размера, который сам контролирует давление и отключается на заданном значении. Подходит и для велосипеда, и для мяча.",
+    },
+    brand: "Xiaomi",
+    sku: "BHR5277GL",
+    price: 189,
+    photos: ["photo-1486262715619-67b85e0b08d3", "photo-1503376780353-7e6692767b70"],
+    specs: [
+      { k: "power", v: u("10.3 bar") },
+      { k: "weight", v: u("480 g") },
+    ],
+  },
+  {
+    id: "demo-auto-jump-starter",
+    categoryId: "sheni-avto",
+    title: u("Baseus Super Energy Pro გამშვები"),
+    description: {
+      ka: "დამჯდარი აკუმულატორის გაშვება სხვისი დახმარების გარეშე. ჩაშენებული ფონარი და USB გამოსასვლელი.",
+      en: "Starts a dead battery without another car. Built in flashlight and USB output.",
+      ru: "Запускает севший аккумулятор без другой машины. Встроенный фонарь и выход USB.",
+    },
+    brand: "Baseus",
+    sku: "CRJS03-01",
+    price: 279,
+    photos: ["photo-1487754180451-c456f719a1fc", "photo-1605437241278-c1806d14a4d9"],
+    specs: [
+      { k: "capacity", v: u("8000 mAh") },
+      { k: "power", v: u("800 A") },
+    ],
+  },
+  {
+    id: "demo-auto-vacuum",
+    categoryId: "sheni-avto",
+    title: u("Baseus AP01 ავტო მტვერსასრუტი"),
+    description: {
+      ka: "სალონის სწრაფი წმენდისთვის. სამი დამაგრება ვიწრო ადგილებისთვის და მაღალი წოვის ძალა.",
+      en: "For quick interior cleaning. Three nozzles for tight spots and strong suction.",
+      ru: "Для быстрой уборки салона. Три насадки для узких мест и высокая сила всасывания.",
+    },
+    brand: "Baseus",
+    sku: "AP01",
+    price: 159,
+    photos: ["photo-1520340356584-f9917d1eea6f", "photo-1558618666-fcd25c85cd64"],
+    specs: [{ k: "power", v: u("15000 Pa") }],
+  },
+  {
+    id: "demo-auto-holder",
+    categoryId: "sheni-avto",
+    title: u("Baseus MagSafe სატელეფონო სამაგრი"),
+    description: {
+      ka: "მაგნიტური სამაგრი ჰაერგამტარზე, უსადენო დატენვით. ტელეფონი ერთი ხელით იდება.",
+      en: "A magnetic vent mount with wireless charging. The phone attaches one handed.",
+      ru: "Магнитный держатель на дефлектор с беспроводной зарядкой. Телефон крепится одной рукой.",
+    },
+    brand: "Baseus",
+    sku: "SUCX040101",
+    price: 89,
+    inStock: false,
+    photos: ["photo-1503736334956-4c8f8e92946d", "photo-1449965408869-eaa3f722e40d"],
+    specs: [{ k: "power", v: u("15 W") }],
+  },
+];
+
+/* ── საბავშვო ── */
+const KIDS: DemoProduct[] = [
+  {
+    id: "demo-kids-stroller",
+    categoryId: "sabavshvo",
+    title: u("Chicco Bravo Trio ეტლი"),
+    description: {
+      ka: "სამი ერთში: ეტლი, ავტოსავარძელი და აკვანი. ერთი ხელით იკეცება და მანქანაში თავსდება.",
+      en: "Three in one: stroller, car seat and carrycot. Folds with one hand and fits in a car boot.",
+      ru: "Три в одном: коляска, автокресло и люлька. Складывается одной рукой и помещается в багажник.",
+    },
+    brand: "Chicco",
+    sku: "BRAVO-TRIO",
+    price: 1290,
+    oldPrice: 1490,
+    photos: ["photo-1714392512700-4cab9e51710b", "photo-1476234251651-f353703a034d"],
+    specs: [
+      { k: "weight", v: u("11 kg") },
+      { k: "warranty", v: { ka: "24 თვე", en: "24 months", ru: "24 месяца" } },
+    ],
+  },
+  {
+    id: "demo-kids-carseat",
+    categoryId: "sabavshvo",
+    title: u("Britax Romer King II ავტოსავარძელი"),
+    description: {
+      ka: "9-დან 18 კილოგრამამდე. ხუთწერტილოვანი ღვედი და გვერდითი დარტყმისგან დაცვა.",
+      en: "For 9 to 18 kilograms. Five point harness and side impact protection.",
+      ru: "От 9 до 18 килограммов. Пятиточечный ремень и защита от бокового удара.",
+    },
+    brand: "Britax Romer",
+    sku: "KING-II",
+    price: 890,
+    photos: ["photo-1596461404969-9ae70f2830c1", "photo-1503454537195-1dcabb73ffb9"],
+    specs: [{ k: "weight", v: { ka: "9-18 კგ ბავშვისთვის", en: "for 9-18 kg", ru: "для 9-18 кг" } }],
+  },
+  {
+    id: "demo-kids-monitor",
+    categoryId: "sabavshvo",
+    title: u("Motorola VM44 ვიდეო ძიძა"),
+    description: {
+      ka: "ღამის ხედვა და ორმხრივი ხმა. ეკრანი ცალკე მოწყობილობაა, ტელეფონი არ სჭირდება.",
+      en: "Night vision and two way audio. The screen is a separate unit, no phone required.",
+      ru: "Ночное видение и двусторонняя связь. Экран это отдельное устройство, телефон не нужен.",
+    },
+    brand: "Motorola",
+    sku: "VM44",
+    price: 449,
+    photos: ["photo-1555252333-9f8e92e65df9", "photo-1519689680058-324335c77eba"],
+    specs: [{ k: "screen", v: u('4.3"') }],
+  },
+  {
+    id: "demo-kids-highchair",
+    categoryId: "sabavshvo",
+    title: u("Chicco Polly Magic სკამი"),
+    description: {
+      ka: "სიმაღლის რვა დონე და მოსახსნელი მაგიდა. ჩამოსაბანი გადასაფარებელი.",
+      en: "Eight height positions and a removable tray. Washable cover.",
+      ru: "Восемь уровней высоты и съёмный столик. Моющийся чехол.",
+    },
+    brand: "Chicco",
+    sku: "POLLY-MAGIC",
+    price: 549,
+    photos: ["photo-1476234251651-f353703a034d", "photo-1555252333-9f8e92e65df9"],
+    specs: [{ k: "material", v: { ka: "პლასტიკი და ლითონი", en: "Plastic and metal", ru: "Пластик и металл" } }],
+  },
+];
+
+/* ── თავის მოვლა ── */
+const CARE: DemoProduct[] = [
+  {
+    id: "demo-care-dyson-dryer",
+    categoryId: "tavis-movla",
+    title: u("Dyson Supersonic თმის საშრობი"),
+    description: {
+      ka: "ტემპერატურას წამში 40-ჯერ ზომავს, რომ თმა არ დაწვას. ძრავა სახელურშია, ამიტომ ბალანსი უკეთესია.",
+      en: "Measures temperature 40 times a second so hair is not damaged. The motor sits in the handle for better balance.",
+      ru: "Измеряет температуру 40 раз в секунду, чтобы не повредить волосы. Двигатель в ручке, поэтому баланс лучше.",
+    },
+    brand: "Dyson",
+    sku: "HD07",
+    price: 1290,
+    photos: ["photo-1522338140262-f46f5913618a", "photo-1727364438136-6edc10ef0a52"],
+    specs: [{ k: "power", v: u("1600 W") }],
+  },
+  {
+    id: "demo-care-philips-shaver",
+    categoryId: "tavis-movla",
+    title: u("Philips Series 5000 საპარსი"),
+    description: {
+      ka: "სველი და მშრალი პარსვა. თავები კონტურს მიჰყვება, დატენვა 60 წუთს ჰყოფნის.",
+      en: "Wet and dry shaving. The heads follow contours and a charge lasts 60 minutes.",
+      ru: "Влажное и сухое бритьё. Головки повторяют контур, заряда хватает на 60 минут.",
+    },
+    brand: "Philips",
+    sku: "S5587",
+    price: 449,
+    oldPrice: 529,
+    photos: ["photo-1621607512022-6aecc4fed814", "photo-1503951914875-452162b0f3f1"],
+    specs: [{ k: "battery", v: { ka: "60 წუთი", en: "60 minutes", ru: "60 минут" } }],
+  },
+  {
+    id: "demo-care-oralb",
+    categoryId: "tavis-movla",
+    title: u("Oral-B iO 4 კბილის ელექტრო ჯაგრისი"),
+    description: {
+      ka: "წნევის სენსორი აჩვენებს, როცა ძალიან აჭერ. ოთხი რეჟიმი და ტაიმერი.",
+      en: "A pressure sensor warns when you press too hard. Four modes and a timer.",
+      ru: "Датчик давления показывает, когда вы нажимаете слишком сильно. Четыре режима и таймер.",
+    },
+    brand: "Oral-B",
+    sku: "IO4",
+    price: 299,
+    photos: ["photo-1607613009820-a29f7bb81c04", "photo-1559056199-641a0ac8b55e"],
+    specs: [{ k: "battery", v: { ka: "14 დღემდე", en: "up to 14 days", ru: "до 14 дней" } }],
+  },
+];
+
+/* ── ბაღი და ეზოს ინვენტარი ── */
+const GARDEN: DemoProduct[] = [
+  {
+    id: "demo-garden-bosch-mower",
+    categoryId: "baghi-da-ezos-inventari",
+    title: u("Bosch ARM 37 ბალახსათიბი"),
+    description: {
+      ka: "ელექტრო ბალახსათიბი 40 ლიტრიანი კალათით. ჭრის სიმაღლე ხუთ დონეზე რეგულირდება.",
+      en: "An electric mower with a 40 litre catcher. Cutting height adjusts across five levels.",
+      ru: "Электрическая газонокосилка с травосборником на 40 литров. Высота реза регулируется в пяти положениях.",
+    },
+    brand: "Bosch",
+    sku: "ARM-37",
+    price: 749,
+    photos: ["photo-1589923188900-85dae523342b", "photo-1621272156568-7306716648df"],
+    specs: [
+      { k: "power", v: u("1400 W") },
+      { k: "size", v: { ka: "ჭრის სიგანე 37 სმ", en: "37 cm cutting width", ru: "ширина реза 37 см" } },
+    ],
+  },
+  {
+    id: "demo-garden-karcher",
+    categoryId: "baghi-da-ezos-inventari",
+    title: u("Karcher K5 Premium მაღალი წნევის რეცხვა"),
+    description: {
+      ka: "მანქანის, ეზოს და ფასადის რეცხვა. წყლით გაგრილებული ძრავა ხანგრძლივ მუშაობას უძლებს.",
+      en: "For washing cars, yards and facades. The water cooled motor handles long sessions.",
+      ru: "Для мойки машины, двора и фасада. Двигатель с водяным охлаждением выдерживает длительную работу.",
+    },
+    brand: "Karcher",
+    sku: "K5-PREMIUM",
+    price: 990,
+    oldPrice: 1150,
+    photos: ["photo-1607860108855-64acf2078ed9", "photo-1558618666-fcd25c85cd64"],
+    specs: [
+      { k: "power", v: u("145 bar") },
+      { k: "capacity", v: { ka: "500 ლ/სთ", en: "500 L/h", ru: "500 л/ч" } },
+    ],
+  },
+  {
+    id: "demo-garden-trimmer",
+    categoryId: "baghi-da-ezos-inventari",
+    title: u("Makita DUR181Z ტრიმერი"),
+    description: {
+      ka: "აკუმულატორზე მომუშავე ტრიმერი, კაბელის გარეშე. ღობესთან და ხის ძირებთან მოსახერხებელია.",
+      en: "A battery trimmer with no cable to manage. Handy along fences and around tree roots.",
+      ru: "Аккумуляторный триммер без кабеля. Удобен вдоль забора и у корней деревьев.",
+    },
+    brand: "Makita",
+    sku: "DUR181Z",
+    price: 549,
+    photos: ["photo-1416879595882-3373a0480b5b", "photo-1589923188900-85dae523342b"],
+    specs: [{ k: "power", v: u("18 V") }],
+  },
+];
+
+/* ── აგრო ხელსაწყოები ── */
+const AGROTOOLS: DemoProduct[] = [
+  {
+    id: "demo-agrotool-sprayer",
+    categoryId: "agro-khelsatsqoebi",
+    title: u("Marolex Titan 16 შესასხურებელი"),
+    description: {
+      ka: "ზურგზე სატარებელი 16 ლიტრიანი შესასხურებელი. ლატექსის საკვრელები ქიმიურ ნივთიერებებს უძლებს.",
+      en: "A 16 litre backpack sprayer. The seals resist agricultural chemicals.",
+      ru: "Ранцевый опрыскиватель на 16 литров. Уплотнители устойчивы к химикатам.",
+    },
+    brand: "Marolex",
+    sku: "TITAN-16",
+    price: 249,
+    photos: ["photo-1625246333195-78d9c38ad449", "photo-1645651964715-d200ce0939cc"],
+    specs: [{ k: "capacity", v: u("16 L") }],
+  },
+  {
+    id: "demo-agrotool-chainsaw",
+    categoryId: "agro-khelsatsqoebi",
+    title: u("Stihl MS 180 ხერხი"),
+    description: {
+      ka: "ბენზინის ხერხი ეზოს და შეშის სამუშაოებისთვის. ჯაჭვის დაძაბვა ხელსაწყოს გარეშე რეგულირდება.",
+      en: "A petrol chainsaw for yard work and firewood. Chain tension adjusts without tools.",
+      ru: "Бензопила для работ во дворе и заготовки дров. Натяжение цепи регулируется без инструмента.",
+    },
+    brand: "Stihl",
+    sku: "MS-180",
+    price: 890,
+    photos: ["photo-1572981779307-38b8cabb2407", "photo-1504328345606-18bbc8c9d7d1"],
+    specs: [
+      { k: "power", v: u("1.5 kW") },
+      { k: "size", v: { ka: "შინის სიგრძე 35 სმ", en: "35 cm bar", ru: "шина 35 см" } },
+    ],
+  },
+];
+
+/* ── სხვადასხვა ── */
+const OTHER: DemoProduct[] = [
+  {
+    id: "demo-other-anker-powerbank",
+    categoryId: "skhvadaskhva",
+    title: u("Anker PowerCore 20000 დამტენი"),
+    description: {
+      ka: "20000 მილიამპერი, ანუ ტელეფონი ოთხჯერ ივსება. ორი გამოსასვლელი ერთდროულად მუშაობს.",
+      en: "20000 mAh, enough to refill a phone four times. Two outputs work at the same time.",
+      ru: "20000 мАч, то есть телефон заряжается четыре раза. Два выхода работают одновременно.",
+    },
+    brand: "Anker",
+    sku: "A1287",
+    price: 189,
+    photos: ["photo-1609091839311-d5365f9ff1c5", "photo-1518770660439-4636190af475"],
+    specs: [
+      { k: "capacity", v: u("20000 mAh") },
+      { k: "power", v: u("20 W") },
+    ],
+  },
+  {
+    id: "demo-other-jbl-speaker",
+    categoryId: "skhvadaskhva",
+    title: u("JBL Flip 6 დინამიკი"),
+    description: {
+      ka: "წყალგაუმტარი კორპუსი, ანუ აუზთან და პიკნიკზე უსაფრთხოა. 12 საათი მუშაობს ერთი დატენვით.",
+      en: "A waterproof body, safe by the pool or at a picnic. Twelve hours on one charge.",
+      ru: "Водонепроницаемый корпус, безопасен у бассейна и на пикнике. Двенадцать часов от одной зарядки.",
+    },
+    brand: "JBL",
+    sku: "FLIP6",
+    price: 349,
+    oldPrice: 399,
+    photos: ["photo-1608043152269-423dbba4e7e1", "photo-1545454675-3531b543be5d"],
+    specs: [
+      { k: "battery", v: { ka: "12 საათი", en: "12 hours", ru: "12 часов" } },
+      { k: "power", v: u("30 W") },
+    ],
+  },
+];
+
+/*
+  ── შეთავაზების რეჟიმის კატეგორიები ──
+  `price: null` ნიშნავს, რომ ბარათზე ფასის ნაცვლად "შეთანხმებით" გამოჩნდება
+  და პროდუქტის გვერდზე ლიდის ღილაკი დგება. ეს გზა ცალკე უნდა შემოწმდეს.
+*/
+const FURNITURE: DemoProduct[] = [
+  {
+    id: "demo-furn-sofa-corner",
+    categoryId: "aveji",
+    title: {
+      ka: "კუთხის დივანი Milano, საწოლად გასაშლელი",
+      en: "Milano corner sofa with bed function",
+      ru: "Угловой диван Milano с функцией кровати",
+    },
+    description: {
+      ka: "ქსოვილი და ზომა შეკვეთით შეირჩევა. გასაშლელი მექანიზმი ყოველდღიური გამოყენებისთვისაა გათვლილი.",
+      en: "Fabric and size are chosen per order. The folding mechanism is rated for daily use.",
+      ru: "Ткань и размер подбираются под заказ. Механизм раскладывания рассчитан на ежедневное использование.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1555041469-a586c61ea9bc", "photo-1493663284031-b7e3aefcae8e"],
+    specs: [
+      { k: "material", v: { ka: "ქსოვილი, ხის კარკასი", en: "Fabric, wooden frame", ru: "Ткань, деревянный каркас" } },
+      { k: "size", v: { ka: "შეკვეთით", en: "Made to order", ru: "По заказу" } },
+    ],
+  },
+  {
+    id: "demo-furn-kitchen-set",
+    categoryId: "aveji",
+    title: {
+      ka: "სამზარეულოს ავეჯი, ინდივიდუალური პროექტით",
+      en: "Kitchen furniture, custom project",
+      ru: "Кухонная мебель по индивидуальному проекту",
+    },
+    description: {
+      ka: "ზომა ადგილზე იზომება, ფასადი და ფურნიტურა შეირჩევა. მონტაჟი შედის.",
+      en: "Measured on site, with a choice of fronts and fittings. Installation included.",
+      ru: "Замер на месте, выбор фасадов и фурнитуры. Монтаж включён.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1556909212-d5b604d0c90d", "photo-1600489000022-c2086d79f9d4"],
+    specs: [{ k: "size", v: { ka: "ადგილზე გაზომვით", en: "Measured on site", ru: "По замеру на месте" } }],
+  },
+  {
+    id: "demo-furn-wardrobe",
+    categoryId: "aveji",
+    title: {
+      ka: "ჩასაშენებელი კარადა, გასაწევი კარებით",
+      en: "Built-in wardrobe with sliding doors",
+      ru: "Встроенный шкаф с раздвижными дверями",
+    },
+    description: {
+      ka: "ნიშის ზომაზე მორგებული. შიდა განაწილება მომხმარებელთან ერთად იგეგმება.",
+      en: "Fitted to the alcove. The internal layout is planned together with the customer.",
+      ru: "Подгоняется под нишу. Внутреннее наполнение планируется вместе с заказчиком.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1558997519-83ea9252edf8", "photo-1595526114035-0d45ed16cfbf"],
+    specs: [{ k: "material", v: { ka: "ლდსპ, ალუმინის პროფილი", en: "Chipboard, aluminium profile", ru: "ЛДСП, алюминиевый профиль" } }],
+  },
+  {
+    id: "demo-furn-office-chair",
+    categoryId: "aveji",
+    title: {
+      ka: "საოფისე სავარძელი, ერგონომიული",
+      en: "Ergonomic office chair",
+      ru: "Эргономичное офисное кресло",
+    },
+    description: {
+      ka: "წელის საყრდენი და სიმაღლის რეგულირება. ოფისისთვის რაოდენობაზე ფასი ცალკე თანხმდება.",
+      en: "Lumbar support and height adjustment. Bulk pricing for offices is agreed separately.",
+      ru: "Поясничная поддержка и регулировка высоты. Цена для офиса при объёме согласуется отдельно.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1580480055273-228ff5388ef8", "photo-1541558869434-2840d308329a"],
+    specs: [{ k: "material", v: { ka: "ბადე, ლითონის ფეხი", en: "Mesh, metal base", ru: "Сетка, металлическая база" } }],
+  },
+];
+
+const POOLS: DemoProduct[] = [
+  {
+    id: "demo-pool-frame",
+    categoryId: "auzebi",
+    title: {
+      ka: "კარკასული აუზი 4.5 x 2.2 მ",
+      en: "Frame pool 4.5 x 2.2 m",
+      ru: "Каркасный бассейн 4.5 x 2.2 м",
+    },
+    description: {
+      ka: "ფილტრი და კიბე კომპლექტში. მონტაჟი და ადგილის მომზადება ცალკე თანხმდება.",
+      en: "Filter and ladder included. Installation and site preparation are agreed separately.",
+      ru: "Фильтр и лестница в комплекте. Монтаж и подготовка площадки согласуются отдельно.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1562016600-ece13e8ba570", "photo-1571902943202-507ec2618e8f"],
+    specs: [{ k: "size", v: u("4.5 x 2.2 x 1.2 m") }],
+  },
+  {
+    id: "demo-pool-concrete",
+    categoryId: "auzebi",
+    title: {
+      ka: "ბეტონის აუზი, სრული პროექტი",
+      en: "Concrete pool, full project",
+      ru: "Бетонный бассейн, полный проект",
+    },
+    description: {
+      ka: "პროექტირება, მშენებლობა, ფილტრაცია და გათბობა. ვადა და ფასი ობიექტის დათვალიერების შემდეგ.",
+      en: "Design, construction, filtration and heating. Timeline and price after a site visit.",
+      ru: "Проектирование, строительство, фильтрация и подогрев. Сроки и цена после осмотра объекта.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1576013551627-0cc20b96c2a7", "photo-1540541338287-41700207dee6"],
+    specs: [{ k: "material", v: { ka: "ბეტონი, მოზაიკა", en: "Concrete, mosaic", ru: "Бетон, мозаика" } }],
+  },
+  {
+    id: "demo-pool-equipment",
+    categoryId: "auzebi",
+    title: {
+      ka: "აუზის ფილტრაციის სისტემა",
+      en: "Pool filtration system",
+      ru: "Система фильтрации бассейна",
+    },
+    description: {
+      ka: "ქვიშის ფილტრი, ტუმბო და მილგაყვანილობა. სიმძლავრე აუზის მოცულობაზეა დამოკიდებული.",
+      en: "Sand filter, pump and pipework. Capacity depends on the pool volume.",
+      ru: "Песочный фильтр, насос и трубопровод. Мощность зависит от объёма бассейна.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1571902943202-507ec2618e8f", "photo-1562016600-ece13e8ba570"],
+    specs: [{ k: "capacity", v: { ka: "მოცულობის მიხედვით", en: "Depends on volume", ru: "По объёму" } }],
+  },
+];
+
+const COTTAGES: DemoProduct[] = [
+  {
+    id: "demo-cottage-wooden",
+    categoryId: "kotejebi",
+    title: {
+      ka: "ხის კოტეჯი 36 კვ.მ",
+      en: "Wooden cottage 36 sq m",
+      ru: "Деревянный коттедж 36 кв.м",
+    },
+    description: {
+      ka: "ერთსართულიანი კოტეჯი აივნით. მონტაჟი ადგილზე, საძირკვლის მომზადება ცალკე თანხმდება.",
+      en: "A single storey cottage with a terrace. Assembled on site; foundation work agreed separately.",
+      ru: "Одноэтажный коттедж с террасой. Сборка на месте, фундамент согласуется отдельно.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1449158743715-0a90ebb6d2d8", "photo-1518780664697-55e3ad937233"],
+    specs: [
+      { k: "area", v: u("36 sq m") },
+      { k: "material", v: { ka: "წიწვოვანი ხე", en: "Softwood", ru: "Хвойная древесина" } },
+    ],
+  },
+  {
+    id: "demo-cottage-modular",
+    categoryId: "kotejebi",
+    title: {
+      ka: "მოდულური სახლი 54 კვ.მ",
+      en: "Modular house 54 sq m",
+      ru: "Модульный дом 54 кв.м",
+    },
+    description: {
+      ka: "ქარხნული წარმოება და ადგილზე მონტაჟი. კომუნიკაციები და შიდა მოპირკეთება პროექტით.",
+      en: "Factory built and assembled on site. Utilities and interior finish per project.",
+      ru: "Заводское производство и монтаж на месте. Коммуникации и внутренняя отделка по проекту.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1518780664697-55e3ad937233", "photo-1449158743715-0a90ebb6d2d8"],
+    specs: [{ k: "area", v: u("54 sq m") }],
+  },
+];
+
+const INDUSTRIAL: DemoProduct[] = [
+  {
+    id: "demo-ind-generator",
+    categoryId: "industriuli-danadgarebi",
+    title: {
+      ka: "დიზელის გენერატორი 30 კვტ",
+      en: "Diesel generator 30 kW",
+      ru: "Дизельный генератор 30 кВт",
+    },
+    description: {
+      ka: "ავტომატური ჩართვა დენის გათიშვისას. ხმაურჩამხშობი კორპუსი და ავზი 12 საათზე.",
+      en: "Automatic start on power loss. Sound insulated enclosure and a 12 hour tank.",
+      ru: "Автоматический запуск при отключении электричества. Шумоизолированный корпус и бак на 12 часов.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1717386255773-1e3037c81788", "photo-1581092918056-0c4c3acd3789"],
+    specs: [{ k: "power", v: u("30 kW") }],
+  },
+  {
+    id: "demo-ind-coldroom",
+    categoryId: "industriuli-danadgarebi",
+    title: {
+      ka: "სამაცივრე კამერა, სრული მონტაჟით",
+      en: "Cold room with full installation",
+      ru: "Холодильная камера с полным монтажом",
+    },
+    description: {
+      ka: "ზომა და ტემპერატურული რეჟიმი დანიშნულებით განისაზღვრება. პროექტი და მონტაჟი შედის.",
+      en: "Size and temperature range depend on the intended use. Design and installation included.",
+      ru: "Размер и температурный режим определяются назначением. Проект и монтаж включены.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1581092160562-40aa08e78837", "photo-1717386255773-1e3037c81788"],
+    specs: [{ k: "size", v: { ka: "პროექტით", en: "Per project", ru: "По проекту" } }],
+  },
+];
+
+const AGROMACHINE: DemoProduct[] = [
+  {
+    id: "demo-agro-tractor",
+    categoryId: "agro-teknika",
+    title: {
+      ka: "მინი ტრაქტორი 24 ცხ.ძ.",
+      en: "Compact tractor 24 hp",
+      ru: "Мини-трактор 24 л.с.",
+    },
+    description: {
+      ka: "ბაღისა და მცირე მეურნეობისთვის. დამატებითი აგრეგატები ცალკე შეირჩევა.",
+      en: "For orchards and small farms. Attachments are selected separately.",
+      ru: "Для сада и небольшого хозяйства. Навесное оборудование подбирается отдельно.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1594771804886-a933bb2d609b", "photo-1500595046743-cd271d694d30"],
+    specs: [{ k: "power", v: { ka: "24 ცხ.ძ.", en: "24 hp", ru: "24 л.с." } }],
+  },
+  {
+    id: "demo-agro-tiller",
+    categoryId: "agro-teknika",
+    title: {
+      ka: "მოტობლოკი 7 ცხ.ძ.",
+      en: "Two wheel tractor 7 hp",
+      ru: "Мотоблок 7 л.с.",
+    },
+    description: {
+      ka: "ნიადაგის დამუშავება მცირე ნაკვეთზე. გუთანი და მისაბმელი დამატებით შეიძლება.",
+      en: "Soil work on a small plot. Plough and trailer can be added.",
+      ru: "Обработка почвы на небольшом участке. Плуг и прицеп можно добавить.",
+    },
+    brand: "",
+    sku: "",
+    price: null,
+    photos: ["photo-1530267981375-f0de937f5f13", "photo-1625246333195-78d9c38ad449"],
+    specs: [{ k: "power", v: { ka: "7 ცხ.ძ.", en: "7 hp", ru: "7 л.с." } }],
+  },
+];
+
 export const DEMO_PRODUCTS: DemoProduct[] = [
   ...MOBILE,
   ...COMPUTERS,
@@ -984,6 +1599,17 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
   ...SMALL,
   ...KITCHEN,
   ...HOUSEHOLD,
+  ...AUTO,
+  ...KIDS,
+  ...CARE,
+  ...GARDEN,
+  ...AGROTOOLS,
+  ...OTHER,
+  ...FURNITURE,
+  ...POOLS,
+  ...COTTAGES,
+  ...INDUSTRIAL,
+  ...AGROMACHINE,
 ];
 
 /**
