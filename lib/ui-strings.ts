@@ -115,6 +115,17 @@ export type UiStrings = {
     iosHint: string;
     dismiss: string;
   };
+  notFound: {
+    title: string;
+    text: string;
+    toHome: string;
+    toCatalog: string;
+  };
+  errorPage: {
+    title: string;
+    text: string;
+    retry: string;
+  };
   blog: {
     title: string;
     subtitle: string;
@@ -243,6 +254,17 @@ const UI: Record<Locale, UiStrings> = {
       iosHint: "გახსენი გაზიარების მენიუ და აირჩიე „ეკრანზე დამატება“.",
       dismiss: "მოგვიანებით",
     },
+    notFound: {
+      title: "გვერდი ვერ მოიძებნა",
+      text: "შესაძლოა მისამართი შეიცვალა ან პროდუქტი აღარ იყიდება.",
+      toHome: "მთავარ გვერდზე",
+      toCatalog: "კატალოგის ნახვა",
+    },
+    errorPage: {
+      title: "დაფიქსირდა შეცდომა",
+      text: "გვერდი ვერ ჩაიტვირთა. სცადეთ ხელახლა.",
+      retry: "ხელახლა ცდა",
+    },
     blog: {
       title: "ბლოგი",
       subtitle: "სიახლეები, რჩევები და ტექნიკის მიმოხილვები",
@@ -370,6 +392,17 @@ const UI: Record<Locale, UiStrings> = {
       iosHint: "Open the share menu and choose Add to Home Screen.",
       dismiss: "Later",
     },
+    notFound: {
+      title: "Page not found",
+      text: "The address may have changed or the product is no longer available.",
+      toHome: "Go to home",
+      toCatalog: "Browse catalog",
+    },
+    errorPage: {
+      title: "Something went wrong",
+      text: "The page could not be loaded. Please try again.",
+      retry: "Try again",
+    },
     blog: {
       title: "Blog",
       subtitle: "News, tips and appliance reviews",
@@ -496,6 +529,17 @@ const UI: Record<Locale, UiStrings> = {
       installAction: "Установить",
       iosHint: "Откройте меню «Поделиться» и выберите «На экран Домой».",
       dismiss: "Позже",
+    },
+    notFound: {
+      title: "Страница не найдена",
+      text: "Возможно, адрес изменился или товар больше не продаётся.",
+      toHome: "На главную",
+      toCatalog: "Смотреть каталог",
+    },
+    errorPage: {
+      title: "Произошла ошибка",
+      text: "Страница не загрузилась. Попробуйте ещё раз.",
+      retry: "Повторить",
     },
     blog: {
       title: "Блог",
