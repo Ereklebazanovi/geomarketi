@@ -87,6 +87,8 @@ export type UiStrings = {
     /** მთავარი გვერდის <title> და meta description */
     metaTitle: string;
     metaDescription: string;
+    /** გაზიარების ბარათის ქვესათაური */
+    ogSubtitle: string;
     comingSoon: string;
     discounts: string;
     popularCategories: string;
@@ -206,6 +208,7 @@ const UI: Record<Locale, UiStrings> = {
       metaTitle: "საყოფაცხოვრებო და ციფრული ტექნიკა",
       metaDescription:
         "მობილურები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს და საყოფაცხოვრებო ტექნიკა. მიწოდება საქართველოს მასშტაბით, ოფიციალური გარანტიით.",
+      ogSubtitle: "მიწოდება საქართველოს მასშტაბით, ოფიციალური გარანტიით",
       comingSoon: "პროდუქცია მალე დაემატება.",
       discounts: "ფასდაკლებები",
       popularCategories: "პოპულარული კატეგორიები",
@@ -324,6 +327,7 @@ const UI: Record<Locale, UiStrings> = {
       metaTitle: "Home and digital appliances",
       metaDescription:
         "Phones, TVs, washing machines, kitchen and household appliances. Delivery across Georgia with official warranty.",
+      ogSubtitle: "Delivery across Georgia with official warranty",
       comingSoon: "Products will be added soon.",
       discounts: "Discounts",
       popularCategories: "Popular categories",
@@ -442,6 +446,7 @@ const UI: Record<Locale, UiStrings> = {
       metaTitle: "Бытовая и цифровая техника",
       metaDescription:
         "Телефоны, телевизоры, стиральные машины, кухонная и бытовая техника. Доставка по всей Грузии с официальной гарантией.",
+      ogSubtitle: "Доставка по всей Грузии с официальной гарантией",
       comingSoon: "Товары скоро появятся.",
       discounts: "Скидки",
       popularCategories: "Популярные категории",
