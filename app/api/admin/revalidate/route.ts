@@ -32,5 +32,13 @@ export async function POST(request: Request) {
   // ერთი გამოძახება სამივე ენას ფარავს.
   revalidatePath("/[locale]", "layout");
 
+  /*
+    ⚠ ნავბარის ძებნის ინდექსი ცალკე უნდა დასახელდეს: ის `/api`-შია და
+    `/[locale]` layout-ის ხეში არ ხვდება. ამის გარეშე ახალი პროდუქტი
+    კატალოგში მაშინვე გამოჩნდებოდა, ჩამოსაშლელ მინიშნებებში კი ნახევარ
+    საათამდე დაიგვიანებდა — ჩუმი შეუსაბამობა, რომელსაც ვერავინ მიხვდებოდა.
+  */
+  revalidatePath("/api/search-index");
+
   return Response.json({ revalidated: true, scope });
 }

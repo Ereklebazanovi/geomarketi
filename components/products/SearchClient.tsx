@@ -6,7 +6,7 @@ import { Search, X } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
 import { strings } from "@/lib/ui-strings";
 import { t } from "@/lib/i18n";
-import { buildHaystack, matchesQuery } from "@/lib/search";
+import { MIN_QUERY_LENGTH, buildHaystack, matchesQuery } from "@/lib/search";
 import type { Category, Locale, Product } from "@/types";
 
 /**
@@ -61,11 +61,11 @@ export default function SearchClient({
 
   const results = useMemo(() => {
     const q = term.trim();
-    if (q.length < 2) return [];
+    if (q.length < MIN_QUERY_LENGTH) return [];
     return products.filter((p) => matchesQuery(haystacks.get(p.id) ?? "", q));
   }, [products, term, haystacks]);
 
-  const hasQuery = term.trim().length >= 2;
+  const hasQuery = term.trim().length >= MIN_QUERY_LENGTH;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">

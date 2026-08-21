@@ -61,6 +61,8 @@ export type UiStrings = {
     found: string;
     resultsFor: string;
     searchHint: string;
+    /** ნავბარის ჩამოშლილის ბოლო ხაზი, სრულ ძებნაზე გადასასვლელად */
+    allResults: string;
   };
   lead: {
     title: string;
@@ -201,6 +203,7 @@ const UI: Record<Locale, UiStrings> = {
       found: "ნაპოვნია",
       resultsFor: "ძებნის შედეგი",
       searchHint: "ჩაწერეთ პროდუქტის დასახელება ან ბრენდი.",
+      allResults: "ყველა შედეგი",
     },
     lead: {
       title: "მოითხოვე შეთავაზება",
@@ -339,6 +342,7 @@ const UI: Record<Locale, UiStrings> = {
       found: "Found",
       resultsFor: "Search results",
       searchHint: "Enter a product name or brand.",
+      allResults: "All results",
     },
     lead: {
       title: "Request a quote",
@@ -477,6 +481,7 @@ const UI: Record<Locale, UiStrings> = {
       found: "Найдено",
       resultsFor: "Результаты поиска",
       searchHint: "Введите название товара или бренд.",
+      allResults: "Все результаты",
     },
     lead: {
       title: "Запросить предложение",

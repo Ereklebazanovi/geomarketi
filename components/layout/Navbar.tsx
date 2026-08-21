@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Clock, LayoutGrid, Menu, Phone, Search, X } from "lucide-react";
 import { useLocale } from "@/lib/locale-context";
 import { strings } from "@/lib/ui-strings";
 import { t } from "@/lib/i18n";
+import SearchSuggest from "@/components/layout/SearchSuggest";
 import { LOCALES, type Category, type Locale, type SiteSettings } from "@/types";
 
 const LOCALE_LABEL: Record<Locale, string> = { ka: "ქარ", en: "ENG", ru: "РУС" };
@@ -40,9 +41,7 @@ export default function Navbar({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
-  const [term, setTerm] = useState("");
   const { locale, setLocale } = useLocale();
-  const router = useRouter();
   const pathname = usePathname();
   const s = strings(locale);
   const megaRef = useRef<HTMLDivElement>(null);
@@ -78,15 +77,6 @@ export default function Navbar({
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
   }, [megaOpen]);
-
-  function submitSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const q = term.trim();
-    if (q) {
-      router.push(path(`/search?q=${encodeURIComponent(q)}`));
-      setTerm("");
-    }
-  }
 
   return (
     <header>
@@ -187,25 +177,8 @@ export default function Navbar({
             )}
           </div>
 
-          {/* ძებნა */}
-          <form onSubmit={submitSearch} className="ml-auto hidden max-w-lg flex-1 lg:block">
-            <div className="flex overflow-hidden rounded-md border border-border transition-colors focus-within:border-accent">
-              <input
-                type="search"
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                placeholder={s.catalog.searchPlaceholder}
-                className="min-w-0 flex-1 bg-surface-alt px-4 py-3 text-sm text-ink outline-none"
-              />
-              <button
-                type="submit"
-                className="flex items-center bg-ink px-4 text-white transition-colors hover:bg-accent"
-                aria-label={s.nav.search}
-              >
-                <Search className="h-5 w-5" />
-              </button>
-            </div>
-          </form>
+          {/* ძებნა ცოცხალი მინიშნებებით */}
+          <SearchSuggest locale={locale} />
 
           <Link
             href={path("/search")}

@@ -177,6 +177,15 @@ export function buildHaystack(parts: Array<string | undefined>): string {
 */
 const WHOLE_WORD_MAX = 3;
 
+/**
+ * რამდენი სიმბოლოდან იწყება ძებნა.
+ *
+ * ერთი ასო კატალოგის ნახევარს აბრუნებს — ეს არც შედეგია და არც მინიშნება.
+ * ზღვარი აქ ერთხელაა, რომ ნავბარის ჩამოშლილი და ძებნის გვერდი ერთსა და
+ * იმავე მომენტში იწყებდნენ პასუხს.
+ */
+export const MIN_QUERY_LENGTH = 2;
+
 export function matchesQuery(haystack: string, query: string): boolean {
   const queryWords = normalize(query).split(" ").filter(Boolean);
   if (queryWords.length === 0) return false;
