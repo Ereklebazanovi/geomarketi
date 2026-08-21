@@ -1216,7 +1216,7 @@ const GARDEN: DemoProduct[] = [
     sku: "K5-PREMIUM",
     price: 990,
     oldPrice: 1150,
-    photos: ["photo-1607860108855-64acf2078ed9", "photo-1558618666-fcd25c85cd64"],
+    photos: ["photo-1592365559101-19adfefdf294", "photo-1732645683157-599de53bfaca"],
     specs: [
       { k: "power", v: u("145 bar") },
       { k: "capacity", v: { ka: "500 ლ/სთ", en: "500 L/h", ru: "500 л/ч" } },
