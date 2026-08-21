@@ -38,6 +38,23 @@ const nextConfig: NextConfig = {
     qualities: [60, 75, 90],
   },
 
+  async headers() {
+    return [
+      {
+        /*
+          ⚠ service worker არასოდეს უნდა დაიქეშოს. თუ ბრაუზერს ძველი sw.js
+          დარჩა, ის ძველი წესებით განაგრძობს მუშაობას და გამოსწორება
+          მომხმარებლამდე ვერ მივა.
+        */
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+    ];
+  },
+
   async redirects() {
     return [
       // /admin → პირველი სამუშაო ეკრანი.

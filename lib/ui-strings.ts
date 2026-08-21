@@ -106,6 +106,13 @@ export type UiStrings = {
     privacy: string;
     legal: string;
   };
+  pwa: {
+    installTitle: string;
+    installText: string;
+    installAction: string;
+    iosHint: string;
+    dismiss: string;
+  };
   contact: {
     subtitle: string;
     hours: string;
@@ -218,6 +225,13 @@ const UI: Record<Locale, UiStrings> = {
       privacy: "კონფიდენციალურობა",
       legal: "შპს გეო გრუპი, ს/კ 440891670",
     },
+    pwa: {
+      installTitle: "დააინსტალირე Geo Marti",
+      installText: "სწრაფი წვდომა ტელეფონის ეკრანიდან, მაღაზიის გარეშე.",
+      installAction: "დაინსტალირება",
+      iosHint: "გახსენი გაზიარების მენიუ და აირჩიე „ეკრანზე დამატება“.",
+      dismiss: "მოგვიანებით",
+    },
     contact: {
       subtitle: "დაგვიკავშირდით ნებისმიერ დროს, გიპასუხებთ სამუშაო საათებში.",
       hours: "სამუშაო საათები",
@@ -329,6 +343,13 @@ const UI: Record<Locale, UiStrings> = {
       privacy: "Privacy policy",
       legal: "Geo Group LLC, ID 440891670",
     },
+    pwa: {
+      installTitle: "Install Geo Marti",
+      installText: "Quick access from your home screen, no app store needed.",
+      installAction: "Install",
+      iosHint: "Open the share menu and choose Add to Home Screen.",
+      dismiss: "Later",
+    },
     contact: {
       subtitle: "Get in touch any time, we reply during working hours.",
       hours: "Working hours",
@@ -439,6 +460,13 @@ const UI: Record<Locale, UiStrings> = {
       returns: "Политика возврата",
       privacy: "Конфиденциальность",
       legal: 'ООО "Гео Групи", ИН 440891670',
+    },
+    pwa: {
+      installTitle: "Установить Geo Marti",
+      installText: "Быстрый доступ с главного экрана, без магазина приложений.",
+      installAction: "Установить",
+      iosHint: "Откройте меню «Поделиться» и выберите «На экран Домой».",
+      dismiss: "Позже",
     },
     contact: {
       subtitle: "Свяжитесь с нами в любое время, мы ответим в рабочие часы.",

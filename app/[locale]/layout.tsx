@@ -6,6 +6,7 @@ import { isLocale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
 import { getCategories, getSiteSettings } from "@/lib/server-data";
 import Navbar from "@/components/layout/Navbar";
+import PwaSetup from "@/components/layout/PwaSetup";
 import Footer from "@/components/layout/Footer";
 import { LOCALES } from "@/types";
 import "../globals.css";
@@ -86,6 +87,7 @@ export default async function LocaleRootLayout({ children, params }: LayoutProps
           <Navbar categories={categories} settings={settings} />
           <main className="flex-1">{children}</main>
           <Footer categories={categories} settings={settings} locale={locale} />
+          <PwaSetup locale={locale} />
         </LocaleProvider>
       </body>
     </html>

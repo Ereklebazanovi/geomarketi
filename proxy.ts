@@ -60,7 +60,14 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Next-ის შიდა გზები, სტატიკური ფაილები და SEO-ს ფაილები გამოტოვებულია
-    "/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|sw\\.js|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    /*
+      Next-ის შიდა გზები, სტატიკური ფაილები და SEO-ს ფაილები გამოტოვებულია.
+
+      ⚠ PWA-ს რესურსები აქ ცხადად უნდა ეწეროს. `icons/*` და `offline.html`
+      თავიდან სიაში არ იყო და ლოკალზე გადამისამართდნენ (307): manifest-ის
+      ხატულები და ოფლაინის გვერდი ბრაუზერისთვის მიუწვდომელი ხდებოდა და
+      ინსტალაცია ჩავარდებოდა. გაფართოებაც (`html`) იმავე მიზეზით დაემატა.
+    */
+    "/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|sw\\.js|icons/|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|html)$).*)",
   ],
 };
