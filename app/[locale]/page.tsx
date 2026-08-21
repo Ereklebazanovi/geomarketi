@@ -4,9 +4,15 @@ import Link from "next/link";
 import { ArrowRight, PackageOpen, ShieldCheck, Truck, Wrench } from "lucide-react";
 import { isLocale, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
-import { getCategories, getFeaturedProducts, getHomeSettings } from "@/lib/server-data";
+import {
+  getCategories,
+  getFeaturedProducts,
+  getHomeSettings,
+  getProducts,
+} from "@/lib/server-data";
 import ProductCard from "@/components/products/ProductCard";
 import HeroSlider from "@/components/home/HeroSlider";
+import HeroSearch from "@/components/home/HeroSearch";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
 export const revalidate = 1800;
@@ -47,11 +53,28 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const s = strings(locale);
 
-  const [home, categories, featured] = await Promise.all([
+  const [home, categories, featured, allProducts] = await Promise.all([
     getHomeSettings(),
     getCategories(),
     getFeaturedProducts(10),
+    getProducts(),
   ]);
+
+  /*
+    ფასდაკლებული პროდუქტები ცალკე რიგად.
+    `oldPrice` ველი და ბარათზე ფასდაკლების ნიშანი დიდი ხანია არსებობდა,
+    მაგრამ მთავარ გვერდზე არსად გამოიყენებოდა — ანუ ყველაზე ძლიერი
+    სავაჭრო არგუმენტი დამალული იყო.
+  */
+  const discounted = allProducts
+    .filter((p) => p.price !== null && p.oldPrice != null && p.oldPrice > p.price)
+    .slice(0, 10);
+
+  /*
+    19 კატეგორია ოთხ რიგად იშლებოდა და პროდუქტებს ეკრანს მიღმა აგდებდა.
+    ათი ორ რიგში ეტევა, დანარჩენი კატალოგშია.
+  */
+  const topCategories = categories.slice(0, 10);
 
   // ძველი ერთფოტოიანი ველიც მუშაობს — თუ სლაიდები ჯერ არ ატვირთულა
   const heroSlides = home.heroSlides.length > 0
@@ -91,11 +114,40 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </section>
       )}
 
-      {/* ─── კატეგორიები ─── */}
-      {categories.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-10">
+      {/*
+        ─── ძებნა და ნდობა, ჰეროს ქვეშ ───
+        ნდობის ბლოკი ადრე გვერდის ბოლოში იდგა, სადაც ვიზიტორთა უმცირესობა
+        აღწევს. გარანტია, მიწოდება და სერვისი ყიდვის გადაწყვეტილების
+        არგუმენტებია და პირველ ეკრანთან ახლოს უნდა იყოს.
+      */}
+      <section className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-7xl space-y-4 px-4 py-4">
+          <HeroSearch locale={locale} />
+
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {[
+              { title: s.home.warranty, text: s.home.warrantyText },
+              { title: s.home.delivery, text: s.home.deliveryText },
+              { title: s.home.service, text: s.home.serviceText },
+            ].map(({ title, text }, index) => {
+              const Icon = TRUST_ICONS[index];
+              return (
+                <li key={title} className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 text-accent" />
+                  <span className="text-xs font-medium text-ink">{title}</span>
+                  <span className="hidden text-xs text-muted sm:inline">{text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* ─── ფასდაკლებები ─── */}
+      {discounted.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-10">
           <div className="mb-5 flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-xl text-ink lg:text-2xl">{s.nav.categories}</h2>
+            <h2 className="font-display text-xl text-ink lg:text-2xl">{s.home.discounts}</h2>
             <Link
               href={`/${locale}/catalog`}
               className="text-sm font-medium text-accent hover:underline"
@@ -104,8 +156,36 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             </Link>
           </div>
 
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {discounted.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                locale={locale}
+                priority={index < 5}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ─── კატეგორიები ─── */}
+      {topCategories.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-10">
+          <div className="mb-5 flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-xl text-ink lg:text-2xl">
+              {s.home.popularCategories}
+            </h2>
+            <Link
+              href={`/${locale}/catalog`}
+              className="text-sm font-medium text-accent hover:underline"
+            >
+              {s.nav.allCategories} {categories.length}
+            </Link>
+          </div>
+
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {categories.map((category) => (
+            {topCategories.map((category) => (
               <li key={category.id}>
                 <Link
                   href={`/${locale}/category/${category.slug}`}
@@ -162,29 +242,6 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         )}
       </section>
 
-      {/* ─── ნდობის ბლოკი ─── */}
-      <section className="border-t border-border bg-surface">
-        <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:grid-cols-3">
-          {[
-            { title: s.home.warranty, text: s.home.warrantyText },
-            { title: s.home.delivery, text: s.home.deliveryText },
-            { title: s.home.service, text: s.home.serviceText },
-          ].map(({ title, text }, index) => {
-            const Icon = TRUST_ICONS[index];
-            return (
-              <li key={title} className="flex gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-soft">
-                  <Icon className="h-5 w-5 text-accent" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">{title}</h3>
-                  <p className="mt-0.5 text-sm text-body">{text}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </>
   );
 }

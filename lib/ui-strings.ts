@@ -88,6 +88,9 @@ export type UiStrings = {
     metaTitle: string;
     metaDescription: string;
     comingSoon: string;
+    discounts: string;
+    popularCategories: string;
+    searchHero: string;
     warranty: string;
     warrantyText: string;
     delivery: string;
@@ -197,6 +200,9 @@ const UI: Record<Locale, UiStrings> = {
       metaDescription:
         "მობილურები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს და საყოფაცხოვრებო ტექნიკა. მიწოდება საქართველოს მასშტაბით, ოფიციალური გარანტიით.",
       comingSoon: "პროდუქცია მალე დაემატება.",
+      discounts: "ფასდაკლებები",
+      popularCategories: "პოპულარული კატეგორიები",
+      searchHero: "რას ეძებთ?",
       warranty: "გარანტია",
       warrantyText: "ოფიციალური გარანტია ყველა ტექნიკაზე",
       delivery: "მიწოდება",
@@ -305,6 +311,9 @@ const UI: Record<Locale, UiStrings> = {
       metaDescription:
         "Phones, TVs, washing machines, kitchen and household appliances. Delivery across Georgia with official warranty.",
       comingSoon: "Products will be added soon.",
+      discounts: "Discounts",
+      popularCategories: "Popular categories",
+      searchHero: "What are you looking for?",
       warranty: "Warranty",
       warrantyText: "Official warranty on all appliances",
       delivery: "Delivery",
@@ -413,6 +422,9 @@ const UI: Record<Locale, UiStrings> = {
       metaDescription:
         "Телефоны, телевизоры, стиральные машины, кухонная и бытовая техника. Доставка по всей Грузии с официальной гарантией.",
       comingSoon: "Товары скоро появятся.",
+      discounts: "Скидки",
+      popularCategories: "Популярные категории",
+      searchHero: "Что вы ищете?",
       warranty: "Гарантия",
       warrantyText: "Официальная гарантия на всю технику",
       delivery: "Доставка",
