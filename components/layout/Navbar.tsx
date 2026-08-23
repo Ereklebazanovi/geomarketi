@@ -23,6 +23,25 @@ const LOCALE_LABEL: Record<Locale, string> = { ka: "ქარ", en: "ENG", ru: "
 const VISIBLE_ON_DESKTOP = 6;
 
 /**
+ * ნავიგაციის ბმულებზე წინასწარი ჩატვირთვა გამორთულია.
+ *
+ * ⚠ ჩვენი მარშრუტები სტატიკურია, სტატიკურზე კი Next-ის ნაგულისხმევი
+ * „auto" **სრულ გვერდს და მის მონაცემებს** იღებს — თითო ბმული ~30 KB.
+ * ნავიგაცია 19 კატეგორიას ხატავს და მობილურზე გასაქროლი რიგი მათგან
+ * ბევრს ერთდროულად აქცევს ხედში: 2026-08-22-ის გაზომვით ეს გვერდზე
+ * 69-100 KB იყო. ხარჯი ორმაგია — ტრაფიკიც და მთავარ ნაკადზე დამუშავებაც,
+ * სწორედ მაშინ, როცა გვერდი ისედაც ჰიდრატაციითაა დაკავებული.
+ *
+ * ⚠ განსაკუთრებით ძვირია ძებნის ბმული: `/search` გვერდი მთელ კატალოგს
+ * სერვერიდან იღებს, ანუ მისი payload პროდუქტების რაოდენობასთან ერთად
+ * იზრდება. 77 პროდუქტზე 30 KB, 400-ზე გაცილებით მეტი — და ეს ყოველ
+ * გვერდზე, სანამ ვიზიტორი ძებნას საერთოდ დააპირებდა.
+ *
+ * პროდუქტის ბარათებს prefetch შენარჩუნებული აქვს: ის მთავარი მოქმედებაა.
+ */
+const NO_PREFETCH = false;
+
+/**
  * ნავიგაცია.
  *
  * მხოლოდ შუა ზოლია sticky — ზედა საკონტაქტო ზოლი და კატეგორიების რიგი
@@ -154,6 +173,7 @@ export default function Navbar({
                     <li key={c.id}>
                       <Link
                         href={path(`/category/${c.slug}`)}
+                        prefetch={NO_PREFETCH}
                         onClick={() => setMegaOpen(false)}
                         className="flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-accent-soft"
                       >
@@ -182,6 +202,7 @@ export default function Navbar({
 
           <Link
             href={path("/search")}
+            prefetch={NO_PREFETCH}
             className="ml-auto rounded-md p-2 text-body transition-colors hover:bg-surface-alt hover:text-ink lg:hidden"
             aria-label={s.nav.search}
           >
@@ -204,6 +225,7 @@ export default function Navbar({
                 <li key={c.id} className="shrink-0">
                   <Link
                     href={path(`/category/${c.slug}`)}
+                    prefetch={NO_PREFETCH}
                     aria-current={activeSlug === c.slug ? "page" : undefined}
                     className={`block whitespace-nowrap rounded-md px-3 py-2 text-xs transition-colors ${
                       activeSlug === c.slug
@@ -242,6 +264,7 @@ export default function Navbar({
                   <li key={c.id} className="shrink-0">
                     <Link
                       href={path(`/category/${c.slug}`)}
+                      prefetch={NO_PREFETCH}
                       aria-current={activeSlug === c.slug ? "page" : undefined}
                       className={`block whitespace-nowrap rounded-md px-3 py-2 text-xs transition-colors ${
                         activeSlug === c.slug
@@ -307,6 +330,7 @@ export default function Navbar({
                 <Link
                   key={c.id}
                   href={path(`/category/${c.slug}`)}
+                  prefetch={NO_PREFETCH}
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-surface-alt"
                 >
@@ -328,6 +352,7 @@ export default function Navbar({
                   <Link
                     key={item.href}
                     href={path(item.href)}
+                    prefetch={NO_PREFETCH}
                     onClick={() => setMenuOpen(false)}
                     className="block rounded-md px-3 py-2.5 text-sm text-body transition-colors hover:bg-surface-alt hover:text-ink"
                   >

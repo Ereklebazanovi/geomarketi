@@ -27,6 +27,14 @@ import "../globals.css";
  *   --font-latin   → Inter — en / ru
  */
 
+/*
+  ⚠ `weight`-ის სია მოხსნა უშედეგოა — გამოცდილია.
+
+  დოკუმენტაცია ამბობს, რომ წონების მასივი არა-ცვლადი ფონტისთვისაა, Noto
+  Sans Georgian კი ცვლადია — ანუ მოხსნას ფაილების შემცირება უნდა მოეტანა.
+  2026-08-22-ის გაზომვამ სუფთა build-ზე აჩვენა, რომ ჩამოტვირთული ბაიტები
+  ბიტში ბიტამდე იგივეა. თუ ხელახლა მოგინდება, ჯერ ეს წაიკითხე.
+*/
 const notoGeorgian = Noto_Sans_Georgian({
   variable: "--font-noto-georgian",
   subsets: ["georgian", "latin"],
@@ -34,10 +42,33 @@ const notoGeorgian = Noto_Sans_Georgian({
   display: "swap",
 });
 
+/*
+  ⚠ `preload: false` განზრახაა.
+
+  ქართულ გვერდზე Inter მხოლოდ სარეზერვოა (globals.css: `--font-sans` =
+  Noto, მერე Inter) და ტექსტს არასოდეს ხატავს — გადამოწმებულია, /ka-ზე
+  რეალურად გამოყენებული ოჯახებია მხოლოდ Noto Sans Georgian და BPG Nino
+  Mtavruli. preload კი მის latin ფაილს ყოველ გვერდზე ეწეოდა.
+
+  2026-08-22-ის გაზომვა (ბრაუზერის ნამდვილი მოთხოვნებით):
+
+      preload-ით:      /ka 169 KB   /en 236 KB   /ru 236 KB
+      preload-ის გარეშე: /ka 150 KB   /en 217 KB   /ru 217 KB
+
+  ⚠ ფასი: /en და /ru-ზე Inter preload-ის მინიშნებას კარგავს და ბრაუზერი
+  მას CSS-ის დამუშავების შემდეგ აღმოაჩენს. უხილავ ტექსტს ეს არ იწვევს,
+  რადგან `display: "swap"` ისედაც გვაქვს — ასოები მაშინვე იხატება
+  სისტემური ფონტით და შემდეგ ჩანაცვლდება.
+
+  ⚠ გაზომვის გაკვეთილი: HTML-ში preload-ის ტეგების დათვლა ატყუებს —
+  ზარმაცად ჩატვირთულ ფაილებს ვერ ხედავს. მხოლოდ
+  `performance.getEntriesByType('resource')` ამბობს სიმართლეს.
+*/
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "cyrillic"],
   display: "swap",
+  preload: false,
 });
 
 

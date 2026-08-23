@@ -17,6 +17,14 @@ import type { Category, Locale, SiteSettings } from "@/types";
  * ბლოკი საერთოდ არ იხატება — ძველ პროექტში ასეთ ადგილას გატეხილი
  * "{settings.email}.com" ჩანდა.
  */
+/**
+ * ფუთერის ბმულებზე წინასწარი ჩატვირთვა გამორთულია — იგივე მიზეზი, რაც
+ * `components/layout/Navbar.tsx`-ის `NO_PREFETCH`-ს აქვს: სტატიკურ
+ * მარშრუტზე Next სრულ გვერდს იღებს (~30 KB თითო) და 12 ბმული სქროლისას
+ * ხედში მოხვედრისთანავე იწყებს ჩამოტვირთვას.
+ */
+const NO_PREFETCH = false;
+
 export default function Footer({
   categories,
   settings,
@@ -72,6 +80,7 @@ export default function Footer({
                 <li key={c.id}>
                   <Link
                     href={path(`/category/${c.slug}`)}
+                    prefetch={NO_PREFETCH}
                     className="text-sm text-body transition-colors hover:text-accent"
                   >
                     {t(c.name, locale)}
@@ -95,6 +104,7 @@ export default function Footer({
                 <li key={item.href}>
                   <Link
                     href={path(item.href)}
+                    prefetch={NO_PREFETCH}
                     className="text-sm text-body transition-colors hover:text-accent"
                   >
                     {item.label}
