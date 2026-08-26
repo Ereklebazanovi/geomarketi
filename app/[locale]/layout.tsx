@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { LocaleProvider } from "@/lib/locale-context";
 import { isLocale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site";
+import { GSC_VERIFICATION } from "@/lib/analytics";
 import { getCategories, getSiteSettings } from "@/lib/server-data";
 import Navbar from "@/components/layout/Navbar";
 import PwaSetup from "@/components/layout/PwaSetup";
 import Footer from "@/components/layout/Footer";
+import Analytics from "@/components/layout/Analytics";
 import { LOCALES } from "@/types";
 import "../globals.css";
 
@@ -82,6 +84,16 @@ export const metadata: Metadata = {
   description:
     "საყოფაცხოვრებო და ციფრული ტექნიკა: მობილურები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს ტექნიკა და სხვა.",
   icons: { icon: "/favicon.ico" },
+
+  /*
+    Search Console-ის დადასტურება.
+
+    ⚠ `verification` მხოლოდ მაშინ ეწერება, როცა კოდი ნამდვილად გვაქვს:
+    ცარიელი `<meta name="google-site-verification" content="">` Google-ს
+    დადასტურებას ჩააგდებინებდა და მიზეზი ძნელი დასაჭერი იქნებოდა —
+    ტეგი ხომ ადგილზეა.
+  */
+  ...(GSC_VERIFICATION ? { verification: { google: GSC_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -119,6 +131,7 @@ export default async function LocaleRootLayout({ children, params }: LayoutProps
           <main className="flex-1">{children}</main>
           <Footer categories={categories} settings={settings} locale={locale} />
           <PwaSetup locale={locale} />
+          <Analytics />
         </LocaleProvider>
       </body>
     </html>
