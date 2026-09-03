@@ -1,5 +1,15 @@
 import type { Locale } from "@/types";
 
+/**
+ * ყველა მომხმარებლისთვის ხილული ტექსტი, ერთადერთი წყარო.
+ * §12: კომპონენტში hardcoded ტექსტი არასოდეს.
+ *
+ * სტრუქტურა სექციებადაა დაყოფილი; ახალი გვერდის დამატებისას ჯერ აქ ჩნდება
+ * გასაღები სამივე ენაზე, მერე კომპონენტში.
+ *
+ * ტიპი ცხადადაა გამოცხადებული (და არა ka-დან გამოყვანილი), რომ TypeScript-მა
+ * აკლია თუ არა გასაღები სამივე ენაში, კომპილაციისთანავე თქვას.
+ */
 export type UiStrings = {
   nav: {
     home: string;
@@ -51,6 +61,7 @@ export type UiStrings = {
     found: string;
     resultsFor: string;
     searchHint: string;
+    /** ნავბარის ჩამოშლილის ბოლო ხაზი, სრულ ძებნაზე გადასასვლელად */
     allResults: string;
   };
   lead: {
@@ -75,8 +86,10 @@ export type UiStrings = {
     back: string;
   };
   home: {
+    /** მთავარი გვერდის <title> და meta description */
     metaTitle: string;
     metaDescription: string;
+    /** გაზიარების ბარათის ქვესათაური */
     ogSubtitle: string;
     comingSoon: string;
     discounts: string;
@@ -353,7 +366,7 @@ const UI: Record<Locale, UiStrings> = {
       back: "Go back",
     },
     home: {
-      metaTitle: "Geo Marti — Home & Digital Appliances Online Store",
+      metaTitle: "Home & Digital Appliances Online Store",
       metaDescription:
         "Phones, TVs, washing machines, kitchen and household appliances. Fast delivery across Georgia with official manufacturer warranty.",
       ogSubtitle: "Fast delivery across Georgia with official warranty",
@@ -492,7 +505,7 @@ const UI: Record<Locale, UiStrings> = {
       back: "Вернуться назад",
     },
     home: {
-      metaTitle: "Geo Marti — Интернет-магазин бытовой техники и электроники",
+      metaTitle: "Интернет-магазин бытовой техники и электроники",
       metaDescription:
         "Телефоны, телевизоры, стиральные машины, кухонная и климатическая техника. Быстрая доставка по всей Грузии с официальной гарантией.",
       ogSubtitle: "Быстрая доставка по всей Грузии с официальной гарантией",
@@ -557,6 +570,7 @@ const UI: Record<Locale, UiStrings> = {
   },
 };
 
+/** ლოკალის სტრიქონების ნაკრები; უცნობ ლოკალზე ქართულს ვაბრუნებთ. */
 export function strings(locale: Locale): UiStrings {
   return UI[locale] ?? UI.ka;
 }
