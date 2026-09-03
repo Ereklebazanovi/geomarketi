@@ -49,13 +49,27 @@ type FormState = {
   priority: number;
 };
 
+/*
+  ⚠ purchaseMode ყოველთვის "quote"-ია ახალი კატეგორიისთვის და ეს ფორმაში
+  აღარ ირჩევა (2026-09-03-მდე იყო ორარჩევანიანი switch, "ონლაინ ყიდვა
+  (კალათა (ეტაპი II))" vs "შეთავაზება (ლიდ-ფორმა)").
+
+  მიზეზი: ორივე რეჟიმი დღეს ერთნაირად იქცევა — ProductDetailClient.tsx
+  ორივესთვის ლიდ-ფორმას ხსნის, განსხვავება მხოლოდ კალათის ხატულაა CTA-ზე.
+  კლიენტის გუნდისთვის კი "ეტაპი II" ტერმინი გაუგებარია და კატეგორიის
+  დამატებას ურთულებს ის არჩევანი, რომელსაც დღეს არავითარი შედეგი არ აქვს.
+
+  ველი და ტიპი (PurchaseMode, "cart" | "quote") არსად წაშლილა — ეტაპი
+  II-ის კალათის აშენებისას აქ დაბრუნდება არჩევანი და ProductDetailClient-ს
+  ნამდვილი კალათის ღილაკი დაემატება.
+*/
 const BLANK_FORM: FormState = {
   id: null,
   slug: "",
   name: EMPTY_LOCALIZED,
   description: EMPTY_LOCALIZED,
   imageUrl: "",
-  purchaseMode: "cart",
+  purchaseMode: "quote",
   isActive: true,
   priority: 0,
 };
@@ -282,16 +296,6 @@ export default function AdminCategoriesPage() {
                 <p className="truncate text-xs text-muted">/{cat.slug}</p>
               </div>
 
-              <span
-                className={`hidden shrink-0 rounded-sm px-2 py-1 text-2xs font-medium sm:block ${
-                  cat.purchaseMode === "cart"
-                    ? "bg-accent-soft text-accent"
-                    : "bg-surface-alt text-body"
-                }`}
-              >
-                {cat.purchaseMode === "cart" ? "ონლაინ ყიდვა" : "შეთავაზება"}
-              </span>
-
               <div className="flex shrink-0 items-center gap-1">
                 <button
                   onClick={() => toggleActive(cat)}
@@ -363,32 +367,6 @@ export default function AdminCategoriesPage() {
               value={form.imageUrl}
               onChange={(imageUrl) => setForm({ ...form, imageUrl })}
             />
-
-            <div>
-              <span className="mb-1.5 block text-sm font-medium text-ink">ყიდვის რეჟიმი</span>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { mode: "cart", title: "ონლაინ ყიდვა", hint: "კალათა (ეტაპი II)" },
-                    { mode: "quote", title: "შეთავაზება", hint: "ლიდ-ფორმა" },
-                  ] as const
-                ).map(({ mode, title, hint }) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setForm({ ...form, purchaseMode: mode })}
-                    className={`rounded-md border px-3 py-2.5 text-left transition-colors ${
-                      form.purchaseMode === mode
-                        ? "border-accent bg-accent-soft"
-                        : "border-border hover:border-border-strong"
-                    }`}
-                  >
-                    <span className="block text-sm font-medium text-ink">{title}</span>
-                    <span className="block text-xs text-muted">{hint}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
 
             <label className="flex items-center gap-2.5">
               <input

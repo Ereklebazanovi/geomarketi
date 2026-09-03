@@ -250,7 +250,6 @@ export default function ProductForm({ productId }: { productId?: string }) {
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name.ka}
-                {c.purchaseMode === "quote" ? " (შეთავაზება)" : ""}
               </option>
             ))}
           </select>
