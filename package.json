@@ -17,7 +17,8 @@
     "check:rules": "node --env-file=.env.local scripts/check-rules.mts",
     "check:admin": "node --env-file=.env.local scripts/check-admin-flow.mts",
     "check:auth": "node --env-file=.env.local scripts/check-admin-auth.mts",
-    "check:search": "node --env-file=.env.local scripts/check-search.mts"
+    "check:search": "node --env-file=.env.local scripts/check-search.mts",
+    "check:settings": "node --env-file=.env.local scripts/check-settings.mts"
   },
   "dependencies": {
     "bpg-nino-mtavruli": "^1.0.0",

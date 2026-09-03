@@ -29,7 +29,7 @@ export type LegalDocument = {
 };
 
 /** ბოლო განახლების თარიღი, ბანკის განაცხადში ხშირად ითხოვენ */
-export const LEGAL_UPDATED_AT = "2026-08-19";
+export const LEGAL_UPDATED_AT = "2026-09-03"; // დაბრუნების ხარჯის განაწილება დაემატა returns-ში
 
 const TERMS: LegalDocument = {
   slug: "terms",
@@ -198,6 +198,11 @@ const RETURNS: LegalDocument = {
           ka: "• ოპერატორი შეგითანხმებთ პროდუქტის დაბრუნების ხერხსა და ვადას",
           en: "• Our operator will agree the return method and timing with you",
           ru: "• Оператор согласует с вами способ и сроки возврата товара",
+        },
+        {
+          ka: "• უმიზეზო დაბრუნებისას (14 დღის ვადაში) ნივთის უკან გამოგზავნის ხარჯი ეკისრება მომხმარებელს. ქარხნული წუნის შემთხვევაში ამ ხარჯს სრულად ვფარავთ ჩვენ (იხ. მე-5 პუნქტი)",
+          en: "• For a no-reason return within the 14-day period, the cost of shipping the item back is borne by the customer. For a manufacturing defect, we cover this cost in full (see section 5)",
+          ru: "• При возврате без объяснения причин (в течение 14 дней) расходы на пересылку товара обратно несёт покупатель. В случае заводского брака эти расходы полностью несём мы (см. пункт 5)",
         },
       ],
     },
