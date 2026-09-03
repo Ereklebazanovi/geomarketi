@@ -97,6 +97,11 @@ const TERMS: LegalDocument = {
           en: "The contract is considered concluded from the moment we confirm the order.",
           ru: "Договор считается заключённым с момента подтверждения заказа с нашей стороны.",
         },
+        {
+          ka: "ამ ეტაპზე ანგარიშსწორება ხორციელდება ოპერატორთან შეთანხმებული წესით. საიტზე ონლაინ ბარათით გადახდისა და საბანკო განვადების ჩართვაზე მუშაობა მიმდინარეობს",
+          en: "At this stage, payment is arranged in the manner agreed with the operator. Online card payment and bank installment options on the site are in development",
+          ru: "На данном этапе оплата производится способом, согласованным с оператором. Онлайн-оплата картой и банковская рассрочка на сайте находятся в разработке",
+        },
       ],
     },
     {
