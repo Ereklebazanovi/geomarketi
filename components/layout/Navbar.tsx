@@ -145,10 +145,13 @@ export default function Navbar({
             <Menu className="h-6 w-6" />
           </button>
 
-          <Link href={path("")} className="flex shrink-0 items-baseline gap-1">
-            <span className="font-display text-2xl leading-none tracking-wide text-ink">Geo</span>
-            <span className="font-display text-2xl leading-none tracking-wide text-accent">
-              Marti
+          <Link href={path("")} className="flex shrink-0 items-center gap-2">
+            <Image src="/logo-icon.png" alt="" width={36} height={28} className="h-9 w-auto" priority />
+            <span className="flex items-baseline gap-1">
+              <span className="font-display text-2xl leading-none tracking-wide text-ink">Geo</span>
+              <span className="font-display text-2xl leading-none tracking-wide text-accent">
+                Marti
+              </span>
             </span>
           </Link>
 
@@ -301,8 +304,11 @@ export default function Navbar({
           <div className="absolute inset-0 bg-ink/50" onClick={() => setMenuOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-80 max-w-[85%] flex-col bg-surface">
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
-              <span className="font-display text-xl text-ink">
-                Geo<span className="text-accent">Marti</span>
+              <span className="flex items-center gap-2">
+                <Image src="/logo-icon.png" alt="" width={32} height={25} className="h-8 w-auto" />
+                <span className="font-display text-xl text-ink">
+                  Geo<span className="text-accent">Marti</span>
+                </span>
               </span>
               <button
                 onClick={() => setMenuOpen(false)}

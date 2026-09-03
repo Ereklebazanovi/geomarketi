@@ -83,7 +83,7 @@ export const metadata: Metadata = {
   },
   description:
     "საყოფაცხოვრებო და ციფრული ტექნიკა: მობილურები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს ტექნიკა და სხვა.",
-  icons: { icon: "/favicon.ico" },
+  icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
 
   /*
     Search Console-ის დადასტურება.
@@ -99,7 +99,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1d4ed8",
+  themeColor: "#fa660f", // ლოგოს აქცენტი, იხ. globals.css
 };
 
 /**

@@ -20,7 +20,7 @@ import { join } from "node:path";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
-const ACCENT = "#1d4ed8";
+const ACCENT = "#fa660f"; // ლოგოს აქცენტი, იხ. app/globals.css
 
 let fontCache: Buffer | null = null;
 
@@ -52,7 +52,7 @@ export async function renderOgCard(title: string, subtitle = ""): Promise<ImageR
       >
         {/* ლოგო */}
         <div style={{ display: "flex", alignItems: "baseline", fontSize: 44 }}>
-          <span style={{ color: "#1f2430" }}>Geo</span>
+          <span style={{ color: "#0c1e30" }}>Geo</span>
           <span style={{ color: ACCENT, marginLeft: 10 }}>Marti</span>
         </div>
 

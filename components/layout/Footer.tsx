@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import {
@@ -50,7 +51,12 @@ export default function Footer({
       <div className="mx-auto max-w-7xl px-4 py-10">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <span className="font-display text-lg tracking-wide text-ink">Geo Marti</span>
+            <span className="flex items-center gap-2">
+              <Image src="/logo-icon.png" alt="" width={28} height={22} className="h-7 w-auto" />
+              <span className="font-display text-lg tracking-wide text-ink">
+                Geo<span className="text-accent">Marti</span>
+              </span>
+            </span>
             {settings.footerDescription.ka && (
               <p className="mt-3 text-sm text-body">{t(settings.footerDescription, locale)}</p>
             )}

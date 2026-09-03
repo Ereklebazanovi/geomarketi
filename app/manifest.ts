@@ -26,15 +26,16 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",
-    theme_color: "#1d4ed8",
+    theme_color: "#fa660f",
     lang: "ka",
     dir: "ltr",
     categories: ["shopping"],
     icons: [
-      { src: "/icons/192", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/512", sizes: "512x512", type: "image/png", purpose: "any" },
-      // maskable: Android-ზე ხატულა სისტემის ფორმაში ჩაიჭრება
-      { src: "/icons/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      // maskable: Android-ზე ხატულა სისტემის ფორმაში ჩაიჭრება. 512-ის
+      // ფარგლებში ნიშანს ~14% მინდორი აქვს გარშემო სწორედ ამიტომ.
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
