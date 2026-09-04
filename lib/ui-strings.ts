@@ -28,6 +28,8 @@ export type UiStrings = {
     outOfStock: string;
     negotiable: string;
     priceOnRequest: string;
+    /** არტიკულის წარწერა პროდუქტის გვერდზე, თუ ველი შევსებულია */
+    sku: string;
     requestQuote: string;
     addToCart: string;
     specs: string;
@@ -171,6 +173,7 @@ const UI: Record<Locale, UiStrings> = {
       outOfStock: "არ არის მარაგში",
       negotiable: "შეთანხმებით",
       priceOnRequest: "ფასი შეთანხმებით",
+      sku: "არტიკული",
       requestQuote: "მოითხოვე შეთავაზება",
       addToCart: "კალათაში დამატება",
       specs: "მახასიათებლები",
@@ -311,6 +314,7 @@ const UI: Record<Locale, UiStrings> = {
       outOfStock: "Out of stock",
       negotiable: "Negotiable",
       priceOnRequest: "Price on request",
+      sku: "SKU",
       requestQuote: "Request a quote",
       addToCart: "Add to cart",
       specs: "Specifications",
@@ -451,6 +455,7 @@ const UI: Record<Locale, UiStrings> = {
       outOfStock: "Нет в наличии",
       negotiable: "По договорённости",
       priceOnRequest: "Цена по запросу",
+      sku: "Артикул",
       requestQuote: "Запросить предложение",
       addToCart: "В корзину",
       specs: "Характеристики",

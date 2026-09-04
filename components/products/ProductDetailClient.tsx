@@ -120,7 +120,11 @@ export default function ProductDetailClient({
             <span className={`text-sm ${product.inStock ? "text-success" : "text-muted"}`}>
               {product.inStock ? s.product.inStock : s.product.outOfStock}
             </span>
-            {product.sku && <span className="text-xs text-muted">SKU: {product.sku}</span>}
+            {product.sku && (
+              <span className="text-xs text-muted">
+                {s.product.sku}: {product.sku}
+              </span>
+            )}
           </div>
 
           <div className="mt-5 flex items-baseline gap-3">

@@ -279,8 +279,12 @@ export default function ProductForm({ productId }: { productId?: string }) {
               type="text"
               value={form.sku}
               onChange={(e) => setForm({ ...form, sku: e.target.value })}
+              placeholder="WW70J5210HW"
               className={inputClass}
             />
+            <p className="mt-1 text-xs text-muted">
+              მოდელის ან საწყობის კოდი. ძებნა მასზეც მუშაობს. არასავალდებულოა
+            </p>
           </div>
         </div>
       </section>
