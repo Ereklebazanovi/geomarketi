@@ -329,33 +329,50 @@ export default function ProductForm({ productId }: { productId?: string }) {
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          <label className="flex items-center gap-2.5">
+        <div className="space-y-3.5">
+          <label className="flex gap-2.5">
             <input
               type="checkbox"
               checked={form.isNegotiable}
               onChange={(e) => setForm({ ...form, isNegotiable: e.target.checked })}
-              className="h-4 w-4 accent-accent"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
             />
-            <span className="text-sm text-ink">ფასი შეთანხმებით</span>
+            <span>
+              <span className="block text-sm text-ink">ფასი შეთანხმებით</span>
+              <span className="block text-xs text-muted">
+                ფასის ველები გამოირთვება, გვერდზე ციფრის ნაცვლად „ფასი შეთანხმებით“ დაიწერება
+              </span>
+            </span>
           </label>
-          <label className="flex items-center gap-2.5">
+          <label className="flex gap-2.5">
             <input
               type="checkbox"
               checked={form.inStock}
               onChange={(e) => setForm({ ...form, inStock: e.target.checked })}
-              className="h-4 w-4 accent-accent"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
             />
-            <span className="text-sm text-ink">მარაგშია</span>
+            <span>
+              <span className="block text-sm text-ink">მარაგშია</span>
+              <span className="block text-xs text-muted">
+                პროდუქტის გვერდზე „მარაგშია“ ან „არ არის მარაგში“ დაიწერება. კატალოგის ფილტრიც ამას
+                კითხულობს
+              </span>
+            </span>
           </label>
-          <label className="flex items-center gap-2.5">
+          <label className="flex gap-2.5">
             <input
               type="checkbox"
               checked={form.isActive}
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-              className="h-4 w-4 accent-accent"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
             />
-            <span className="text-sm text-ink">საიტზე ჩანს</span>
+            <span>
+              <span className="block text-sm text-ink">საიტზე ჩანს</span>
+              <span className="block text-xs text-muted">
+                მოხსენით, თუ პროდუქტი ჯერ არაა გამზადებული. შენახვა მაინც შეიძლება, უბრალოდ საიტზე
+                არავინ დაინახავს
+              </span>
+            </span>
           </label>
         </div>
       </section>
