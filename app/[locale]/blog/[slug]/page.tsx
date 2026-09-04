@@ -7,7 +7,7 @@ import { isLocale, t, truncateForMeta } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import { getBlogPostBySlug, getBlogPosts } from "@/lib/server-data";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import { SITE_URL } from "@/lib/site";
+import { NOT_FOUND_METADATA, SITE_URL } from "@/lib/site";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
 
 export const revalidate = 1800;
@@ -24,7 +24,7 @@ export async function generateMetadata({
   const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const post = await getBlogPostBySlug(slug);
 
-  if (!post) return {};
+  if (!post) return NOT_FOUND_METADATA;
 
   const title = t(post.title, locale);
   const description = truncateForMeta(t(post.excerpt, locale));
