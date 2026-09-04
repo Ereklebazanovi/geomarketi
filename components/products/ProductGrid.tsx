@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PackageOpen, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
 import FilterList, { type FilterOption } from "@/components/products/FilterList";
+import CatalogEmpty from "@/components/products/CatalogEmpty";
 import { strings } from "@/lib/ui-strings";
 import { t } from "@/lib/i18n";
 import type { Category, Locale, Product } from "@/types";
@@ -81,11 +82,13 @@ export default function ProductGrid({
   categories,
   locale,
   showCategoryFilter = true,
+  scope = "catalog",
 }: {
   products: Product[];
   categories: Category[];
   locale: Locale;
   showCategoryFilter?: boolean;
+  scope?: "catalog" | "category";
 }) {
   const s = strings(locale);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -291,6 +294,13 @@ export default function ProductGrid({
       )}
     </div>
   );
+
+  /*
+    კატალოგში ჯერ არც ერთი პროდუქტი არ დევს. ფილტრს, სორტირებას და
+    „ნაპოვნია: 0“-ს ამ დროს გასაფილტრი არაფერი აქვთ, ეკრანს კი ავსებენ და
+    ვიზიტორს აფიქრებინებენ, რომ თვითონ შეცდა. რჩება მხოლოდ ახსნა.
+  */
+  if (products.length === 0) return <CatalogEmpty locale={locale} scope={scope} />;
 
   return (
     <div className="lg:flex lg:gap-8">

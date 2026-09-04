@@ -91,9 +91,11 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/cate
 
       <header className="mb-6">
         <h1 className="font-display text-2xl text-ink lg:text-3xl">{name}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {products.length} {s.catalog.productsCount}
-        </p>
+        {products.length > 0 && (
+          <p className="mt-1 text-sm text-muted">
+            {products.length} {s.catalog.productsCount}
+          </p>
+        )}
         {description && <p className="mt-3 max-w-3xl text-base text-body">{description}</p>}
       </header>
       <ProductGrid
@@ -101,6 +103,7 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/cate
           categories={categories}
           locale={locale}
           showCategoryFilter={false}
+          scope="category"
         />
     </div>
   );

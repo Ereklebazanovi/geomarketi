@@ -11,6 +11,7 @@ import {
   getProducts,
 } from "@/lib/server-data";
 import ProductCard from "@/components/products/ProductCard";
+import CatalogEmpty from "@/components/products/CatalogEmpty";
 import HeroSlider from "@/components/home/HeroSlider";
 import HeroSearch from "@/components/home/HeroSearch";
 import { DEFAULT_LOCALE, LOCALES } from "@/types";
@@ -234,11 +235,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-border-strong bg-surface p-10 text-center">
-            <PackageOpen className="mx-auto h-7 w-7 text-muted" />
-            <p className="mt-3 text-sm text-body">{s.catalog.empty}</p>
-            <p className="mt-1 text-sm text-muted">{s.home.comingSoon}</p>
-          </div>
+          <CatalogEmpty locale={locale} />
         )}
       </section>
 

@@ -319,7 +319,11 @@ export default function SearchSuggest({ locale }: { locale: Locale }) {
             </ul>
           ) : (
             <p className="px-4 py-4 text-sm text-muted">
-              {index ? s.catalog.empty : s.common.loading}
+              {!index
+                ? s.common.loading
+                : index.products.length === 0
+                  ? s.catalog.emptyCatalog
+                  : s.catalog.empty}
             </p>
           )}
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
+import CatalogEmpty from "@/components/products/CatalogEmpty";
 import { strings } from "@/lib/ui-strings";
 import { t } from "@/lib/i18n";
 import { MIN_QUERY_LENGTH, buildHaystack, matchesQuery } from "@/lib/search";
@@ -66,6 +67,16 @@ export default function SearchClient({
   }, [products, term, haystacks]);
 
   const hasQuery = term.trim().length >= MIN_QUERY_LENGTH;
+
+  /* ცარიელ კატალოგში საძებნი ველი მხოლოდ ცარიელ შედეგს დააბრუნებდა. */
+  if (products.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <h1 className="font-display mb-5 text-2xl text-ink lg:text-3xl">{s.nav.search}</h1>
+        <CatalogEmpty locale={locale} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">

@@ -48,6 +48,15 @@ export type UiStrings = {
     clear: string;
     empty: string;
     emptyHint: string;
+    /**
+     * კატალოგი მთლიანად ცარიელია (ჯერ არც ერთი პროდუქტი არ დამატებულა).
+     * ეს `empty`-სგან განსხვავებული მდგომარეობაა: იქ ფილტრმა გაფილტრა,
+     * აქ კი გასაფილტრი არაფერია და ფილტრზე მინიშნება შეცდომაში შეიყვანს.
+     */
+    emptyCatalog: string;
+    emptyCategory: string;
+    emptyCatalogHint: string;
+    emptyCatalogCta: string;
     productsCount: string;
     searchPlaceholder: string;
     sort: string;
@@ -95,7 +104,6 @@ export type UiStrings = {
     metaDescription: string;
     /** გაზიარების ბარათის ქვესათაური */
     ogSubtitle: string;
-    comingSoon: string;
     discounts: string;
     popularCategories: string;
     searchHero: string;
@@ -193,6 +201,11 @@ const UI: Record<Locale, UiStrings> = {
       clear: "გასუფთავება",
       empty: "პროდუქტი ვერ მოიძებნა",
       emptyHint: "სცადეთ შეცვალოთ ფილტრის პარამეტრები.",
+      emptyCatalog: "კატალოგი ივსება",
+      emptyCategory: "ამ კატეგორიაში პროდუქცია ჯერ არ არის",
+      emptyCatalogHint:
+        "პროდუქცია მალე დაემატება. თუ კონკრეტული ტექნიკა გჭირდებათ, დაგვიკავშირდით და შეგირჩევთ.",
+      emptyCatalogCta: "დაგვიკავშირდით",
       productsCount: "პროდუქტი",
       searchPlaceholder: "მოძებნეთ სასურველი ტექნიკა...",
       sort: "სორტირება",
@@ -238,7 +251,6 @@ const UI: Record<Locale, UiStrings> = {
       metaDescription:
         "ტელეფონები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს და საყოფაცხოვრებო ტექნიკა. სწრაფი მიწოდება საქართველოს მასშტაბით და ოფიციალური გარანტია.",
       ogSubtitle: "სწრაფი მიწოდება საქართველოს მასშტაბით და ოფიციალური გარანტია",
-      comingSoon: "პროდუქცია მალე დაემატება.",
       discounts: "ფასდაკლებები",
       popularCategories: "პოპულარული კატეგორიები",
       searchHero: "რას ეძებთ დღეს?",
@@ -335,6 +347,11 @@ const UI: Record<Locale, UiStrings> = {
       clear: "Clear filters",
       empty: "No products found",
       emptyHint: "Try adjusting your filter criteria.",
+      emptyCatalog: "The catalog is being filled",
+      emptyCategory: "This category has no products yet",
+      emptyCatalogHint:
+        "Products will appear here shortly. Tell us what you are looking for and we will find it for you.",
+      emptyCatalogCta: "Contact us",
       productsCount: "products",
       searchPlaceholder: "Search electronics & appliances...",
       sort: "Sort by",
@@ -380,7 +397,6 @@ const UI: Record<Locale, UiStrings> = {
       metaDescription:
         "Phones, TVs, washing machines, kitchen and household appliances. Fast delivery across Georgia with official manufacturer warranty.",
       ogSubtitle: "Fast delivery across Georgia with official warranty",
-      comingSoon: "Products will be added soon.",
       discounts: "Special Offers",
       popularCategories: "Popular Categories",
       searchHero: "What are you looking for today?",
@@ -477,6 +493,11 @@ const UI: Record<Locale, UiStrings> = {
       clear: "Сбросить фильтры",
       empty: "Товары не найдены",
       emptyHint: "Попробуйте изменить параметры поиска.",
+      emptyCatalog: "Каталог наполняется",
+      emptyCategory: "В этой категории пока нет товаров",
+      emptyCatalogHint:
+        "Товары появятся здесь в ближайшее время. Напишите нам, что вам нужно, и мы подберём.",
+      emptyCatalogCta: "Связаться с нами",
       productsCount: "товаров",
       searchPlaceholder: "Поиск бытовой техники и электроники...",
       sort: "Сортировка",
@@ -522,7 +543,6 @@ const UI: Record<Locale, UiStrings> = {
       metaDescription:
         "Телефоны, телевизоры, стиральные машины, кухонная и климатическая техника. Быстрая доставка по всей Грузии с официальной гарантией.",
       ogSubtitle: "Быстрая доставка по всей Грузии с официальной гарантией",
-      comingSoon: "Товары скоро появятся в каталоге.",
       discounts: "Скидки и акции",
       popularCategories: "Популярные категории",
       searchHero: "Что вы ищете сегодня?",
