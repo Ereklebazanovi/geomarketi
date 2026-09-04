@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NOT_FOUND_METADATA } from "@/lib/site";
 import { ChevronRight } from "lucide-react";
 import { isLocale, t, truncateForMeta } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
@@ -34,7 +35,7 @@ export async function generateMetadata({
   const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const product = await getProductBySlug(slug);
 
-  if (!product) return { title: "404" };
+  if (!product) return NOT_FOUND_METADATA;
 
   const title = t(product.title, locale);
   const description = t(product.description, locale);

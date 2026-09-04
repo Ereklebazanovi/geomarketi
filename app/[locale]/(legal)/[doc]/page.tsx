@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { NOT_FOUND_METADATA } from "@/lib/site";
 import { isLocale, t, truncateForMeta } from "@/lib/i18n";
 import { getSiteSettings } from "@/lib/server-data";
 import LegalPage from "@/components/layout/LegalPage";
@@ -34,7 +35,7 @@ export async function generateMetadata({
   const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
   const document = getDocument(doc);
 
-  if (!document) return { title: "404" };
+  if (!document) return NOT_FOUND_METADATA;
 
   return {
     title: t(document.title, locale),
