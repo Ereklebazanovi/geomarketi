@@ -19,6 +19,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 import { revalidatePublicPages } from "@/lib/admin-api";
 import { georgianToSlug } from "@/lib/slugify";
+import { videoEmbed } from "@/lib/video-embed";
 import { toLocalizedString } from "@/lib/i18n";
 import LocalizedField from "@/components/admin/LocalizedField";
 import MultiImageUploader from "@/components/admin/MultiImageUploader";
@@ -39,7 +40,7 @@ type FormState = {
   isNegotiable: boolean;
   inStock: boolean;
   isActive: boolean;
-  youtubeUrl: string;
+  videoUrl: string;
   specs: ProductSpec[];
 };
 
@@ -55,7 +56,7 @@ const BLANK: FormState = {
   isNegotiable: false,
   inStock: true,
   isActive: true,
-  youtubeUrl: "",
+  videoUrl: "",
   specs: [],
 };
 
@@ -131,7 +132,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
           isNegotiable: Boolean(d.isNegotiable),
           inStock: d.inStock !== false,
           isActive: d.isActive !== false,
-          youtubeUrl: d.youtubeUrl ?? "",
+          videoUrl: d.videoUrl ?? d.youtubeUrl ?? "",
           specs: Array.isArray(d.specs)
             ? d.specs.map((s: Record<string, unknown>) => ({
                 key: toLocalizedString(s.key),
@@ -175,7 +176,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         isNegotiable: form.isNegotiable,
         inStock: form.inStock,
         isActive: form.isActive,
-        youtubeUrl: form.youtubeUrl.trim(),
+        videoUrl: form.videoUrl.trim(),
         specs,
         updatedAt: serverTimestamp(),
       };
@@ -211,6 +212,23 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
   const inputClass =
     "w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent";
+
+  const videoStatus = (() => {
+    if (!form.videoUrl.trim()) {
+      return { tone: "text-muted", text: "არასავალდებულოა. ვიდეო პროდუქტის გვერდზე ჩაშენდება" };
+    }
+    const embed = videoEmbed(form.videoUrl);
+    if (!embed) {
+      return {
+        tone: "text-danger",
+        text: "ბმული ვერ ამოვიცანი. დააკოპირეთ ვიდეოს მისამართი Facebook-იდან ან YouTube-იდან",
+      };
+    }
+    return {
+      tone: "text-success",
+      text: embed.provider === "facebook" ? "Facebook-ის ვიდეო ამოცნობილია" : "YouTube-ის ვიდეო ამოცნობილია",
+    };
+  })();
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-6 pb-24">
@@ -386,17 +404,22 @@ export default function ProductForm({ productId }: { productId?: string }) {
         />
         <SpecsEditor value={form.specs} onChange={(specs) => setForm({ ...form, specs })} />
         <div>
-          <label htmlFor="youtube" className="mb-1.5 block text-sm font-medium text-ink">
-            YouTube ვიდეო
+          <label htmlFor="video" className="mb-1.5 block text-sm font-medium text-ink">
+            ვიდეო (Facebook ან YouTube)
           </label>
           <input
-            id="youtube"
+            id="video"
             type="url"
-            value={form.youtubeUrl}
-            onChange={(e) => setForm({ ...form, youtubeUrl: e.target.value })}
-            placeholder="https://youtube.com/watch?v=..."
+            value={form.videoUrl}
+            onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+            placeholder="https://www.facebook.com/geomarti/videos/..."
             className={inputClass}
           />
+          {/*
+            ბმულის ამოცნობა აკრეფისთანავე. უამისოდ ადმინი ჩასვამდა მისამართს,
+            შეინახავდა და ვერასდროს გაიგებდა, რომ გვერდზე ვიდეო არ გამოჩნდა.
+          */}
+          <p className={`mt-1 text-xs ${videoStatus.tone}`}>{videoStatus.text}</p>
         </div>
       </section>
 

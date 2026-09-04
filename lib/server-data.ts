@@ -143,7 +143,13 @@ function mapProduct(doc: Doc): Product {
     isNegotiable: Boolean(d.isNegotiable),
     inStock: d.inStock !== false,
     isActive: d.isActive !== false,
-    youtubeUrl: typeof d.youtubeUrl === "string" ? d.youtubeUrl : "",
+    // youtubeUrl: ძველი სახელი, 2026-09-04-მდე შენახული ჩანაწერებისთვის
+    videoUrl:
+      typeof d.videoUrl === "string"
+        ? d.videoUrl
+        : typeof d.youtubeUrl === "string"
+          ? d.youtubeUrl
+          : "",
     createdAt: millis(d.createdAt),
     updatedAt: millis(d.updatedAt),
   };

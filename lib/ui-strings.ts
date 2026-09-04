@@ -33,6 +33,8 @@ export type UiStrings = {
     requestQuote: string;
     addToCart: string;
     specs: string;
+    /** ვიდეოს ბლოკის სათაური პროდუქტის გვერდზე */
+    video: string;
     description: string;
     similar: string;
     call: string;
@@ -177,6 +179,7 @@ const UI: Record<Locale, UiStrings> = {
       requestQuote: "მოითხოვე შეთავაზება",
       addToCart: "კალათაში დამატება",
       specs: "მახასიათებლები",
+      video: "ვიდეო",
       description: "აღწერა",
       similar: "მსგავსი პროდუქტები",
       call: "დარეკვა",
@@ -318,6 +321,7 @@ const UI: Record<Locale, UiStrings> = {
       requestQuote: "Request a quote",
       addToCart: "Add to cart",
       specs: "Specifications",
+      video: "Video",
       description: "Description",
       similar: "Similar products",
       call: "Call",
@@ -459,6 +463,7 @@ const UI: Record<Locale, UiStrings> = {
       requestQuote: "Запросить предложение",
       addToCart: "В корзину",
       specs: "Характеристики",
+      video: "Видео",
       description: "Описание",
       similar: "Похожие товары",
       call: "Позвонить",

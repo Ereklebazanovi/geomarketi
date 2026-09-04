@@ -61,7 +61,8 @@ export type Product = {
   inStock: boolean; // ეტაპი I: ხელით; ეტაპი II: stockQty-დან ავტომატურად
   stockQty?: number; // ეტაპი II
   isActive: boolean; // დამალვა წაშლის გარეშე
-  youtubeUrl?: string;
+  /** YouTube-ის ან Facebook-ის ვიდეოს ბმული; ამოცნობა lib/video-embed.ts-შია */
+  videoUrl?: string;
   createdAt: number;
   updatedAt: number;
 };

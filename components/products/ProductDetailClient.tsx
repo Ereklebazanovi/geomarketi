@@ -7,6 +7,7 @@ import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
 import { ViberIcon } from "@/components/icons/SocialIcons";
+import { videoEmbed } from "@/lib/video-embed";
 import type { Locale, Product, PurchaseMode, SiteSettings } from "@/types";
 
 /**
@@ -29,6 +30,7 @@ export default function ProductDetailClient({
   settings: SiteSettings;
 }) {
   const s = strings(locale);
+  const video = videoEmbed(product.videoUrl);
   const [activeImage, setActiveImage] = useState(0);
   const [leadOpen, setLeadOpen] = useState(false);
 
@@ -203,6 +205,30 @@ export default function ProductDetailClient({
                   </div>
                 ))}
               </dl>
+            </div>
+          )}
+
+          {/*
+            ── ვიდეო ──
+            ჩნდება მხოლოდ მაშინ, თუ ბმული ამოცნობილია (იხ. lib/video-embed.ts):
+            ამოუცნობ მისამართზე ცარიელი, გატეხილი iframe-ის ნაცვლად არაფერი იხატება.
+            `loading="lazy"` განზრახაა — ვიდეო გვერდის ბოლოშია და პირველ ეკრანს
+            არ უნდა დააყოვნოს.
+          */}
+          {video && (
+            <div className="mt-8">
+              <h2 className="text-base font-semibold text-ink">{s.product.video}</h2>
+              <div className="mt-3 aspect-video overflow-hidden rounded-md border border-border bg-surface-alt">
+                <iframe
+                  src={video.src}
+                  title={s.product.video}
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className="h-full w-full border-0"
+                />
+              </div>
             </div>
           )}
         </div>
