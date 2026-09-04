@@ -15,6 +15,7 @@ import {
   Package,
   PlusSquare,
   Settings,
+  KeyRound,
   ShieldAlert,
   Users,
   X,
@@ -43,6 +44,7 @@ const SETTINGS: NavItem[] = [
   { label: "მთავარი გვერდი", href: "/admin/settings/home", icon: LayoutGrid, ready: true },
   { label: "საიტის პარამეტრები", href: "/admin/settings/general", icon: Settings, ready: true },
   { label: "მენეჯერები", href: "/admin/settings/managers", icon: Users, ready: true },
+  { label: "პაროლის შეცვლა", href: "/admin/settings/password", icon: KeyRound, ready: true },
 ];
 
 const LEADS_HREF = "/admin/leads";
