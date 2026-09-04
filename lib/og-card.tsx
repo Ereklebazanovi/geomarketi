@@ -23,6 +23,7 @@ export const OG_CONTENT_TYPE = "image/png";
 const ACCENT = "#fa660f"; // ლოგოს აქცენტი, იხ. app/globals.css
 
 let fontCache: Buffer | null = null;
+let logoCache: string | null = null;
 
 async function georgianFont(): Promise<Buffer> {
   fontCache ??= await readFile(join(process.cwd(), "assets/bpg-nino-mtavruli.ttf"));
@@ -30,11 +31,29 @@ async function georgianFont(): Promise<Buffer> {
 }
 
 /**
+ * ლოგოს ნიშანი data URI-ად.
+ *
+ * ⚠ იკითხება `assets/`-იდან და არა `public/`-იდან, ფონტის მსგავსად:
+ * public-ის ფაილები CDN-ით ისერვისება და ფუნქციის პაკეტში მოხვედრა
+ * გარანტირებული არ არის, `assets/`-ის წაკითხვა კი უკვე გამოცდილია.
+ *
+ * ცალკე, პატარა ასლია (220px) და არა `public/logo-icon.png`: ბარათში
+ * ის 96px-ზე იხატება, სრული ზომის ჩადება კი base64-ს ტყუილად ბერავს.
+ */
+async function logoDataUri(): Promise<string> {
+  if (logoCache === null) {
+    const png = await readFile(join(process.cwd(), "assets/brand/logo-icon-og.png"));
+    logoCache = `data:image/png;base64,${png.toString("base64")}`;
+  }
+  return logoCache;
+}
+
+/**
  * @param title    დიდი სათაური (გვერდის დასახელება)
  * @param subtitle დამატებითი ხაზი; ცარიელი დასაშვებია
  */
 export async function renderOgCard(title: string, subtitle = ""): Promise<ImageResponse> {
-  const font = await georgianFont();
+  const [font, logo] = await Promise.all([georgianFont(), logoDataUri()]);
 
   return new ImageResponse(
     (
@@ -50,10 +69,14 @@ export async function renderOgCard(title: string, subtitle = ""): Promise<ImageR
           fontFamily: "BPG Nino",
         }}
       >
-        {/* ლოგო */}
-        <div style={{ display: "flex", alignItems: "baseline", fontSize: 44 }}>
-          <span style={{ color: "#0c1e30" }}>Geo</span>
-          <span style={{ color: ACCENT, marginLeft: 10 }}>Marti</span>
+        {/* ლოგო: ნიშანი და სიტყვიერი ნაწილი, საიტის ნავიგაციის მსგავსად */}
+        <div style={{ display: "flex", alignItems: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo} width={96} height={75} alt="" />
+          <div style={{ display: "flex", alignItems: "baseline", fontSize: 44, marginLeft: 20 }}>
+            <span style={{ color: "#0c1e30" }}>Geo</span>
+            <span style={{ color: ACCENT, marginLeft: 10 }}>Marti</span>
+          </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
