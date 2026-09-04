@@ -105,6 +105,7 @@ export default function Footer({
                 { href: "/terms", label: s.footer.terms },
                 { href: "/delivery", label: s.footer.delivery },
                 { href: "/returns", label: s.footer.returns },
+                { href: "/warranty", label: s.footer.warranty },
                 { href: "/privacy", label: s.footer.privacy },
               ].map((item) => (
                 <li key={item.href}>

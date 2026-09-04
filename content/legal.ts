@@ -22,14 +22,14 @@ export type LegalSection = {
 };
 
 export type LegalDocument = {
-  slug: "terms" | "returns" | "delivery" | "privacy";
+  slug: "terms" | "returns" | "warranty" | "delivery" | "privacy";
   title: LocalizedString;
   intro: LocalizedString;
   sections: LegalSection[];
 };
 
 /** ბოლო განახლების თარიღი, ბანკის განაცხადში ხშირად ითხოვენ */
-export const LEGAL_UPDATED_AT = "2026-09-03"; // დაბრუნების ხარჯის განაწილება დაემატა returns-ში
+export const LEGAL_UPDATED_AT = "2026-09-04"; // წესები და დაბრუნება გადაიწერა, საგარანტიო გვერდი დაემატა
 
 const TERMS: LegalDocument = {
   slug: "terms",
@@ -39,38 +39,70 @@ const TERMS: LegalDocument = {
     ru: "Правила и условия",
   },
   intro: {
-    ka: "წინამდებარე წესები არეგულირებს ვებგვერდით სარგებლობასა და მასზე განთავსებული პროდუქციის შეძენას. საიტით სარგებლობით თქვენ ეთანხმებით აქ აღწერილ პირობებს.",
-    en: "These terms govern the use of this website and the purchase of products offered on it. By using the site you agree to the conditions described here.",
-    ru: "Настоящие правила регулируют использование сайта и приобретение размещённой на нём продукции. Используя сайт, вы соглашаетесь с описанными здесь условиями.",
+    ka: "წინამდებარე დოკუმენტი წარმოადგენს geomarti.ge ვებგვერდით სარგებლობის წესებსა და პირობებს, რომელიც ორმხრივად მავალდებულებელი ხელშეკრულებაა მომხმარებელსა და შპს „გეო გრუპს“ შორის. ვებგვერდზე შეკვეთის გაფორმებით მომხმარებელი ადასტურებს, რომ სრულად ეთანხმება წინამდებარე პირობებს, კონფიდენციალურობის პოლიტიკასა და დაბრუნების წესებს.",
+    en: "This document sets out the terms and conditions for using the geomarti.ge website and constitutes a mutually binding agreement between the customer and Geo Group LLC. By placing an order on the website, the customer confirms full acceptance of these terms, the privacy policy and the return policy.",
+    ru: "Настоящий документ представляет собой правила и условия пользования сайтом geomarti.ge и является взаимно обязывающим соглашением между покупателем и ООО «Гео Групи». Оформляя заказ на сайте, покупатель подтверждает полное согласие с настоящими условиями, политикой конфиденциальности и правилами возврата.",
   },
   sections: [
     {
-      heading: { ka: "1. ზოგადი დებულებები", en: "1. General provisions", ru: "1. Общие положения" },
+      heading: {
+        ka: "1. ტერმინთა განმარტება",
+        en: "1. Definitions",
+        ru: "1. Определение терминов",
+      },
       body: [
         {
-          ka: "ვებგვერდი geomarti.ge ეკუთვნის და მას ოპერირებს შპს „გეო გრუპი“ (საიდენტიფიკაციო კოდი 440891670), რომელიც რეგისტრირებულია საქართველოს კანონმდებლობის შესაბამისად.",
-          en: "The website geomarti.ge is owned and operated by Geo Group LLC (ID 440891670), registered under the legislation of Georgia.",
-          ru: "Сайт geomarti.ge принадлежит и управляется ООО «Гео Групи» (идентификационный код 440891670), зарегистрированному в соответствии с законодательством Грузии.",
+          ka: "• კომპანია („ჩვენ“): შპს „გეო გრუპი“, საიდენტიფიკაციო კოდი 440891670. სრული იურიდიული რეკვიზიტები მოცემულია ამ გვერდის ბოლოს.",
+          en: "• The Company (\"we\"): Geo Group LLC, identification code 440891670. Full legal details are given at the bottom of this page.",
+          ru: "• Компания («мы»): ООО «Гео Групи», идентификационный код 440891670. Полные юридические реквизиты приведены внизу этой страницы.",
         },
         {
-          ka: "წესებში ცვლილების შეტანის უფლებას ვიტოვებთ. განახლებული ვერსია ძალაში შედის საიტზე გამოქვეყნების მომენტიდან, ხოლო უკვე გაფორმებულ შეკვეთებზე მოქმედებს შეკვეთის მომენტში მოქმედი რედაქცია.",
-          en: "We reserve the right to amend these terms. An updated version takes effect upon publication on the site; orders already placed remain governed by the version in force at the time of the order.",
-          ru: "Мы оставляем за собой право вносить изменения. Обновлённая версия вступает в силу с момента публикации на сайте; к уже оформленным заказам применяется редакция, действовавшая на момент заказа.",
+          ka: "• მომხმარებელი: 18 წელს მიღწეული ქმედუნარიანი ფიზიკური პირი ან იურიდიული პირი, რომელიც სარგებლობს ვებგვერდით.",
+          en: "• The Customer: a legally capable individual aged 18 or over, or a legal entity, using the website.",
+          ru: "• Покупатель: дееспособное физическое лицо, достигшее 18 лет, либо юридическое лицо, пользующееся сайтом.",
+        },
+        {
+          ka: "• ვებგვერდი: ინტერნეტ-მაღაზია geomarti.ge.",
+          en: "• The Website: the online store geomarti.ge.",
+          ru: "• Сайт: интернет-магазин geomarti.ge.",
         },
       ],
     },
     {
-      heading: { ka: "2. პროდუქცია და ფასები", en: "2. Products and prices", ru: "2. Товары и цены" },
+      heading: {
+        ka: "2. შეკვეთა და ხელშეკრულების დადება",
+        en: "2. Orders and conclusion of the contract",
+        ru: "2. Заказ и заключение договора",
+      },
       body: [
         {
-          ka: "ყველა ფასი მითითებულია საქართველოს ეროვნულ ვალუტაში, ლარში (₾) და მოიცავს დღგ-ს.",
-          en: "All prices are shown in Georgian Lari (₾) and include VAT.",
-          ru: "Все цены указаны в грузинских лари (₾) и включают НДС.",
+          ka: "შეკვეთის გაფორმებისას მომხმარებელი უთითებს სახელს, საკონტაქტო ტელეფონსა და მიწოდების მისამართს.",
+          en: "When placing an order, the customer provides their name, contact phone number and delivery address.",
+          ru: "При оформлении заказа покупатель указывает имя, контактный телефон и адрес доставки.",
         },
         {
-          ka: "პროდუქციის ფოტოები საილუსტრაციოა. ფერი და დეტალები შეიძლება უმნიშვნელოდ განსხვავდებოდეს ეკრანის პარამეტრებიდან გამომდინარე. პროდუქტის ტექნიკური მახასიათებლები მითითებულია მისივე გვერდზე.",
-          en: "Product photos are for illustration. Colour and details may differ slightly depending on screen settings. Technical specifications are listed on each product page.",
-          ru: "Фотографии товаров являются иллюстративными. Цвет и детали могут незначительно отличаться в зависимости от настроек экрана. Технические характеристики указаны на странице товара.",
+          ka: "ნასყიდობის ხელშეკრულება დადებულად ითვლება შეკვეთის გაფორმებისა და კომპანიის მიერ მისი დადასტურების მომენტიდან.",
+          en: "The contract of sale is considered concluded from the moment the order is placed and confirmed by the Company.",
+          ru: "Договор купли-продажи считается заключённым с момента оформления заказа и его подтверждения Компанией.",
+        },
+        {
+          ka: "მომხმარებელი პასუხისმგებელია მითითებული საკონტაქტო და მიწოდების მონაცემების სისწორეზე.",
+          en: "The customer is responsible for the accuracy of the contact and delivery details provided.",
+          ru: "Покупатель несёт ответственность за достоверность указанных контактных данных и адреса доставки.",
+        },
+      ],
+    },
+    {
+      heading: {
+        ka: "3. ფასები და ანგარიშსწორება",
+        en: "3. Prices and payment",
+        ru: "3. Цены и расчёты",
+      },
+      body: [
+        {
+          ka: "ვებგვერდზე ყველა ფასი მოცემულია საქართველოს ეროვნულ ვალუტაში (ლარი, ₾) და მოიცავს კანონმდებლობით გათვალისწინებულ ყველა გადასახადს, დღგ-ს ჩათვლით.",
+          en: "All prices on the website are shown in the national currency of Georgia (Lari, ₾) and include all taxes required by law, including VAT.",
+          ru: "Все цены на сайте указаны в национальной валюте Грузии (лари, ₾) и включают все предусмотренные законодательством налоги, в том числе НДС.",
         },
         {
           ka: "ცალკეულ კატეგორიაში (კოტეჯები, აუზები, ინდუსტრიული დანადგარები, ავეჯი, აგროტექნიკა) ფასი ინდივიდუალურად განისაზღვრება. ასეთ შემთხვევაში საიტზე ხელმისაწვდომია შეთავაზების მოთხოვნის ფორმა.",
@@ -78,72 +110,91 @@ const TERMS: LegalDocument = {
           ru: "В отдельных категориях (коттеджи, бассейны, промышленное оборудование, мебель, сельхозтехника) цена определяется индивидуально. Для них на сайте доступна форма запроса предложения.",
         },
         {
-          ka: "ვიტოვებთ უფლებას შევცვალოთ ფასი ან პროდუქტის ხელმისაწვდომობა. თუ შეკვეთის დადასტურების შემდეგ აღმოჩნდა, რომ პროდუქტი მარაგში არ არის, ჩვენ დაუყოვნებლივ დაგიკავშირდებით და შემოგთავაზებთ ალტერნატივას ან სრულად დაგიბრუნებთ თანხას.",
-          en: "We reserve the right to change prices or availability. If, after confirmation, an item proves to be out of stock, we will contact you promptly and offer an alternative or a full refund.",
-          ru: "Мы оставляем за собой право изменять цену или наличие товара. Если после подтверждения заказа товара не окажется в наличии, мы незамедлительно свяжемся с вами и предложим альтернативу либо полностью вернём оплату.",
-        },
-      ],
-    },
-    {
-      heading: { ka: "3. შეკვეთა", en: "3. Placing an order", ru: "3. Оформление заказа" },
-      body: [
-        {
-          ka: "შეკვეთის გასაფორმებლად აუცილებელია სახელისა და საკონტაქტო ტელეფონის მითითება. ოპერატორი დაგიკავშირდებათ შეკვეთის დასადასტურებლად, მიწოდების პირობებისა და საბოლოო ღირებულების შესათანხმებლად.",
-          en: "To place an order you must provide your name and a contact phone number. An operator will contact you to confirm the order and agree delivery terms and the final amount.",
-          ru: "Для оформления заказа необходимо указать имя и контактный телефон. Оператор свяжется с вами для подтверждения заказа, согласования условий доставки и итоговой суммы.",
+          ka: "პროდუქციის ფოტოები საილუსტრაციოა. ფერი და დეტალები შეიძლება უმნიშვნელოდ განსხვავდებოდეს ეკრანის პარამეტრებიდან გამომდინარე, ტექნიკური მახასიათებლები კი მითითებულია პროდუქტის გვერდზე.",
+          en: "Product photos are for illustration. Colour and details may differ slightly depending on screen settings; technical specifications are listed on the product page.",
+          ru: "Фотографии товаров являются иллюстративными. Цвет и детали могут незначительно отличаться в зависимости от настроек экрана, технические характеристики указаны на странице товара.",
         },
         {
-          ka: "ხელშეკრულება დადებულად ითვლება შეკვეთის ჩვენ მიერ დადასტურების მომენტიდან.",
-          en: "The contract is considered concluded from the moment we confirm the order.",
-          ru: "Договор считается заключённым с момента подтверждения заказа с нашей стороны.",
+          ka: "ანგარიშსწორება შესაძლებელია:",
+          en: "Payment can be made:",
+          ru: "Оплата возможна:",
         },
         {
-          ka: "ამ ეტაპზე ანგარიშსწორება ხორციელდება ოპერატორთან შეთანხმებული წესით. საიტზე ონლაინ ბარათით გადახდისა და საბანკო განვადების ჩართვაზე მუშაობა მიმდინარეობს",
-          en: "At this stage, payment is arranged in the manner agreed with the operator. Online card payment and bank installment options on the site are in development",
-          ru: "На данном этапе оплата производится способом, согласованным с оператором. Онлайн-оплата картой и банковская рассрочка на сайте находятся в разработке",
-        },
-      ],
-    },
-    {
-      heading: { ka: "4. გარანტია", en: "4. Warranty", ru: "4. Гарантия" },
-      body: [
-        {
-          ka: "პროდუქციაზე ვრცელდება მწარმოებლის ან ოფიციალური დისტრიბუტორის მიერ დადგენილი საგარანტიო პირობები. საგარანტიო ვადა მითითებულია პროდუქტის გვერდზე ან თანდართულ საგარანტიო ტალონში.",
-          en: "Products are covered by the warranty terms set by the manufacturer or official distributor. The warranty period is indicated on the product page or in the accompanying warranty card.",
-          ru: "На продукцию распространяются гарантийные условия производителя или официального дистрибьютора. Гарантийный срок указан на странице товара либо в прилагаемом гарантийном талоне.",
+          ka: "• უნაღდო ანგარიშსწორებით, საბანკო ბარათით (Visa, Mastercard)",
+          en: "• By bank card (Visa, Mastercard)",
+          ru: "• Безналичным расчётом, банковской картой (Visa, Mastercard)",
         },
         {
-          ka: "გარანტია არ ვრცელდება დაზიანებაზე, რომელიც გამოწვეულია არასწორი ექსპლუატაციით, თვითნებური შეკეთებით, ან ინსტრუქციის დარღვევით.",
-          en: "The warranty does not cover damage caused by improper use, unauthorised repair, or failure to follow the instructions.",
-          ru: "Гарантия не распространяется на повреждения, вызванные неправильной эксплуатацией, самостоятельным ремонтом или нарушением инструкции.",
+          ka: "• საბანკო განვადებით (საქართველოს ბანკი, თიბისი ბანკი, კრედო ბანკი)",
+          en: "• By bank instalment plan (Bank of Georgia, TBC Bank, Credo Bank)",
+          ru: "• Банковской рассрочкой (Банк Грузии, ТБС Банк, Кредо Банк)",
+        },
+        {
+          ka: "• საბანკო გადარიცხვით, ინვოისის საფუძველზე",
+          en: "• By bank transfer, on the basis of an invoice",
+          ru: "• Банковским переводом, на основании инвойса",
+        },
+        {
+          ka: "• ნაღდი ან უნაღდო ანგარიშსწორებით კურიერთან, ნივთის ჩაბარებისას",
+          en: "• In cash or by card to the courier, on delivery of the item",
+          ru: "• Наличным или безналичным расчётом курьеру при получении товара",
+        },
+        {
+          ka: "ონლაინ გადახდისას ბარათის მონაცემები მუშავდება ბანკის დაცულ გვერდზე. კომპანიას საბანკო ბარათის სრულ მონაცემებზე წვდომა არ აქვს.",
+          en: "For online payments, card details are processed on the bank's secure page. The Company has no access to full bank card details.",
+          ru: "При онлайн-оплате данные карты обрабатываются на защищённой странице банка. Компания не имеет доступа к полным данным банковской карты.",
         },
       ],
     },
     {
       heading: {
-        ka: "5. პასუხისმგებლობის შეზღუდვა",
-        en: "5. Limitation of liability",
-        ru: "5. Ограничение ответственности",
+        ka: "4. პასუხისმგებლობის შეზღუდვა",
+        en: "4. Limitation of liability",
+        ru: "4. Ограничение ответственности",
       },
       body: [
         {
-          ka: "ვიღებთ ყველა გონივრულ ზომას, რომ საიტზე განთავსებული ინფორმაცია იყოს ზუსტი და განახლებული, თუმცა არ ვიძლევით გარანტიას ტექნიკური შეცდომების სრულ არარსებობაზე. აშკარა ტექნიკური შეცდომა (მაგალითად, ფასის არასწორად მითითება) არ წარმოშობს ჩვენს ვალდებულებას ასეთი პირობით გაყიდვაზე.",
-          en: "We take all reasonable steps to keep the information on the site accurate and up to date, but we do not warrant the complete absence of technical errors. An obvious technical error (for example, an incorrectly displayed price) does not oblige us to sell on those terms.",
-          ru: "Мы принимаем все разумные меры для точности и актуальности информации на сайте, однако не гарантируем полного отсутствия технических ошибок. Очевидная техническая ошибка (например, неверно указанная цена) не обязывает нас продавать товар на таких условиях.",
+          ka: "კომპანია არ აგებს პასუხს შეფერხებაზე, რომელიც გამოწვეულია მესამე პირების, მათ შორის ინტერნეტ-პროვაიდერებისა და საბანკო სისტემების, გაუმართავი მუშაობით.",
+          en: "The Company is not liable for disruptions caused by the malfunctioning of third parties, including internet providers and banking systems.",
+          ru: "Компания не несёт ответственности за сбои, вызванные неисправной работой третьих лиц, включая интернет-провайдеров и банковские системы.",
+        },
+        {
+          ka: "აშკარა ტექნიკური შეცდომის შემთხვევაში (მაგალითად, ფასის აშკარა უზუსტობა პროგრამული ხარვეზის გამო) კომპანია იტოვებს უფლებას გააუქმოს შეკვეთა და დაუყოვნებლივ დაუბრუნოს მომხმარებელს გადახდილი თანხა.",
+          en: "In the event of an obvious technical error (for example, a clearly incorrect price caused by a software fault), the Company reserves the right to cancel the order and immediately refund the amount paid.",
+          ru: "В случае очевидной технической ошибки (например, явно неверная цена из-за программного сбоя) Компания оставляет за собой право отменить заказ и незамедлительно вернуть покупателю уплаченную сумму.",
+        },
+        {
+          ka: "თუ შეკვეთის დადასტურების შემდეგ აღმოჩნდა, რომ პროდუქტი მარაგში არ არის, დაუყოვნებლივ დაგიკავშირდებით და შემოგთავაზებთ ალტერნატივას ან სრულად დაგიბრუნებთ გადახდილ თანხას.",
+          en: "If, after confirmation, an item proves to be out of stock, we will contact you promptly and offer an alternative or a full refund.",
+          ru: "Если после подтверждения заказа товара не окажется в наличии, мы незамедлительно свяжемся с вами и предложим альтернативу либо полностью вернём уплаченную сумму.",
         },
       ],
     },
     {
       heading: {
-        ka: "6. მოქმედი კანონმდებლობა და დავები",
-        en: "6. Governing law and disputes",
-        ru: "6. Применимое право и споры",
+        ka: "5. დავების გადაწყვეტა",
+        en: "5. Dispute resolution",
+        ru: "5. Разрешение споров",
       },
       body: [
         {
-          ka: "წინამდებარე პირობებზე ვრცელდება საქართველოს კანონმდებლობა. მხარეები შეეცდებიან დავის მოგვარებას მოლაპარაკებით; შეთანხმების მიუღწევლობის შემთხვევაში დავა განიხილება საქართველოს სასამართლოში.",
-          en: "These terms are governed by the legislation of Georgia. The parties will seek to resolve disputes through negotiation; failing agreement, the dispute will be heard by the courts of Georgia.",
-          ru: "К настоящим условиям применяется законодательство Грузии. Стороны стремятся урегулировать споры путём переговоров; при недостижении согласия спор рассматривается судом Грузии.",
+          ka: "მხარეები შეეცდებიან ნებისმიერი უთანხმოება მოლაპარაკებით გადაწყვიტონ. შეთანხმების მიუღწევლობის შემთხვევაში დავას განიხილავს საქართველოს სასამართლო მოქმედი კანონმდებლობის შესაბამისად.",
+          en: "The parties will seek to resolve any disagreement through negotiation. Failing agreement, the dispute will be heard by the courts of Georgia in accordance with applicable law.",
+          ru: "Стороны стремятся урегулировать любые разногласия путём переговоров. При недостижении согласия спор рассматривается судом Грузии в соответствии с действующим законодательством.",
+        },
+      ],
+    },
+    {
+      heading: {
+        ka: "6. წესებში ცვლილება",
+        en: "6. Amendments to these terms",
+        ru: "6. Изменение условий",
+      },
+      body: [
+        {
+          ka: "წესებში ცვლილების შეტანის უფლებას ვიტოვებთ. განახლებული ვერსია ძალაში შედის საიტზე გამოქვეყნების მომენტიდან, ხოლო უკვე გაფორმებულ შეკვეთებზე მოქმედებს შეკვეთის მომენტში მოქმედი რედაქცია.",
+          en: "We reserve the right to amend these terms. An updated version takes effect upon publication on the site; orders already placed remain governed by the version in force at the time of the order.",
+          ru: "Мы оставляем за собой право вносить изменения. Обновлённая версия вступает в силу с момента публикации на сайте; к уже оформленным заказам применяется редакция, действовавшая на момент заказа.",
         },
       ],
     },
@@ -153,109 +204,118 @@ const TERMS: LegalDocument = {
 const RETURNS: LegalDocument = {
   slug: "returns",
   title: {
-    ka: "დაბრუნების პოლიტიკა",
-    en: "Return Policy",
-    ru: "Политика возврата",
+    ka: "დაბრუნებისა და გაცვლის პოლიტიკა",
+    en: "Return and Exchange Policy",
+    ru: "Политика возврата и обмена",
   },
   intro: {
-    ka: "მომხმარებელს უფლება აქვს დისტანციურად შეძენილი პროდუქტი დააბრუნოს მიღებიდან 14 კალენდარული დღის განმავლობაში, მიზეზის მითითების გარეშე.",
-    en: "You have the right to return a product purchased remotely within 14 calendar days of receipt, without giving a reason.",
-    ru: "Вы вправе вернуть приобретённый дистанционно товар в течение 14 календарных дней с момента получения, без объяснения причин.",
+    ka: "„მომხმარებლის უფლებების დაცვის შესახებ“ საქართველოს კანონის შესაბამისად, მომხმარებელს უფლება აქვს ყოველგვარი საფუძვლის მითითების გარეშე თქვას უარი დისტანციურ ხელშეკრულებაზე და დააბრუნოს შეძენილი ნივთი 14 კალენდარული დღის განმავლობაში.",
+    en: "Under the Law of Georgia on Protection of Consumer Rights, a customer may withdraw from a distance contract without giving any reason and return the purchased item within 14 calendar days.",
+    ru: "В соответствии с Законом Грузии «О защите прав потребителей» покупатель вправе без объяснения причин отказаться от договора дистанционной продажи и вернуть приобретённый товар в течение 14 календарных дней.",
   },
   sections: [
     {
       heading: {
-        ka: "1. 14-დღიანი უპირობო დაბრუნება",
-        en: "1. 14-day right of withdrawal",
-        ru: "1. 14-дневный безусловный возврат",
+        ka: "1. 14-დღიანი უპირობო დაბრუნების წესი",
+        en: "1. The 14-day right of withdrawal",
+        ru: "1. Правило безусловного возврата в течение 14 дней",
       },
       body: [
         {
-          ka: "„მომხმარებლის უფლებების დაცვის შესახებ“ საქართველოს კანონის შესაბამისად, დისტანციური ხელშეკრულებით შეძენილი პროდუქტის დაბრუნება შესაძლებელია მიღებიდან 14 კალენდარული დღის განმავლობაში, მიზეზის დასაბუთების გარეშე.",
-          en: "In accordance with the Law of Georgia on Protection of Consumer Rights, a product bought under a distance contract may be returned within 14 calendar days of receipt without stating a reason.",
-          ru: "В соответствии с Законом Грузии «О защите прав потребителей» товар, приобретённый по договору дистанционной продажи, может быть возвращён в течение 14 календарных дней с момента получения без обоснования причины.",
+          ka: "• 14-დღიანი ვადა აითვლება მომხმარებლის მიერ საქონლის მფლობელობაში მიღების დღიდან.",
+          en: "• The 14-day period runs from the day the customer takes possession of the goods.",
+          ru: "• 14-дневный срок исчисляется со дня получения товара покупателем во владение.",
         },
         {
-          ka: "დაბრუნებისთვის პროდუქტი უნდა იყოს გამოუყენებელი, სასაქონლო იერსახის შენარჩუნებით, სრული კომპლექტაციითა და ორიგინალი შეფუთვით.",
-          en: "For a return, the product must be unused, in saleable condition, complete, and in its original packaging.",
-          ru: "Для возврата товар должен быть неиспользованным, в товарном виде, в полной комплектации и в оригинальной упаковке.",
+          ka: "• დაბრუნების უფლების გამოსაყენებლად მომხმარებელმა 14 დღის ვადაში უნდა აცნობოს კომპანიას წერილობით, ელფოსტით ან ტელეფონით. საკონტაქტო მონაცემები მოცემულია ამ გვერდის ბოლოს, რეკვიზიტებში.",
+          en: "• To exercise this right, the customer must notify the Company within 14 days in writing, by email or by phone. Contact details are given in the company details at the bottom of this page.",
+          ru: "• Чтобы воспользоваться этим правом, покупатель должен в течение 14 дней уведомить Компанию письменно, по электронной почте или по телефону. Контактные данные приведены в реквизитах внизу этой страницы.",
+        },
+        {
+          ka: "• ტრანსპორტირების ხარჯი: ნივთის უპირობოდ დაბრუნების შემთხვევაში პროდუქტის უკან დაბრუნების პირდაპირი ტრანსპორტირების ხარჯი ეკისრება მომხმარებელს.",
+          en: "• Transport costs: where an item is returned under the no-reason right of withdrawal, the direct cost of shipping the product back is borne by the customer.",
+          ru: "• Расходы на транспортировку: при возврате товара без объяснения причин прямые расходы на пересылку товара обратно несёт покупатель.",
         },
       ],
     },
     {
       heading: {
-        ka: "2. როგორ დავიწყოთ დაბრუნება",
-        en: "2. How to start a return",
-        ru: "2. Как оформить возврат",
+        ka: "2. დაბრუნების პირობები",
+        en: "2. Condition of returned goods",
+        ru: "2. Условия возврата",
       },
       body: [
         {
-          ka: "• დაგვიკავშირდით ტელეფონით ან ელფოსტით და მიუთითეთ შეკვეთის ნომერი",
-          en: "• Contact us by phone or email and provide your order number",
-          ru: "• Свяжитесь с нами по телефону или электронной почте и укажите номер заказа",
-        },
-        {
-          ka: "• აღწერეთ დაბრუნების მიზეზი (სასურველია, თუმცა 14 დღის ვადაში სავალდებულო არ არის)",
-          en: "• Describe the reason for the return (helpful, though not required within the 14-day period)",
-          ru: "• Опишите причину возврата (желательно, но в течение 14 дней не обязательно)",
-        },
-        {
-          ka: "• ოპერატორი შეგითანხმებთ პროდუქტის დაბრუნების ხერხსა და ვადას",
-          en: "• Our operator will agree the return method and timing with you",
-          ru: "• Оператор согласует с вами способ и сроки возврата товара",
-        },
-        {
-          ka: "• უმიზეზო დაბრუნებისას (14 დღის ვადაში) ნივთის უკან გამოგზავნის ხარჯი ეკისრება მომხმარებელს. ქარხნული წუნის შემთხვევაში ამ ხარჯს სრულად ვფარავთ ჩვენ (იხ. მე-5 პუნქტი)",
-          en: "• For a no-reason return within the 14-day period, the cost of shipping the item back is borne by the customer. For a manufacturing defect, we cover this cost in full (see section 5)",
-          ru: "• При возврате без объяснения причин (в течение 14 дней) расходы на пересылку товара обратно несёт покупатель. В случае заводского брака эти расходы полностью несём мы (см. пункт 5)",
-        },
-      ],
-    },
-    {
-      heading: { ka: "3. თანხის დაბრუნება", en: "3. Refunds", ru: "3. Возврат средств" },
-      body: [
-        {
-          ka: "თანხა დაბრუნდება პროდუქტის მიღებისა და მდგომარეობის შემოწმებიდან არაუგვიანეს 14 კალენდარული დღისა, იმავე ხერხით, რომლითაც განხორციელდა გადახდა.",
-          en: "Refunds are issued no later than 14 calendar days after we receive the product and verify its condition, using the same payment method as the original transaction.",
-          ru: "Средства возвращаются не позднее 14 календарных дней после получения товара и проверки его состояния, тем же способом, которым была произведена оплата.",
+          ka: "დასაბრუნებელი ნივთი უნდა იყოს გამოუყენებელი, პირვანდელი სასაქონლო იერსახით, სრული კომპლექტაციით, დაუზიანებელი ქარხნული შეფუთვითა და თანდართული დოკუმენტაციით (საგარანტიო ტალონი, ინსტრუქცია).",
+          en: "The returned item must be unused, in its original saleable condition, complete, in undamaged factory packaging and with the accompanying documentation (warranty card, instructions).",
+          ru: "Возвращаемый товар должен быть неиспользованным, в первоначальном товарном виде, в полной комплектации, в неповреждённой заводской упаковке и с прилагаемой документацией (гарантийный талон, инструкция).",
         },
       ],
     },
     {
       heading: {
-        ka: "4. როდის არ ვრცელდება დაბრუნება",
-        en: "4. When returns do not apply",
-        ru: "4. Когда возврат не применяется",
+        ka: "3. გამონაკლისები: როდის არ მოქმედებს 14-დღიანი დაბრუნება",
+        en: "3. Exceptions: when the 14-day right does not apply",
+        ru: "3. Исключения: когда 14-дневный возврат не действует",
       },
       body: [
         {
-          ka: "• ინდივიდუალური შეკვეთით დამზადებული ან მომხმარებლის პარამეტრებზე მორგებული ნაწარმი",
-          en: "• Goods made to order or customised to the customer's specification",
-          ru: "• Товары, изготовленные на заказ или адаптированные под параметры покупателя",
+          ka: "დაბრუნება არ ვრცელდება:",
+          en: "The right of return does not apply to:",
+          ru: "Возврат не распространяется на:",
         },
         {
-          ka: "• ჰიგიენური დანიშნულების პროდუქცია, რომლის დალუქვაც დარღვეულია",
-          en: "• Hygiene-related products whose seal has been broken",
-          ru: "• Товары гигиенического назначения с нарушенной упаковкой",
+          ka: "• მომხმარებლის ინდივიდუალური შეკვეთით დამზადებულ ნივთებზე (კოტეჯები, არასტანდარტული კონსტრუქციები)",
+          en: "• Items made to the customer's individual order (cottages, non-standard constructions)",
+          ru: "• Товары, изготовленные по индивидуальному заказу покупателя (коттеджи, нестандартные конструкции)",
         },
         {
-          ka: "• პროდუქტი, რომელიც დაზიანებულია მომხმარებლის მიერ არასწორი გამოყენების შედეგად",
-          en: "• Products damaged as a result of improper use by the customer",
+          ka: "• ჰერმეტულად დაცულ ჰიგიენურ ნივთებზე, რომელთა ლუქიც დარღვეულია მიწოდების შემდეგ",
+          en: "• Sealed hygiene products whose seal has been broken after delivery",
+          ru: "• Герметично упакованные гигиенические товары, пломба которых нарушена после доставки",
+        },
+        {
+          ka: "• დალუქულ აუდიო- და ვიდეოჩანაწერებზე ან პროგრამულ უზრუნველყოფაზე, თუ ლუქი გახსნილია",
+          en: "• Sealed audio or video recordings or software, if the seal has been opened",
+          ru: "• Запечатанные аудио- и видеозаписи или программное обеспечение, если пломба вскрыта",
+        },
+        {
+          ka: "• ნივთებზე, რომელთა ღირებულებაც არ აღემატება 30 ლარს",
+          en: "• Items costing no more than 30 GEL",
+          ru: "• Товары стоимостью не более 30 лари",
+        },
+        {
+          ka: "• ნივთებზე, რომლებიც დაზიანებულია მომხმარებლის მიერ არასწორი გამოყენების შედეგად",
+          en: "• Items damaged as a result of improper use by the customer",
           ru: "• Товары, повреждённые в результате неправильного использования покупателем",
         },
       ],
     },
     {
       heading: {
-        ka: "5. დეფექტური პროდუქტი",
-        en: "5. Defective products",
-        ru: "5. Дефектный товар",
+        ka: "4. თანხის ანაზღაურება",
+        en: "4. Refunds",
+        ru: "4. Возврат средств",
       },
       body: [
         {
-          ka: "თუ პროდუქტს აღმოაჩნდა ქარხნული წუნი, გთხოვთ დაგვიკავშირდეთ დაუყოვნებლივ. ასეთ შემთხვევაში პროდუქტი შეიცვლება, შეკეთდება ან თანხა დაბრუნდება, არჩევანი კანონმდებლობით დადგენილი წესით განისაზღვრება. დეფექტური პროდუქტის დაბრუნების ხარჯს ვანაზღაურებთ ჩვენ.",
-          en: "If a product has a manufacturing defect, please contact us immediately. In that case the product will be replaced, repaired, or refunded, as determined under applicable law. We cover the cost of returning a defective product.",
-          ru: "Если у товара обнаружен заводской дефект, пожалуйста, свяжитесь с нами незамедлительно. В этом случае товар будет заменён, отремонтирован либо средства будут возвращены в порядке, установленном законодательством. Расходы на возврат дефектного товара несём мы.",
+          ka: "მომხმარებლის მიერ დაბრუნებული საქონლის შემოწმების შემდეგ თანხა დაბრუნდება არაუგვიანეს 14 კალენდარული დღისა, იმავე გადახდის მეთოდით, რომლითაც განხორციელდა ანგარიშსწორება.",
+          en: "After the returned goods have been inspected, the amount is refunded no later than 14 calendar days, using the same payment method as the original transaction.",
+          ru: "После проверки возвращённого товара средства возвращаются не позднее 14 календарных дней тем же способом оплаты, которым был произведён расчёт.",
+        },
+      ],
+    },
+    {
+      heading: {
+        ka: "5. ქარხნული წუნი",
+        en: "5. Manufacturing defects",
+        ru: "5. Заводской брак",
+      },
+      body: [
+        {
+          ka: "ქარხნული წუნის შემთხვევაში ნივთის დაბრუნების ტრანსპორტირების ხარჯს სრულად ვფარავთ ჩვენ. ნაკლიანი პროდუქტის შეკეთების, შეცვლისა და თანხის დაბრუნების პირობები დეტალურად აღწერილია საგარანტიო მომსახურების გვერდზე.",
+          en: "In the case of a manufacturing defect, we cover the cost of returning the item in full. The conditions for repair, replacement and refund of a defective product are set out in detail on the warranty service page.",
+          ru: "В случае заводского брака расходы на возврат товара мы покрываем полностью. Условия ремонта, замены и возврата средств за дефектный товар подробно описаны на странице гарантийного обслуживания.",
         },
       ],
     },
@@ -433,9 +493,118 @@ const PRIVACY: LegalDocument = {
   ],
 };
 
+const WARRANTY: LegalDocument = {
+  slug: "warranty",
+  title: {
+    ka: "საგარანტიო მომსახურება",
+    en: "Warranty Service",
+    ru: "Гарантийное обслуживание",
+  },
+  intro: {
+    ka: "geomarti.ge-ზე წარმოდგენილ ტექნიკაზე ვრცელდება როგორც საქართველოს კანონმდებლობით დადგენილი კანონისმიერი გარანტია, ასევე მწარმოებლის კომერციული გარანტია.",
+    en: "The appliances offered on geomarti.ge are covered both by the statutory guarantee provided under the legislation of Georgia and by the manufacturer's commercial warranty.",
+    ru: "На технику, представленную на geomarti.ge, распространяется как законная гарантия, установленная законодательством Грузии, так и коммерческая гарантия производителя.",
+  },
+  sections: [
+    {
+      heading: {
+        ka: "1. კანონისმიერი გარანტია",
+        en: "1. Statutory guarantee",
+        ru: "1. Законная гарантия",
+      },
+      body: [
+        {
+          ka: "თუ საქონელი ნაკლის მქონე აღმოჩნდა, მომხმარებელს უფლება აქვს მოითხოვოს ნაკლის უსასყიდლოდ აღმოფხვრა (შეკეთება ან შეცვლა), ფასის შემცირება ან ხელშეკრულებიდან გასვლა კანონმდებლობით დადგენილი წესით.",
+          en: "If goods prove to be defective, the customer has the right to request that the defect be remedied free of charge (repair or replacement), a reduction in price, or withdrawal from the contract, in the manner established by law.",
+          ru: "Если товар оказался с недостатком, покупатель вправе потребовать безвозмездного устранения недостатка (ремонт или замена), уменьшения цены либо отказа от договора в порядке, установленном законодательством.",
+        },
+        {
+          ka: "საქონლის შეკეთება ან შეცვლა ხორციელდება გონივრულ ვადაში, მაქსიმუმ 30 კალენდარულ დღეში.",
+          en: "Repair or replacement is carried out within a reasonable period, no longer than 30 calendar days.",
+          ru: "Ремонт или замена товара осуществляется в разумный срок, максимум в течение 30 календарных дней.",
+        },
+        {
+          ka: "თუ ნაკლი აღმოჩნდა საქონლის მიღებიდან 6 თვის განმავლობაში, ივარაუდება, რომ ნაკლი არსებობდა მიწოდების მომენტში, გარდა იმ შემთხვევისა, როდესაც ეს საქონლის ბუნებიდან გამომდინარე შეუთავსებელია. 6 თვის შემდეგ ნაკლის არსებობის მტკიცების ტვირთი ეკისრება მომხმარებელს.",
+          en: "If a defect appears within 6 months of receipt, it is presumed to have existed at the time of delivery, unless this is incompatible with the nature of the goods. After 6 months, the burden of proving the defect lies with the customer.",
+          ru: "Если недостаток обнаружен в течение 6 месяцев с момента получения товара, предполагается, что он существовал на момент поставки, кроме случаев, когда это несовместимо с природой товара. По истечении 6 месяцев бремя доказывания наличия недостатка возлагается на покупателя.",
+        },
+      ],
+    },
+    {
+      heading: {
+        ka: "2. საგარანტიო მომსახურების მიღება",
+        en: "2. Obtaining warranty service",
+        ru: "2. Получение гарантийного обслуживания",
+      },
+      body: [
+        {
+          ka: "საგარანტიო ვადა მითითებულია პროდუქტის გვერდზე ან თანდართულ საგარანტიო ტალონში.",
+          en: "The warranty period is indicated on the product page or in the accompanying warranty card.",
+          ru: "Гарантийный срок указан на странице товара либо в прилагаемом гарантийном талоне.",
+        },
+        {
+          ka: "საგარანტიო მომსახურებას ახორციელებს მწარმოებლის ოფიციალური, ავტორიზებული სერვის-ცენტრი.",
+          en: "Warranty service is provided by the manufacturer's official authorised service centre.",
+          ru: "Гарантийное обслуживание осуществляет официальный авторизованный сервисный центр производителя.",
+        },
+        {
+          ka: "საგარანტიო მომსახურების მისაღებად მომხმარებელმა უნდა წარმოადგინოს ნივთი, საგარანტიო ტალონი და შეძენის დამადასტურებელი დოკუმენტი.",
+          en: "To obtain warranty service, the customer must present the item, the warranty card and proof of purchase.",
+          ru: "Для получения гарантийного обслуживания покупатель должен предъявить товар, гарантийный талон и документ, подтверждающий покупку.",
+        },
+      ],
+    },
+    {
+      heading: {
+        ka: "3. როდის არ ვრცელდება გარანტია",
+        en: "3. When the warranty does not apply",
+        ru: "3. Когда гарантия не действует",
+      },
+      body: [
+        {
+          ka: "გარანტია არ ვრცელდება:",
+          en: "The warranty does not apply:",
+          ru: "Гарантия не распространяется:",
+        },
+        {
+          ka: "• საგარანტიო ვადის გასვლის შემდეგ",
+          en: "• After the warranty period has expired",
+          ru: "• После истечения гарантийного срока",
+        },
+        {
+          ka: "• თუ დაზიანება გამოწვეულია მექანიკური ზემოქმედებით, დავარდნით, სითხის ან უცხო სხეულის შეღწევით",
+          en: "• If the damage is caused by mechanical impact, dropping, or the ingress of liquid or foreign objects",
+          ru: "• Если повреждение вызвано механическим воздействием, падением, попаданием жидкости или посторонних предметов",
+        },
+        {
+          ka: "• არასწორი ექსპლუატაციის, შენახვის წესების ან საექსპლუატაციო ინსტრუქციის დარღვევის შემთხვევაში",
+          en: "• In the case of improper use, or breach of the storage rules or operating instructions",
+          ru: "• При неправильной эксплуатации, нарушении правил хранения или инструкции по эксплуатации",
+        },
+        {
+          ka: "• ელექტროქსელის გაუმართაობით ან ძაბვის მკვეთრი ცვალებადობით გამოწვეულ დაზიანებაზე",
+          en: "• To damage caused by faults in the electrical network or sharp voltage fluctuations",
+          ru: "• На повреждения, вызванные неисправностью электросети или резкими перепадами напряжения",
+        },
+        {
+          ka: "• თუ ნივთზე შეცვლილი ან წაშლილია ქარხნული სერიული ნომერი",
+          en: "• If the factory serial number on the item has been altered or removed",
+          ru: "• Если заводской серийный номер на товаре изменён или удалён",
+        },
+        {
+          ka: "• თუ შეკეთება განხორციელდა არაავტორიზებული პირის ან სახელოსნოს მიერ",
+          en: "• If repairs have been carried out by an unauthorised person or workshop",
+          ru: "• Если ремонт был выполнен неавторизованным лицом или мастерской",
+        },
+      ],
+    },
+  ],
+};
+
 export const LEGAL_DOCUMENTS: Record<LegalDocument["slug"], LegalDocument> = {
   terms: TERMS,
   returns: RETURNS,
+  warranty: WARRANTY,
   delivery: DELIVERY,
   privacy: PRIVACY,
 };

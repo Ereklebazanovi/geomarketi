@@ -107,6 +107,7 @@ export type UiStrings = {
     terms: string;
     delivery: string;
     returns: string;
+    warranty: string;
     privacy: string;
     legal: string;
   };
@@ -246,7 +247,8 @@ const UI: Record<Locale, UiStrings> = {
       info: "ინფორმაცია",
       terms: "წესები და პირობები",
       delivery: "მიწოდების პირობები",
-      returns: "დაბრუნების პოლიტიკა",
+      returns: "დაბრუნება და გაცვლა",
+      warranty: "საგარანტიო მომსახურება",
       privacy: "კონფიდენციალურობის პოლიტიკა",
       legal: "შპს გეო გრუპი, ს/კ 440891670",
     },
@@ -385,7 +387,8 @@ const UI: Record<Locale, UiStrings> = {
       info: "Information",
       terms: "Terms & Conditions",
       delivery: "Delivery Information",
-      returns: "Return Policy",
+      returns: "Returns & Exchanges",
+      warranty: "Warranty Service",
       privacy: "Privacy Policy",
       legal: "Geo Group LLC, ID: 440891670",
     },
@@ -524,7 +527,8 @@ const UI: Record<Locale, UiStrings> = {
       info: "Информация",
       terms: "Правила и условия",
       delivery: "Условия доставки",
-      returns: "Политика возврата",
+      returns: "Возврат и обмен",
+      warranty: "Гарантийное обслуживание",
       privacy: "Политика конфиденциальности",
       legal: 'ООО "Гео Групи", ИН: 440891670',
     },

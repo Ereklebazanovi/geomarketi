@@ -65,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ),
 
-    ...["terms", "returns", "delivery", "privacy"].flatMap((doc) =>
+    ...["terms", "returns", "warranty", "delivery", "privacy"].flatMap((doc) =>
       entry(`/${doc}`, { priority: 0.3, changeFrequency: "yearly" }),
     ),
   ];
