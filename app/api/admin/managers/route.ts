@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { verifyAdmin } from "@/lib/admin-auth";
+import { createUser, findUserByEmail } from "@/lib/identity-admin";
 
 /**
  * მენეჯერების მართვა.
@@ -19,13 +20,6 @@ import { verifyAdmin } from "@/lib/admin-auth";
 const MIN_PASSWORD = 8;
 
 type ManagerRow = { uid: string; email: string; createdAt: number | null };
-
-/** Auth-ის მოდულს ზარმაცად ვიღებთ — იმავე მიზეზით, რაც lib/admin-auth.ts-შია. */
-async function getAuthAdmin() {
-  const { getAuth } = await import("firebase-admin/auth");
-  const { getAdminApp } = await import("@/lib/firebase-admin");
-  return getAuth(getAdminApp());
-}
 
 export async function GET(request: Request) {
   const uid = await verifyAdmin(request);
@@ -63,20 +57,19 @@ export async function POST(request: Request) {
   }
 
   try {
-    const auth = await getAuthAdmin();
-
     /*
       არსებულ მომხმარებელს პაროლს განზრახ არ ვუცვლით: თუ ადამიანს უკვე
       აქვს ანგარიში, ახალი მენეჯერის დამატებამ მისი პაროლი არ უნდა
       გადააწეროს. ასეთ შემთხვევაში მხოლოდ უფლებას ვანიჭებთ.
     */
+    const existing = await findUserByEmail(email);
     let targetUid: string;
     let created = false;
-    try {
-      const existing = await auth.getUserByEmail(email);
+
+    if (existing) {
       targetUid = existing.uid;
-    } catch {
-      const user = await auth.createUser({ email, password, emailVerified: true });
+    } else {
+      const user = await createUser(email, password);
       targetUid = user.uid;
       created = true;
     }
@@ -89,7 +82,27 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, uid: targetUid, created });
   } catch (err) {
     console.error("[managers] დამატება ჩავარდა", err);
-    return Response.json({ error: "მენეჯერი ვერ დაემატა" }, { status: 500 });
+
+    /*
+      მიზეზს ცხადად ვაბრუნებთ: route ისედაც ადმინისთვისაა და 2026-09-04-ს
+      სწორედ ბუნდოვანმა „ვერ დაემატა"-მ დამალა ნამდვილი მიზეზი — პასუხი
+      ერთნაირად გამოიყურებოდა სუსტ პაროლზეც და მოდულის ჩავარდნაზეც.
+    */
+    const detail = err instanceof Error ? err.message : "";
+    const weakPassword = detail.includes("WEAK_PASSWORD");
+    const duplicate = detail.includes("EMAIL_EXISTS");
+
+    return Response.json(
+      {
+        error: weakPassword
+          ? "პაროლი ძალიან სუსტია"
+          : duplicate
+            ? "ასეთი ელფოსტა უკვე რეგისტრირებულია"
+            : "მენეჯერი ვერ დაემატა",
+        detail: detail.slice(0, 300),
+      },
+      { status: 500 },
+    );
   }
 }
 
