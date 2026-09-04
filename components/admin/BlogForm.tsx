@@ -171,7 +171,7 @@ export default function BlogForm({ postId }: { postId?: string }) {
           <span className="text-sm font-medium text-ink">ტექსტი</span>
           <p className="mt-0.5 text-xs text-muted">
             მარტივი HTML: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;a&gt;,
-            &lt;img&gt;. საშიში ტეგები გამოტანისას ავტომატურად იჭრება.
+            &lt;img&gt;.
           </p>
         </div>
 
