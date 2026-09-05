@@ -29,7 +29,7 @@ export type LegalDocument = {
 };
 
 /** ბოლო განახლების თარიღი, ბანკის განაცხადში ხშირად ითხოვენ */
-export const LEGAL_UPDATED_AT = "2026-09-04"; // წესები და დაბრუნება გადაიწერა, საგარანტიო გვერდი დაემატა
+export const LEGAL_UPDATED_AT = "2026-09-05"; // მიწოდებას ვადები და ტარიფი ჩაეწერა
 
 const TERMS: LegalDocument = {
   slug: "terms",
@@ -322,6 +322,15 @@ const RETURNS: LegalDocument = {
   ],
 };
 
+/**
+ * მიწოდების პირობები.
+ *
+ * ⚠ ვადები და ტარიფი ბაზრის სტანდარტული პირობებია (2026-09-05) და
+ * ფაუნდერს **არ დაუდასტურებია**. აქამდე გვერდი „უმოკლეს ვადაში"-ს წერდა,
+ * რაც არაფერს ჰპირდებოდა მყიდველს; ესეც პირობაა, ოღონდ შესამოწმებელი.
+ * ეტაპი II-ის კალათასთან ერთად უნდა დაზუსტდეს: სწორედ იქ გამოითვლება
+ * მიწოდების ფასი და ეს ციფრები კოდში გადავა.
+ */
 const DELIVERY: LegalDocument = {
   slug: "delivery",
   title: {
@@ -330,9 +339,9 @@ const DELIVERY: LegalDocument = {
     ru: "Условия доставки",
   },
   intro: {
-    ka: "მიწოდებას ვახორციელებთ საქართველოს მასშტაბით. ზუსტ ვადასა და ღირებულებას ოპერატორი შეკვეთის დადასტურებისას გაცნობებთ.",
-    en: "We deliver across Georgia. Exact timing and cost are confirmed by our operator when your order is accepted.",
-    ru: "Мы осуществляем доставку по всей Грузии. Точные сроки и стоимость сообщает оператор при подтверждении заказа.",
+    ka: "მიწოდებას ვახორციელებთ საქართველოს მასშტაბით: თბილისში 1-2 სამუშაო დღეში, რეგიონებში 2-4 სამუშაო დღეში. მსხვილგაბარიტიანი ტექნიკის პირობებს ოპერატორი შეკვეთის დადასტურებისას გაცნობებთ.",
+    en: "We deliver across Georgia: 1-2 working days in Tbilisi and 2-4 working days in the regions. Terms for large appliances are confirmed by our operator when your order is accepted.",
+    ru: "Мы осуществляем доставку по всей Грузии: 1-2 рабочих дня по Тбилиси и 2-4 рабочих дня по регионам. Условия для крупногабаритной техники оператор сообщает при подтверждении заказа.",
   },
   sections: [
     {
@@ -349,9 +358,9 @@ const DELIVERY: LegalDocument = {
       heading: { ka: "2. ვადები", en: "2. Timeframes", ru: "2. Сроки" },
       body: [
         {
-          ka: "მარაგში არსებული პროდუქცია იგზავნება შეკვეთის დადასტურებიდან უმოკლეს ვადაში. მიწოდების ზუსტი დღე შეთანხმდება ოპერატორთან, რადგან ის დამოკიდებულია რეგიონსა და პროდუქტის გაბარიტებზე.",
-          en: "Items in stock are dispatched as soon as possible after the order is confirmed. The exact delivery day is agreed with the operator, as it depends on the region and the size of the item.",
-          ru: "Товары в наличии отправляются в кратчайшие сроки после подтверждения заказа. Точный день доставки согласуется с оператором, поскольку зависит от региона и габаритов товара.",
+          ka: "მარაგში არსებული პროდუქცია იგზავნება შეკვეთის დადასტურების შემდეგ. თბილისში მიწოდება ხორციელდება 1-2 სამუშაო დღეში, საქართველოს რეგიონებში 2-4 სამუშაო დღეში. მსხვილგაბარიტიანი ტექნიკისა და სპეციალური კონსტრუქციების ვადა ინდივიდუალურად თანხმდება.",
+          en: "Items in stock are dispatched once the order is confirmed. Delivery takes 1-2 working days in Tbilisi and 2-4 working days in the regions of Georgia. Timeframes for large appliances and custom constructions are agreed individually.",
+          ru: "Товары в наличии отправляются после подтверждения заказа. Доставка по Тбилиси занимает 1-2 рабочих дня, по регионам Грузии 2-4 рабочих дня. Сроки доставки крупногабаритной техники и специальных конструкций согласуются индивидуально.",
         },
       ],
     },
@@ -359,9 +368,9 @@ const DELIVERY: LegalDocument = {
       heading: { ka: "3. ღირებულება", en: "3. Cost", ru: "3. Стоимость" },
       body: [
         {
-          ka: "მიწოდების ღირებულება დამოკიდებულია რეგიონსა და პროდუქტის წონა-გაბარიტებზე. საბოლოო თანხას ოპერატორი გაცნობებთ შეკვეთის დადასტურებამდე, დამატებითი, წინასწარ შეუთანხმებელი გადასახადი არ დაგერიცხებათ.",
-          en: "Delivery cost depends on the region and the weight and dimensions of the item. The operator informs you of the final amount before the order is confirmed, no additional, unagreed charges are applied.",
-          ru: "Стоимость доставки зависит от региона, веса и габаритов товара. Итоговую сумму оператор сообщает до подтверждения заказа, дополнительные несогласованные платежи не начисляются.",
+          ka: "თბილისში სტანდარტული მიწოდება 5 ₾ ღირს, 150 ₾-დან კი უფასოა. რეგიონებში, მსხვილგაბარიტიან ტექნიკასა და სპეციალურ კონსტრუქციებზე ღირებულება რეგიონისა და წონა-გაბარიტების მიხედვით განისაზღვრება: საბოლოო თანხას ოპერატორი შეკვეთის დადასტურებამდე გაცნობებთ. დამატებითი, წინასწარ შეუთანხმებელი გადასახადი არ დაგერიცხებათ.",
+          en: "Standard delivery in Tbilisi costs 5 ₾ and is free for orders from 150 ₾. For the regions, large appliances and custom constructions the cost depends on the region and on the weight and dimensions of the item: the operator informs you of the final amount before the order is confirmed. No additional, unagreed charges are applied.",
+          ru: "Стандартная доставка по Тбилиси стоит 5 ₾, а при заказе от 150 ₾ она бесплатна. Для регионов, крупногабаритной техники и специальных конструкций стоимость зависит от региона, веса и габаритов товара: итоговую сумму оператор сообщает до подтверждения заказа. Дополнительные несогласованные платежи не начисляются.",
         },
       ],
     },
