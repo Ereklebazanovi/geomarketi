@@ -18,6 +18,26 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+/**
+ * ფაილის ნამდვილი პიქსელური ზომა, ატვირთვამდე.
+ *
+ * ⚠ რატომ არსებობს: 2026-09-06-ის გაზომვით კატალოგის ყველა ფოტო
+ * 550-640px-ია — მომწოდებლის საიტიდან გადმოღებული მინიატიურები.
+ * პროდუქტის გვერდზე ჩარჩო 608px-ია, ტელეფონის ეკრანი კი ორმაგი
+ * სიმკვრივისაა, ანუ ასეთი ფოტო ყოველთვის იჭიმება და ბუნდოვნდება.
+ * ამის დანახვა მხოლოდ ატვირთვისას შეიძლება, საიტზე უკვე გვიანია.
+ */
+export async function readImageSize(
+  file: File,
+): Promise<{ width: number; height: number } | null> {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return null;
+
+  const { width, height } = bitmap;
+  bitmap.close();
+  return { width, height };
+}
+
 export async function compressImage(
   file: File,
   maxPx = MAX_PX,

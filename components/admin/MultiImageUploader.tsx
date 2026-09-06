@@ -4,7 +4,16 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, X } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
-import { compressImage } from "@/lib/image-compress";
+import { compressImage, readImageSize } from "@/lib/image-compress";
+
+/**
+ * ამაზე პატარა ფოტო პროდუქტის გვერდზე იჭიმება.
+ *
+ * ჩარჩო 608px-ია, ტელეფონის ეკრანი კი ორმაგი სიმკვრივის, ანუ სიმკვეთრისთვის
+ * 1200px სჭირდება. ატვირთვას არ ვკეტავთ: ხშირად სხვა ფოტო უბრალოდ არ არსებობს
+ * და ცარიელი ბარათი უარესია, ვიდრე რბილი ფოტო.
+ */
+const MIN_PHOTO_PX = 1200;
 
 /**
  * პროდუქტის ფოტოგალერეა: ატვირთვა, თანმიმდევრობა, წაშლა.
@@ -24,6 +33,8 @@ export default function MultiImageUploader({
 }) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState("");
+  /** გაფრთხილება პატარა ფოტოზე — შეცდომა არ არის, ატვირთვა გრძელდება */
+  const [smallPhotos, setSmallPhotos] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
@@ -39,10 +50,17 @@ export default function MultiImageUploader({
     const queue = files.slice(0, room);
     setError(files.length > room ? `დაემატა პირველი ${room} ფოტო (ლიმიტი ${max})` : "");
     setProgress({ done: 0, total: queue.length });
+    setSmallPhotos([]);
 
     const uploaded: string[] = [];
+    const small: string[] = [];
     for (const [i, file] of queue.entries()) {
       try {
+        const size = await readImageSize(file);
+        if (size && Math.max(size.width, size.height) < MIN_PHOTO_PX) {
+          small.push(`${size.width}×${size.height}`);
+        }
+
         const compressed = await compressImage(file);
         const { secureUrl } = await uploadToCloudinary(compressed);
         uploaded.push(secureUrl);
@@ -53,6 +71,7 @@ export default function MultiImageUploader({
     }
 
     if (uploaded.length > 0) onChange([...value, ...uploaded]);
+    setSmallPhotos(small);
     setProgress(null);
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -169,6 +188,16 @@ export default function MultiImageUploader({
       />
 
       {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
+
+      {smallPhotos.length > 0 && (
+        <p className="mt-1.5 rounded-sm bg-surface-alt px-2.5 py-2 text-xs text-body">
+          {smallPhotos.length === 1
+            ? `ატვირთული ფოტო პატარაა (${smallPhotos[0]} px). `
+            : `${smallPhotos.length} ფოტო პატარაა (${smallPhotos.join(", ")} px). `}
+          პროდუქტის გვერდზე ისინი გაიჭიმება და დაბუნდოვნდება. თუ მომწოდებელს
+          უფრო დიდი ფოტო აქვს, სჯობს {MIN_PHOTO_PX} px ან მეტი.
+        </p>
+      )}
     </div>
   );
 }
