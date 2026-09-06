@@ -148,11 +148,19 @@ export default function ProductLeadModal({
               დათანხმება. ვერსიას სერვერი ინახავს, ანუ მოგვიანებით ცხადია,
               წესების რომელ რედაქციაზე თქვა კლიენტმა დიახ.
             */}
-            <label className="mt-4 flex cursor-pointer items-start gap-2.5">
+            <label
+              className={`mt-4 flex cursor-pointer items-start gap-2.5 rounded-md p-2 transition-colors ${
+                error === s.lead.consentRequired ? "bg-danger-soft" : ""
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  // მონიშვნისთანავე გაფრთხილება ქრება, თორემ გასწორების შემდეგაც იდგებოდა
+                  if (e.target.checked && error === s.lead.consentRequired) setError("");
+                }}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
               />
               <span className="text-sm text-body">
@@ -173,10 +181,19 @@ export default function ProductLeadModal({
               </p>
             )}
 
+            {/*
+              ⚠ ღილაკი დათანხმებამდე ჩამქრალია, მაგრამ დაჭერადი რჩება
+              (`aria-disabled`, არა `disabled`). სრულიად გამორთული ღილაკი
+              მობილურზე უბრალოდ არაფერს პასუხობს და ვიზიტორი ვერ იგებს, რა
+              აკლია; ასე კი დაჭერაზე ახსნა ჩნდება და ჩექბოქსი გამოიკვეთება.
+            */}
             <button
               type="submit"
               disabled={sending}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
+              aria-disabled={!agreed}
+              className={`mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60 ${
+                agreed ? "" : "opacity-60"
+              }`}
             >
               {sending && <Loader2 className="h-4 w-4 animate-spin" />}
               {sending ? s.lead.sending : s.lead.submit}
