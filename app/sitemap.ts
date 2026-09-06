@@ -68,5 +68,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...["terms", "returns", "warranty", "delivery", "privacy"].flatMap((doc) =>
       entry(`/${doc}`, { priority: 0.3, changeFrequency: "yearly" }),
     ),
+
+    // სრული ხელშეკრულება: იგივე ტექსტი ერთად, ამიტომ პრიორიტეტიც იგივეა
+    ...entry("/agreement", { priority: 0.3, changeFrequency: "yearly" }),
   ];
 }
