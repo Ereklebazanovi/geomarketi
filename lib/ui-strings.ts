@@ -105,7 +105,6 @@ export type UiStrings = {
     /** გაზიარების ბარათის ქვესათაური */
     ogSubtitle: string;
     discounts: string;
-    popularCategories: string;
     searchHero: string;
     warranty: string;
     warrantyText: string;
@@ -252,7 +251,6 @@ const UI: Record<Locale, UiStrings> = {
         "ტელეფონები, ტელევიზორები, სარეცხი მანქანები, სამზარეულოს და საყოფაცხოვრებო ტექნიკა. სწრაფი მიწოდება საქართველოს მასშტაბით და ოფიციალური გარანტია.",
       ogSubtitle: "სწრაფი მიწოდება საქართველოს მასშტაბით და ოფიციალური გარანტია",
       discounts: "ფასდაკლებები",
-      popularCategories: "პოპულარული კატეგორიები",
       searchHero: "რას ეძებთ დღეს?",
       warranty: "ოფიციალური გარანტია",
       warrantyText: "მწარმოებლის გარანტია ყველა ტექნიკაზე",
@@ -398,7 +396,6 @@ const UI: Record<Locale, UiStrings> = {
         "Phones, TVs, washing machines, kitchen and household appliances. Fast delivery across Georgia with official manufacturer warranty.",
       ogSubtitle: "Fast delivery across Georgia with official warranty",
       discounts: "Special Offers",
-      popularCategories: "Popular Categories",
       searchHero: "What are you looking for today?",
       warranty: "Official Warranty",
       warrantyText: "Manufacturer warranty on all products",
@@ -544,7 +541,6 @@ const UI: Record<Locale, UiStrings> = {
         "Телефоны, телевизоры, стиральные машины, кухонная и климатическая техника. Быстрая доставка по всей Грузии с официальной гарантией.",
       ogSubtitle: "Быстрая доставка по всей Грузии с официальной гарантией",
       discounts: "Скидки и акции",
-      popularCategories: "Популярные категории",
       searchHero: "Что вы ищете сегодня?",
       warranty: "Официальная гарантия",
       warrantyText: "Гарантия от производителя на всю технику",

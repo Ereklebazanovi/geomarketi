@@ -72,10 +72,15 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     .slice(0, 10);
 
   /*
-    19 კატეგორია ოთხ რიგად იშლებოდა და პროდუქტებს ეკრანს მიღმა აგდებდა.
-    ათი ორ რიგში ეტევა, დანარჩენი კატალოგშია.
+    ⚠ 2026-09-06: ფაუნდერის პირდაპირი თხოვნით მთავარ გვერდზე ყველა
+    კატეგორია ჩანს და არა პირველი ათი. მანამდე ათი იყო, რადგან 19
+    კატეგორია ოთხ რიგად იშლება და პროდუქტებს ქვემოთ წევს.
+
+    ანუ ეს გაცნობიერებული გაცვლაა: აღმოჩენადობა ჯობია სიმოკლეს. როცა
+    კატალოგი შეივსება და პროდუქტები რეალურად დადგება, ღირს ხელახლა
+    შემოწმება — მაშინ პროდუქტების რიგის კატეგორიებზე ზემოთ აწევა
+    სჯობს, ვიდრე კატეგორიების ისევ დამალვა.
   */
-  const topCategories = categories.slice(0, 10);
 
   // ძველი ერთფოტოიანი ველიც მუშაობს — თუ სლაიდები ჯერ არ ატვირთულა
   const heroSlides = home.heroSlides.length > 0
@@ -171,22 +176,19 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       )}
 
       {/* ─── კატეგორიები ─── */}
-      {topCategories.length > 0 && (
+      {categories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-10">
           <div className="mb-5 flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-xl text-ink lg:text-2xl">
-              {s.home.popularCategories}
-            </h2>
-            <Link
-              href={`/${locale}/catalog`}
-              className="text-sm font-medium text-accent hover:underline"
-            >
-              {s.nav.allCategories} {categories.length}
-            </Link>
+            {/*
+              სათაური „პოპულარული"-დან „კატეგორიებზე" გადავიდა: ახლა ყველა
+              ჩანს, ანუ შერჩევაზე მინიშნება ტყუილი იქნებოდა. ბმულიც აღარაა,
+              რადგან „ყველა კატეგორია 19" იმას გულისხმობდა, რომ სხვაგან მეტია
+            */}
+            <h2 className="font-display text-xl text-ink lg:text-2xl">{s.nav.categories}</h2>
           </div>
 
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {topCategories.map((category) => (
+            {categories.map((category) => (
               <li key={category.id}>
                 <Link
                   href={`/${locale}/category/${category.slug}`}
