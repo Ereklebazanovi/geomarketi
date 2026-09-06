@@ -37,21 +37,90 @@ function clean(line: string): string {
   return line.replace(BULLET, "").trim();
 }
 
+/**
+ * „გარანტია გარანტია" → „გარანტია".
+ *
+ * ⚠ ნამდვილი მონაცემია და არა თეორია: მომწოდებლის ტექსტის კოპირებისას
+ * სახელი ხშირად ორჯერ ისმება. ცხრილში ეს ორჯერ დაწერილ სიტყვად ჩანს.
+ * მხოლოდ ზუსტი გამეორება სწორდება: „ფერი ფერი" კი, „მინის კარი" არა.
+ */
+function collapseRepeat(label: string): string {
+  const half = label.length >> 1;
+  const left = label.slice(0, half).trim();
+  const right = label.slice(half).trim();
+  return left && left.toLowerCase() === right.toLowerCase() ? left : label;
+}
+
 /** მხედრული ასოები — თუ ერთიც არის, ხაზი მთავრულით დაწერილი სახელი აღარაა. */
 const MKHEDRULI = /[ა-ჿ]/;
-/** მთავრული და ლათინური მაიუსკული. */
-const UPPERCASE = /[Ა-Ჿ A-Z]/;
+/** მთავრული — სწორედ ის ხდის ხაზს „სახელად", იხ. `isUppercaseLabel`. */
+const MTAVRULI = /[Ა-Ჿ]/;
+/** დასაშვები სიმბოლოები მთავრულ სახელში (ლათინური მაიუსკული და ციფრებიც). */
 const NOT_UPPERCASE_LINE = /[^Ა-ᲿA-Z0-9\s.,()\/&+-]/;
 
 /**
  * „ᲖᲝᲛᲐ" და შემდეგ ხაზზე „897*706*1765მმ" — მომწოდებლების მეორე გავრცელებული
  * ფორმა, სადაც ორწერტილი საერთოდ არ წერია და სახელი მთავრულითაა.
+ *
+ * ⚠ მთავრული სავალდებულოა. მარტო ლათინური მაიუსკული საკმარისი იყო და ეს
+ * ცხრილს ტეხდა: „CI SLOT" + შემდეგი ხაზი „ხმის სისტემა" (განყოფილების
+ * სათაური) წყვილად იკითხებოდა, „DVB-S2" + „DVB-T2" კი ერთმანეთის
+ * მნიშვნელობად. ლათინური მაიუსკულით დაწერილი ხაზი ტექნიკის აღწერაში
+ * თითქმის ყოველთვის ფუნქციის სახელია („VGA", „USB Play") და არა სახელი,
+ * რომელსაც მნიშვნელობა მოსდევს.
  */
 function isUppercaseLabel(line: string): boolean {
   if (line.length > MAX_LABEL || line.includes(":")) return false;
   if (MKHEDRULI.test(line)) return false;
   if (NOT_UPPERCASE_LINE.test(line)) return false;
-  return UPPERCASE.test(line);
+  return MTAVRULI.test(line);
+}
+
+/*
+  ⚠ გამეორებული სტრიქონების ავტომატური მოცილება ვცადე და უკან დავხიე.
+  ერთ აღწერაში ორი-სამი ტექნიკაა (მაცივარი + საჩუქრად ტელევიზორი,
+  ჩასაშენებელი სამეული) და „ძაბვა: 220-240 V", „ფერი", „კომპრესორების
+  რაოდენობა" თითოეულზე კანონიერად მეორდება: გაზომვით ხუთი ნამდვილი
+  სტრიქონი იკარგებოდა. ბოლოში ორჯერ ჩასმული ხაზი ტექსტის ხარვეზია და
+  პანელში უნდა გასწორდეს, გამოტანაში კი არა.
+*/
+
+/** მნიშვნელობის ხაზი გრძელ წინადადებას არ უნდა ჰგავდეს. */
+const MAX_VALUE = 60;
+
+function looksLikeLabel(line: string): boolean {
+  return line.length <= MAX_LABEL && !/\d/.test(line);
+}
+
+/** მნიშვნელობა ან ციფრიანია („400 W", „5"), ან ერთსიტყვიანი („თეთრი"). */
+function looksLikeValue(line: string): boolean {
+  if (line.length > MAX_VALUE) return false;
+  return /\d/.test(line) || !line.includes(" ");
+}
+
+/**
+ * ორხაზიანი ცხრილი: სახელი ერთ ხაზზე, მნიშვნელობა მეორეზე, ორწერტილის გარეშე.
+ *
+ * ⚠ ნამდვილი შემთხვევა (მიქსერი HM0293-B): 34 ხაზი, სადაც „ფერი" და
+ * „თეთრი" ცალ-ცალკე ხაზზეა. აქამდე პარსერი წყვილს ერთი ხაზით აცდენდა
+ * („400 W => მასალა"), ანუ ცხრილი ტყუოდა.
+ *
+ * ზღვარი მკაცრია, თორემ უბრალო ჩამონათვალი („USB Play", „Wi-Fi Direct")
+ * წყვილებად დაიშლებოდა: ორწერტილი და ტაბულაცია ტექსტში საერთოდ არ უნდა
+ * იყოს, ხაზები რვაზე მეტი, და თითქმის ყველა წყვილი სახელს და მნიშვნელობას
+ * უნდა ჰგავდეს.
+ */
+function isTwoLineTable(lines: string[]): boolean {
+  if (lines.length < 8) return false;
+  if (lines.some((line) => line.includes(":") || line.includes("\t"))) return false;
+
+  const total = Math.floor(lines.length / 2);
+  let pairs = 0;
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    if (looksLikeLabel(lines[i]) && looksLikeValue(lines[i + 1])) pairs++;
+  }
+
+  return pairs >= 4 && pairs >= total * 0.8;
 }
 
 export function parseSpecSheet(text: string): SpecBlock[] {
@@ -62,8 +131,35 @@ export function parseSpecSheet(text: string): SpecBlock[] {
 
   const blocks: SpecBlock[] = [];
 
+  if (isTwoLineTable(lines)) {
+    for (let i = 0; i < lines.length; i += 2) {
+      const label = lines[i];
+      const value = lines[i + 1];
+      if (value) blocks.push({ kind: "row", label, value });
+      else blocks.push({ kind: "item", text: label });
+    }
+    return blocks;
+  }
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+
+    /*
+      ტაბულაციით გაყოფილი ხაზი: ცხრილიდან (Excel, საიტის ცხრილი) ჩასმისას
+      სახელი და მნიშვნელობა სწორედ ასე მოდის და ორწერტილი არსად წერია.
+      ნამდვილი შემთხვევა: „ფერი⇥INOX/ ნაცრისფერი" — შვიდი წყვილი, რომელიც
+      აქამდე ჩამონათვალად იხატებოდა.
+    */
+    const tab = line.indexOf("\t");
+    if (tab > 0 && tab <= MAX_LABEL) {
+      const label = line.slice(0, tab).trim();
+      const value = line.slice(tab + 1).replace(/\t+/g, " ").trim();
+      if (label && value) {
+        blocks.push({ kind: "row", label, value });
+        continue;
+      }
+    }
+
     const colon = line.indexOf(":");
 
     // „სახელი: მნიშვნელობა" ერთ ხაზზე
@@ -116,7 +212,9 @@ export function parseSpecSheet(text: string): SpecBlock[] {
     blocks.push({ kind: "item", text: line });
   }
 
-  return blocks;
+  return blocks.map((block) =>
+    block.kind === "row" ? { ...block, label: collapseRepeat(block.label) } : block,
+  );
 }
 
 /**
