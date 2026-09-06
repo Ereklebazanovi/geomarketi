@@ -6,6 +6,7 @@ import { ImageOff, MessageCircle, Phone, ShoppingCart } from "lucide-react";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
+import SpecSheet from "@/components/products/SpecSheet";
 import { ViberIcon } from "@/components/icons/SocialIcons";
 import { videoEmbed } from "@/lib/video-embed";
 import type { Locale, Product, PurchaseMode, SiteSettings } from "@/types";
@@ -197,14 +198,15 @@ export default function ProductDetailClient({
           {product.specs && product.specs.length > 0 && (
             <div className="mt-8">
               <h2 className="text-base font-semibold text-ink">{s.product.specs}</h2>
-              <dl className="mt-3 divide-y divide-border rounded-md border border-border">
-                {product.specs.map((spec, index) => (
-                  <div key={index} className="flex gap-4 px-4 py-2.5">
-                    <dt className="w-1/2 text-sm text-muted">{t(spec.key, locale)}</dt>
-                    <dd className="w-1/2 text-sm text-ink">{t(spec.value, locale)}</dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="mt-3">
+                <SpecSheet
+                  blocks={product.specs.map((spec) => ({
+                    kind: "row" as const,
+                    label: t(spec.key, locale),
+                    value: t(spec.value, locale),
+                  }))}
+                />
+              </div>
             </div>
           )}
 

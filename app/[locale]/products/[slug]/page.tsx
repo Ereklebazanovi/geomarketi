@@ -13,9 +13,53 @@ import {
 } from "@/lib/server-data";
 import ProductDetailClient from "@/components/products/ProductDetailClient";
 import ProductCard from "@/components/products/ProductCard";
-import { DEFAULT_LOCALE, LOCALES } from "@/types";
+import SpecSheet from "@/components/products/SpecSheet";
+import { isSpecSheet, parseSpecSheet } from "@/lib/spec-sheet";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/types";
 
 export const revalidate = 1800;
+
+/**
+ * აღწერის ბლოკი: ან მახასიათებლების ცხრილი, ან ჩვეულებრივი ტექსტი.
+ *
+ * ⚠ პრაქტიკა ასეთია: პანელს მახასიათებლების ცალკე ველი აქვს, ტექსტი კი
+ * მომწოდებლის საიტიდან პირდაპირ აღწერაში ისმება (2026-09-06: 34 პროდუქტიდან
+ * ცხრილს არც ერთი არ იყენებდა, 30-ს კი აღწერა სიის სახით ჰქონდა).
+ * ასეთი ტექსტი აქამდე ერთ სვეტად, ხაზ-ხაზ იხატებოდა.
+ *
+ * მონაცემი არ იცვლება: ეს მხოლოდ გამოტანაა. თუ ტექსტი სიას არ ჰგავს,
+ * ისევ ჩვეულებრივ აბზაცად რჩება.
+ */
+function DescriptionSection({
+  description,
+  locale,
+  hasSpecs,
+}: {
+  description: string;
+  locale: Locale;
+  hasSpecs: boolean;
+}) {
+  const s = strings(locale);
+  const blocks = parseSpecSheet(description);
+  const structured = isSpecSheet(blocks);
+
+  return (
+    <section className="mt-10 max-w-3xl">
+      {/* ორი „მახასიათებლები" ერთ გვერდზე რომ არ გამოჩნდეს */}
+      <h2 className="text-lg font-semibold text-ink">
+        {structured && !hasSpecs ? s.product.specs : s.product.description}
+      </h2>
+
+      {structured ? (
+        <div className="mt-3">
+          <SpecSheet blocks={blocks} />
+        </div>
+      ) : (
+        <div className="mt-3 whitespace-pre-line text-base text-body">{description}</div>
+      )}
+    </section>
+  );
+}
 
 /**
  * პროდუქტები build-ზე არ პრერენდერდება: 400 პროდუქტი × 3 ენა = 1200 გვერდი,
@@ -161,10 +205,11 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
       />
 
       {description && (
-        <section className="mt-10 max-w-3xl">
-          <h2 className="text-lg font-semibold text-ink">{s.product.description}</h2>
-          <div className="mt-3 whitespace-pre-line text-base text-body">{description}</div>
-        </section>
+        <DescriptionSection
+          description={description}
+          locale={locale}
+          hasSpecs={Boolean(product.specs?.length)}
+        />
       )}
 
       {similar.length > 0 && (
