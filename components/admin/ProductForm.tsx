@@ -402,7 +402,11 @@ export default function ProductForm({ productId }: { productId?: string }) {
           value={form.description}
           onChange={(description) => setForm({ ...form, description })}
         />
-        <SpecsEditor value={form.specs} onChange={(specs) => setForm({ ...form, specs })} />
+        <SpecsEditor
+          value={form.specs}
+          onChange={(specs) => setForm({ ...form, specs })}
+          description={form.description.ka}
+        />
         <div>
           <label htmlFor="video" className="mb-1.5 block text-sm font-medium text-ink">
             ვიდეო (Facebook ან YouTube)
