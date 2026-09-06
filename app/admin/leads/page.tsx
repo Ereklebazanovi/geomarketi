@@ -24,6 +24,7 @@ type Row = {
   productTitle: string;
   status: LeadStatus;
   createdAt: number;
+  termsVersion: string;
 };
 
 function formatDate(ms: number): string {
@@ -65,6 +66,7 @@ export default function AdminLeadsPage() {
               productTitle: typeof data.productTitle === "string" ? data.productTitle : "",
               status: data.status === "done" ? "done" : "new",
               createdAt: data.createdAt?.toMillis?.() ?? 0,
+              termsVersion: typeof data.termsVersion === "string" ? data.termsVersion : "",
             };
           }),
         );
@@ -185,6 +187,13 @@ export default function AdminLeadsPage() {
                           <ExternalLink className="h-3 w-3" />
                         </Link>
                       )}
+                    </p>
+                  )}
+
+                  {/* რომელ რედაქციაზე დათანხმდა: დავის შემთხვევაში ეს არის მტკიცებულება */}
+                  {row.termsVersion && (
+                    <p className="mt-1.5 text-xs text-muted">
+                      წესებზე დათანხმდა, ვერსია {row.termsVersion}
                     </p>
                   )}
                 </div>

@@ -90,6 +90,10 @@ export type UiStrings = {
     successText: string;
     error: string;
     invalidPhone: string;
+    /** ჩექბოქსი: ტექსტი, ბმულის ტექსტი და შეცდომა */
+    consent: string;
+    consentLink: string;
+    consentRequired: string;
   };
   common: {
     loading: string;
@@ -120,6 +124,7 @@ export type UiStrings = {
     returns: string;
     warranty: string;
     privacy: string;
+    fullTerms: string;
     legal: string;
   };
   pwa: {
@@ -152,6 +157,15 @@ export type UiStrings = {
     subtitle: string;
     hours: string;
     noContacts: string;
+  };
+  /** სრული ხელშეკრულების გვერდი: ყველა დოკუმენტი ერთად, PDF-ით */
+  agreement: {
+    title: string;
+    metaDescription: string;
+    intro: string;
+    contents: string;
+    download: string;
+    version: string;
   };
   legal: {
     companyDetails: string;
@@ -237,6 +251,9 @@ const UI: Record<Locale, UiStrings> = {
       successText: "ჩვენი წარმომადგენელი უმოკლეს ვადაში დაგიკავშირდებათ.",
       error: "გაგზავნა ვერ მოხერხდა. გთხოვთ, სცადოთ ხელახლა.",
       invalidPhone: "გთხოვთ, შეიყვანოთ სწორი მობილურის ნომერი",
+      consent: "ვეთანხმები",
+      consentLink: "წესებსა და პირობებს",
+      consentRequired: "მოთხოვნის გასაგზავნად საჭიროა წესებზე დათანხმება",
     },
     common: {
       loading: "იტვირთება...",
@@ -266,6 +283,7 @@ const UI: Record<Locale, UiStrings> = {
       returns: "დაბრუნება და გაცვლა",
       warranty: "საგარანტიო მომსახურება",
       privacy: "კონფიდენციალურობის პოლიტიკა",
+      fullTerms: "ხელშეკრულება სრულად",
       legal: "შპს გეო გრუპი, ს/კ 440891670",
     },
     pwa: {
@@ -298,6 +316,16 @@ const UI: Record<Locale, UiStrings> = {
       subtitle: "დაგვიკავშირდით ნებისმიერ დროს. ჩვენი გუნდი მზადაა დაგეხმაროთ.",
       hours: "სამუშაო საათები",
       noContacts: "საკონტაქტო ინფორმაცია მალე განახლდება.",
+    },
+    agreement: {
+      title: "წესები და პირობები, სრული ტექსტი",
+      metaDescription:
+        "geomarti.ge-ის ყველა იურიდიული დოკუმენტი ერთად: წესები და პირობები, მიწოდება, დაბრუნება, გარანტია და კონფიდენციალურობა. PDF-ად ჩამოტვირთვით.",
+      intro:
+        "აქ თავმოყრილია ყველა დოკუმენტი, რომელიც საიტით სარგებლობასა და შეძენას არეგულირებს. იმავე ტექსტის PDF ერთი დაჭერით ჩამოიტვირთება.",
+      contents: "სარჩევი",
+      download: "PDF-ად ჩამოტვირთვა",
+      version: "ვერსია",
     },
     legal: {
       companyDetails: "კომპანიის რეკვიზიტები",
@@ -382,6 +410,9 @@ const UI: Record<Locale, UiStrings> = {
       successText: "Our team will contact you shortly.",
       error: "Failed to send request. Please try again.",
       invalidPhone: "Please enter a valid phone number",
+      consent: "I agree to the",
+      consentLink: "terms and conditions",
+      consentRequired: "Please accept the terms and conditions to send the request",
     },
     common: {
       loading: "Loading...",
@@ -411,6 +442,7 @@ const UI: Record<Locale, UiStrings> = {
       returns: "Returns & Exchanges",
       warranty: "Warranty Service",
       privacy: "Privacy Policy",
+      fullTerms: "Full agreement",
       legal: "Geo Group LLC, ID: 440891670",
     },
     pwa: {
@@ -443,6 +475,16 @@ const UI: Record<Locale, UiStrings> = {
       subtitle: "Get in touch with us anytime. We will reply during working hours.",
       hours: "Business Hours",
       noContacts: "Contact details will be updated shortly.",
+    },
+    agreement: {
+      title: "Terms and Conditions, full text",
+      metaDescription:
+        "Every legal document of geomarti.ge in one place: terms and conditions, delivery, returns, warranty and privacy. Available as a PDF download.",
+      intro:
+        "This page brings together every document that governs the use of the site and purchases made through it. The same text can be downloaded as a PDF in one click.",
+      contents: "Contents",
+      download: "Download as PDF",
+      version: "Version",
     },
     legal: {
       companyDetails: "Company Details",
@@ -527,6 +569,9 @@ const UI: Record<Locale, UiStrings> = {
       successText: "Наш менеджер свяжется с вами в ближайшее время.",
       error: "Не удалось отправить заявку. Пожалуйста, попробуйте снова.",
       invalidPhone: "Пожалуйста, введите корректный номер телефона",
+      consent: "Я согласен с",
+      consentLink: "правилами и условиями",
+      consentRequired: "Чтобы отправить запрос, примите правила и условия",
     },
     common: {
       loading: "Загрузка...",
@@ -556,6 +601,7 @@ const UI: Record<Locale, UiStrings> = {
       returns: "Возврат и обмен",
       warranty: "Гарантийное обслуживание",
       privacy: "Политика конфиденциальности",
+      fullTerms: "Полный договор",
       legal: 'ООО "Гео Групи", ИН: 440891670',
     },
     pwa: {
@@ -588,6 +634,16 @@ const UI: Record<Locale, UiStrings> = {
       subtitle: "Свяжитесь с нами в удобное время. Мы ответим в рабочие часы.",
       hours: "График работы",
       noContacts: "Контактная информация обновляется.",
+    },
+    agreement: {
+      title: "Правила и условия, полный текст",
+      metaDescription:
+        "Все юридические документы geomarti.ge в одном месте: правила и условия, доставка, возврат, гарантия и конфиденциальность. С возможностью скачать PDF.",
+      intro:
+        "Здесь собраны все документы, регулирующие пользование сайтом и покупки на нём. Тот же текст можно скачать в PDF одним нажатием.",
+      contents: "Содержание",
+      download: "Скачать PDF",
+      version: "Версия",
     },
     legal: {
       companyDetails: "Реквизиты компании",

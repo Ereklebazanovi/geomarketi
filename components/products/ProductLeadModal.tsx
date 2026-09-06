@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Loader2, X } from "lucide-react";
 import { strings } from "@/lib/ui-strings";
 import type { Locale } from "@/types";
@@ -26,6 +27,7 @@ export default function ProductLeadModal({
   const s = strings(locale);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +39,15 @@ export default function ProductLeadModal({
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 9) {
       setError(s.lead.invalidPhone);
+      return;
+    }
+
+    /*
+      დათანხმებას ჩვენ ვამოწმებთ და არა `required`-ი: ნეიტივი ბრაუზერის
+      მინიშნებას ინგლისურად აჩვენებდა და სამენოვან ფორმას არღვევდა.
+    */
+    if (!agreed) {
+      setError(s.lead.consentRequired);
       return;
     }
 
@@ -52,6 +63,7 @@ export default function ProductLeadModal({
           productId,
           productTitle,
           locale,
+          termsAccepted: true,
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
@@ -131,6 +143,29 @@ export default function ProductLeadModal({
                 />
               </div>
             </div>
+
+            {/*
+              დათანხმება. ვერსიას სერვერი ინახავს, ანუ მოგვიანებით ცხადია,
+              წესების რომელ რედაქციაზე თქვა კლიენტმა დიახ.
+            */}
+            <label className="mt-4 flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+              />
+              <span className="text-sm text-body">
+                {s.lead.consent}{" "}
+                <Link
+                  href={`/${locale}/agreement`}
+                  target="_blank"
+                  className="text-accent hover:underline"
+                >
+                  {s.lead.consentLink}
+                </Link>
+              </span>
+            </label>
 
             {error && (
               <p className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">

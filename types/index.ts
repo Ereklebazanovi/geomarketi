@@ -78,6 +78,8 @@ export type Lead = {
   productTitle: string;
   status: LeadStatus;
   createdAt: number;
+  /** წესების რომელ რედაქციას დაეთანხმა (content/legal.ts → LEGAL_UPDATED_AT) */
+  termsVersion?: string;
 };
 
 export type BlogPost = {

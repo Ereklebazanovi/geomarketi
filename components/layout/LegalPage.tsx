@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
-import { LEGAL_UPDATED_AT, type LegalDocument } from "@/content/legal";
+import LegalRequisites from "@/components/layout/LegalRequisites";
+import { type LegalDocument } from "@/content/legal";
 import type { Locale, SiteSettings } from "@/types";
 
 /**
@@ -35,6 +36,14 @@ export default function LegalPage({
       <h1 className="font-display text-2xl text-ink lg:text-3xl">{t(document.title, locale)}</h1>
       <p className="mt-3 text-base text-body">{t(document.intro, locale)}</p>
 
+      {/* ერთ გვერდზე შეკრებილი ვერსია: იურისტს და ბანკს ერთი ბმული სჭირდება */}
+      <Link
+        href={`/${locale}/agreement`}
+        className="mt-3 inline-block text-sm font-medium text-accent hover:underline"
+      >
+        {s.footer.fullTerms} →
+      </Link>
+
       <div className="mt-8 space-y-8">
         {document.sections.map((section, i) => (
           <section key={i}>
@@ -57,45 +66,7 @@ export default function LegalPage({
         ))}
       </div>
 
-      {/* რეკვიზიტები — ბანკის განაცხადში ამის არსებობა მოწმდება */}
-      <footer className="mt-10 rounded-lg border border-border bg-surface p-5 text-sm text-body">
-        <h2 className="text-sm font-semibold text-ink">{s.legal.companyDetails}</h2>
-        <dl className="mt-3 space-y-1.5">
-          <div className="flex gap-2">
-            <dt className="text-muted">{s.legal.legalName}:</dt>
-            <dd>{s.footer.legal}</dd>
-          </div>
-          {settings.address.ka && (
-            <div className="flex gap-2">
-              <dt className="text-muted">{s.legal.address}:</dt>
-              <dd>{t(settings.address, locale)}</dd>
-            </div>
-          )}
-          {settings.email && (
-            <div className="flex gap-2">
-              <dt className="text-muted">{s.legal.email}:</dt>
-              <dd>
-                <a href={`mailto:${settings.email}`} className="text-accent hover:underline">
-                  {settings.email}
-                </a>
-              </dd>
-            </div>
-          )}
-          {settings.phonePrimary && (
-            <div className="flex gap-2">
-              <dt className="text-muted">{s.legal.phone}:</dt>
-              <dd>
-                <a href={`tel:${settings.phonePrimary}`} className="text-accent hover:underline">
-                  {settings.phonePrimary}
-                </a>
-              </dd>
-            </div>
-          )}
-        </dl>
-        <p className="mt-4 text-xs text-muted">
-          {s.legal.updated}: {LEGAL_UPDATED_AT}
-        </p>
-      </footer>
+      <LegalRequisites locale={locale} settings={settings} />
     </article>
   );
 }

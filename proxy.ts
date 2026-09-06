@@ -67,7 +67,12 @@ export const config = {
       თავიდან სიაში არ იყო და ლოკალზე გადამისამართდნენ (307): manifest-ის
       ხატულები და ოფლაინის გვერდი ბრაუზერისთვის მიუწვდომელი ხდებოდა და
       ინსტალაცია ჩავარდებოდა. გაფართოებაც (`html`) იმავე მიზეზით დაემატა.
+
+      ⚠ 2026-09-06: იგივე გამეორდა `pdf`-ზე. `/legal/geomarti-terms-ka.pdf`
+      307-ით `/ka/legal/...`-ზე მიდიოდა და ხელშეკრულების ჩამოტვირთვა 404-ს
+      აბრუნებდა. **ახალი სტატიკური ტიპის დამატებისას ეს სია უნდა შეივსოს**,
+      თორემ ფაილი public/-შია და მაინც მიუწვდომელია.
     */
-    "/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|sw\\.js|icons/|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|html)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|sw\\.js|icons/|sitemap\\.xml|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|html|pdf)$).*)",
   ],
 };

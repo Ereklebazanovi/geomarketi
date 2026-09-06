@@ -3,6 +3,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { isLocale } from "@/lib/i18n";
 import { sendLeadEmail } from "@/lib/lead-email";
 import { getSiteSettings } from "@/lib/server-data";
+import { LEGAL_UPDATED_AT } from "@/content/legal";
 import { DEFAULT_LOCALE } from "@/types";
 
 /**
@@ -97,12 +98,35 @@ export async function POST(request: Request) {
     return Response.json({ error: "ტელეფონის ნომერი არასწორია" }, { status: 400 });
   }
 
-  const lead = { name, phone, productId, productTitle, status: "new" as const };
+  /*
+    წესებზე დათანხმება სერვერზეც მოწმდება: ჩექბოქსი ბრაუზერშია, მოთხოვნა
+    კი პირდაპირაც შეიძლება გაიგზავნოს.
+  */
+  if (body.termsAccepted !== true) {
+    return Response.json({ error: "წესებზე დათანხმება აუცილებელია" }, { status: 400 });
+  }
+
+  /*
+    ვერსია კლიენტისგან არ მოგვაქვს, არამედ სერვერზე მოქმედი რედაქციიდან.
+    სხვაგვარად ჩანაწერი იმას დაადასტურებდა, რაც ბრაუზერმა თქვა.
+  */
+  const lead = {
+    name,
+    phone,
+    productId,
+    productTitle,
+    status: "new" as const,
+    termsVersion: LEGAL_UPDATED_AT,
+  };
 
   try {
     await getAdminDb()
       .collection("leads")
-      .add({ ...lead, createdAt: FieldValue.serverTimestamp() });
+      .add({
+        ...lead,
+        createdAt: FieldValue.serverTimestamp(),
+        termsAcceptedAt: FieldValue.serverTimestamp(),
+      });
   } catch (err) {
     console.error("[leads] ჩაწერა ჩავარდა", err);
     return Response.json({ error: "მოთხოვნა ვერ შეინახა" }, { status: 500 });
