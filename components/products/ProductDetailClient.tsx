@@ -78,7 +78,14 @@ export default function ProductDetailClient({
 
   return (
     <>
-      <div className="grid gap-8 lg:grid-cols-2">
+      {/*
+        ⚠ სვეტები 3:2-ია და არა თანაბარი: ფოტოები კვადრატულია და საკუთარი
+        თეთრი ველი უკვე აქვთ (გაზომვით 550×550, 632×632, 640×622), ანუ
+        კვადრატულ ჩარჩოში სურათი სიგანით იზღუდება. სამი მეხუთედი სვეტი
+        დესკტოპზე ფოტოს ~20%-ით ადიდებს, საინფორმაციო სვეტს კი CTA-სთვის
+        საკმარისი სიგანე რჩება.
+      */}
+      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
         {/* ── გალერეა ── */}
         <div>
           <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface">
@@ -87,8 +94,8 @@ export default function ProductDetailClient({
                 src={images[activeImage]}
                 alt={title}
                 fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-contain p-4"
+                sizes="(max-width: 1024px) 100vw, 60vw"
+                className="object-contain p-2 sm:p-3"
                 priority
               />
             ) : (
@@ -104,8 +111,16 @@ export default function ProductDetailClient({
             )}
           </div>
 
+          {/*
+            ერთფოტოიან პროდუქტზე ზოლი საერთოდ არ იხატება: ერთი მინიატიურა
+            იმავე სურათისა უაზროა. კატალოგის ნახევარი სწორედ ასეთია
+            (37 პროდუქტიდან 14-ს თითო ფოტო აქვს).
+
+            ⚠ ოთხი სვეტი და არა ხუთი: მაქსიმუმი დღეს სამი ფოტოა, ანუ ხუთი
+            სვეტი ორ ცარიელ უჯრას და საჭიროზე პატარა მინიატიურებს ტოვებდა.
+          */}
           {images.length > 1 && (
-            <ul className="mt-3 grid grid-cols-5 gap-2">
+            <ul className="mt-3 grid grid-cols-4 gap-2">
               {images.map((url, index) => (
                 <li key={url}>
                   <button
@@ -113,13 +128,14 @@ export default function ProductDetailClient({
                     className={`relative block aspect-square w-full overflow-hidden rounded-md border bg-surface transition-colors ${
                       index === activeImage ? "border-accent" : "border-border hover:border-border-strong"
                     }`}
-                    aria-label={`${title} — ${index + 1}`}
+                    aria-label={`${title} · ${index + 1}`}
+                    aria-current={index === activeImage}
                   >
                     <Image
                       src={url}
                       alt=""
                       fill
-                      sizes="80px"
+                      sizes="(max-width: 1024px) 25vw, 180px"
                       className="object-contain p-1"
                     />
                   </button>
