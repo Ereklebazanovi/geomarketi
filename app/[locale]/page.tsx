@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, PackageOpen, ShieldCheck, Truck, Wrench } from "lucide-react";
-import { isLocale, t } from "@/lib/i18n";
+import { displayCase, isLocale, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import {
   getCategories,
@@ -95,7 +95,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       {heroSlides.length > 0 ? (
         <HeroSlider
           slides={heroSlides}
-          title={t(home.heroTitle, locale)}
+          title={displayCase(t(home.heroTitle, locale))}
           subtitle={t(home.heroSubtitle, locale)}
           ctaLabel={t(home.heroCtaLabel, locale) || s.catalog.title}
           ctaHref={home.heroCtaHref}

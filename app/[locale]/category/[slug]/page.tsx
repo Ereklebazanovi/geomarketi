@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NOT_FOUND_METADATA } from "@/lib/site";
 import { ChevronRight } from "lucide-react";
-import { isLocale, t, truncateForMeta } from "@/lib/i18n";
+import { displayCase, isLocale, t, truncateForMeta } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import { getCategories, getCategoryBySlug, getProducts } from "@/lib/server-data";
 import ProductGrid from "@/components/products/ProductGrid";
@@ -123,7 +123,7 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/cate
       </nav>
 
       <header className="mb-6">
-        <h1 className="font-display text-2xl text-ink lg:text-3xl">{name}</h1>
+        <h1 className="font-display text-2xl text-ink lg:text-3xl">{displayCase(name)}</h1>
         {description && <p className="mt-3 max-w-3xl text-base text-body">{description}</p>}
       </header>
 

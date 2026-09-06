@@ -13,7 +13,7 @@ import {
   Truck,
 } from "lucide-react";
 import { DELIVERY_FACTS } from "@/content/delivery-facts";
-import { formatPrice, t } from "@/lib/i18n";
+import { displayCase, formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
 import SpecSheet from "@/components/products/SpecSheet";
@@ -199,7 +199,7 @@ export default function ProductDetailClient({
             <p className="text-xs uppercase tracking-wide text-muted">{product.brand}</p>
           )}
 
-          <h1 className="font-display mt-1 text-2xl text-ink lg:text-3xl">{title}</h1>
+          <h1 className="font-display mt-1 text-2xl text-ink lg:text-3xl">{displayCase(title)}</h1>
 
           <div className="mt-3 flex items-center gap-3">
             <span className={`text-sm ${product.inStock ? "text-success" : "text-muted"}`}>

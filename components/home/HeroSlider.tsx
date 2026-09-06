@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { displayCase } from "@/lib/i18n";
 import type { Locale } from "@/types";
 
 const INTERVAL_MS = 6000;
@@ -87,7 +88,7 @@ export default function HeroSlider({
 
       <div className="relative mx-auto flex min-h-[420px] max-w-7xl flex-col justify-center px-4 py-14 lg:min-h-[520px]">
         <div className="max-w-xl">
-          <h1 className="font-display text-3xl leading-tight text-white lg:text-4xl">{title}</h1>
+          <h1 className="font-display text-3xl leading-tight text-white lg:text-4xl">{displayCase(title)}</h1>
           {subtitle && <p className="mt-4 text-base text-white/85">{subtitle}</p>}
 
           <Link

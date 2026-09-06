@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { isLocale, t, truncateForMeta } from "@/lib/i18n";
+import { displayCase, isLocale, t, truncateForMeta } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import { getBlogPostBySlug, getBlogPosts } from "@/lib/server-data";
 import { sanitizeHtml } from "@/lib/sanitize-html";
@@ -96,7 +96,7 @@ export default async function BlogPostPage({ params }: PageProps<"/[locale]/blog
       </Link>
 
       <header className="mb-6">
-        <h1 className="font-display text-2xl leading-tight text-ink lg:text-4xl">{title}</h1>
+        <h1 className="font-display text-2xl leading-tight text-ink lg:text-4xl">{displayCase(title)}</h1>
         {post.publishedAt > 0 && (
           <time className="mt-3 block text-sm text-muted">
             {s.blog.published}: {formatDate(post.publishedAt, locale)}
