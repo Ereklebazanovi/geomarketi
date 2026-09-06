@@ -49,6 +49,9 @@ export type UiStrings = {
     deliveryDays: string;
     freeDelivery: string;
     officialWarranty: string;
+    /** გალერეის ისრები — ეკრანის წამკითხველისთვის */
+    prevImage: string;
+    nextImage: string;
   };
   catalog: {
     title: string;
@@ -218,6 +221,8 @@ const UI: Record<Locale, UiStrings> = {
       deliveryDays: "თბილისში {days} სამუშაო დღე",
       freeDelivery: "უფასო მიწოდება {amount}-დან",
       officialWarranty: "ოფიციალური გარანტია",
+      prevImage: "წინა ფოტო",
+      nextImage: "შემდეგი ფოტო",
     },
     catalog: {
       title: "კატალოგი",
@@ -380,6 +385,8 @@ const UI: Record<Locale, UiStrings> = {
       deliveryDays: "{days} working days in Tbilisi",
       freeDelivery: "Free delivery from {amount}",
       officialWarranty: "Official warranty",
+      prevImage: "Previous photo",
+      nextImage: "Next photo",
     },
     catalog: {
       title: "Catalog",
@@ -543,6 +550,8 @@ const UI: Record<Locale, UiStrings> = {
       deliveryDays: "Тбилиси: {days} рабочих дня",
       freeDelivery: "Бесплатная доставка от {amount}",
       officialWarranty: "Официальная гарантия",
+      prevImage: "Предыдущее фото",
+      nextImage: "Следующее фото",
     },
     catalog: {
       title: "Каталог",

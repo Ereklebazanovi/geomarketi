@@ -3,7 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ImageOff, MessageCircle, Phone, ShoppingCart, Truck } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageOff,
+  MessageCircle,
+  Phone,
+  ShoppingCart,
+  Truck,
+} from "lucide-react";
 import { DELIVERY_FACTS } from "@/content/delivery-facts";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
@@ -117,6 +125,37 @@ export default function ProductDetailClient({
               <span className="absolute left-3 top-3 rounded-sm bg-danger px-2 py-1 text-xs font-semibold text-white">
                 -{Math.round((1 - product.price! / product.oldPrice!) * 100)}%
               </span>
+            )}
+
+            {/*
+              ისრები თავად ფოტოზე. მინიატიურების ზოლი რჩება, მაგრამ ის
+              მთავარ ფოტოს ქვემოთაა და მობილურზე ვიზიტორს ხელი ისედაც
+              სურათზე უდევს: გადაფურცვლა იქვე უნდა შეეძლოს.
+              ბოლო ფოტოს შემდეგ პირველზე ბრუნდება, ანუ ღილაკი არასოდეს
+              „კვდება" და მდგომარეობის ახსნა არ სჭირდება.
+            */}
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveImage((i) => (i - 1 + images.length) % images.length)}
+                  aria-label={s.product.prevImage}
+                  className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-body shadow-sm transition-colors hover:border-accent hover:text-accent"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveImage((i) => (i + 1) % images.length)}
+                  aria-label={s.product.nextImage}
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-body shadow-sm transition-colors hover:border-accent hover:text-accent"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+                <span className="absolute bottom-3 right-3 rounded-full bg-surface/90 px-2 py-0.5 text-xs text-muted">
+                  {activeImage + 1}/{images.length}
+                </span>
+              </>
             )}
           </div>
 
