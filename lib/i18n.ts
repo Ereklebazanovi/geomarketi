@@ -51,17 +51,39 @@ export function truncateForMeta(text: string, max = 155): string {
 }
 
 /**
+ * გამყოფები ხელით და არა `Intl`-იდან.
+ *
+ * ⚠ 2026-09-06: `Intl.NumberFormat("ka-GE")` სერვერზე და ბრაუზერში სხვადასხვა
+ * პასუხს აძლევდა — Node-ის ICU „1 485"-ს ხატავდა, Chrome-ის კი „1,485"-ს.
+ * ფასი client component-შია, ანუ ორივეგან იხატება: შედეგი hydration-ის
+ * შეცდომაა და React მთელ ხეს ხელახლა ხატავს (ფასი ჩატვირთვისას ხტება).
+ * ეს ხარვეზი მაშინ გამოჩნდა, როცა ბაზაში ნამდვილი ფასები დაემატა.
+ *
+ * ამიტომ ფორმატი ცხრილიდან მოდის: ერთი და იგივე შედეგი ყველგან.
+ */
+const PRICE_FORMAT: Record<Locale, { group: string; decimal: string }> = {
+  // U+00A0 — არაწყვეტადი ჰარი: ფასი ხაზზე არ უნდა გაიხლიჩოს
+  ka: { group: " ", decimal: "," },
+  ru: { group: " ", decimal: "," },
+  en: { group: ",", decimal: "." },
+};
+
+/**
  * ფასი: 1299 → "1 299 ₾"
  *
- * useGrouping: "always" საჭიროა, რადგან ka-GE ნაგულისხმევად ოთხნიშნა რიცხვს
- * არ ჰყოფს ("1299"), ხუთნიშნას კი ჰყოფს ("12 990") — ბადეზე ეს არათანმიმდევრულად
- * გამოიყურებოდა, ტექნიკის ფასების უმეტესობა კი სწორედ ოთხნიშნაა.
+ * ჯგუფი ოთხნიშნა რიცხვშიც ჩნდება. `Intl` ka-GE-ზე „1299"-ს ხატავდა და
+ * „12 990"-ს, ანუ ბადეზე ფასები არათანმიმდევრული ჩანდა — ტექნიკის ფასების
+ * უმეტესობა კი სწორედ ოთხნიშნაა.
  */
 export function formatPrice(price: number, locale: Locale = DEFAULT_LOCALE): string {
-  const localeTag = locale === "ka" ? "ka-GE" : locale === "ru" ? "ru-RU" : "en-US";
-  const formatted = new Intl.NumberFormat(localeTag, {
-    useGrouping: "always",
-    maximumFractionDigits: 2,
-  }).format(price);
-  return `${formatted} ₾`;
+  const { group, decimal } = PRICE_FORMAT[locale] ?? PRICE_FORMAT[DEFAULT_LOCALE];
+
+  const rounded = Math.round(Math.abs(price) * 100) / 100;
+  const [whole, fraction = ""] = rounded.toFixed(2).split(".");
+
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  const trimmed = fraction.replace(/0+$/, "");
+  const sign = price < 0 ? "-" : "";
+
+  return `${sign}${grouped}${trimmed ? decimal + trimmed : ""} ₾`;
 }
