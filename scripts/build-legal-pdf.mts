@@ -264,10 +264,20 @@ function buildPdf(locale: Locale, req: Requisites): Promise<Buffer> {
     doc.moveDown(0.2);
   });
 
-  // ─── ფუთერი ყველა გვერდზე ───
+  /*
+    ─── ფუთერი ყველა გვერდზე ───
+    ⚠ ფუთერი ქვედა ველის მიღმა იხატება, pdfkit-ი კი ყოველ ტექსტს, რომელიც
+    შიგთავსის არეში არ ეტევა, ახალ გვერდზე გადააქვს. შედეგად 9-გვერდიან
+    დოკუმენტს 18 ცარიელი გვერდი დაემატა (თითო ფუთერის თითო `text` ერთს
+    ქმნიდა). ამიტომ ხატვის დროს ქვედა ველი დროებით ნულდება და მერე ბრუნდება.
+    `lineBreak: false` იმავე მიზნისთვისაა: გრძელი სტრიქონი ხაზს არ გადაიტანს.
+  */
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
+    const bottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+
     const y = doc.page.height - 44;
     doc
       .moveTo(doc.page.margins.left, y - 8)
@@ -279,11 +289,17 @@ function buildPdf(locale: Locale, req: Requisites): Promise<Buffer> {
       .font("body")
       .fontSize(8)
       .fillColor(COLORS.muted)
-      .text(`Geo Marti · geomarti.ge`, doc.page.margins.left, y, { width: width / 2 })
+      .text("Geo Marti · geomarti.ge", doc.page.margins.left, y, {
+        width: width / 2,
+        lineBreak: false,
+      })
       .text(`${i - range.start + 1} / ${range.count}`, doc.page.margins.left + width / 2, y, {
         width: width / 2,
         align: "right",
+        lineBreak: false,
       });
+
+    doc.page.margins.bottom = bottomMargin;
   }
 
   doc.end();
