@@ -38,6 +38,17 @@ export type UiStrings = {
     description: string;
     similar: string;
     call: string;
+    /**
+     * მიწოდებისა და გარანტიის ზოლი CTA-ს ქვეშ.
+     *
+     * ⚠ ციფრი ტექსტში არ იწერება: `{days}` და `{amount}` ჩაისმის
+     * `content/delivery-facts.ts`-იდან, საიდანაც იმავე რიცხვებს მიწოდების
+     * იურიდიული დოკუმენტიც იღებს. აქ ხელით ჩაწერა ორ სხვადასხვა პირობას
+     * გააჩენდა.
+     */
+    deliveryDays: string;
+    freeDelivery: string;
+    officialWarranty: string;
   };
   catalog: {
     title: string;
@@ -204,6 +215,9 @@ const UI: Record<Locale, UiStrings> = {
       description: "აღწერა",
       similar: "მსგავსი პროდუქტები",
       call: "დარეკვა",
+      deliveryDays: "თბილისში {days} სამუშაო დღე",
+      freeDelivery: "უფასო მიწოდება {amount}-დან",
+      officialWarranty: "ოფიციალური გარანტია",
     },
     catalog: {
       title: "კატალოგი",
@@ -363,6 +377,9 @@ const UI: Record<Locale, UiStrings> = {
       description: "Description",
       similar: "Similar products",
       call: "Call",
+      deliveryDays: "{days} working days in Tbilisi",
+      freeDelivery: "Free delivery from {amount}",
+      officialWarranty: "Official warranty",
     },
     catalog: {
       title: "Catalog",
@@ -522,6 +539,10 @@ const UI: Record<Locale, UiStrings> = {
       description: "Описание",
       similar: "Похожие товары",
       call: "Позвонить",
+      // ⚠ მოკლედ განზრახ: სრული „Доставка по Тбилиси…" 390px-ზე ზოლს მესამე ხაზზე გადაჰქონდა
+      deliveryDays: "Тбилиси: {days} рабочих дня",
+      freeDelivery: "Бесплатная доставка от {amount}",
+      officialWarranty: "Официальная гарантия",
     },
     catalog: {
       title: "Каталог",

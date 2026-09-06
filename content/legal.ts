@@ -1,3 +1,6 @@
+// ⚠ ფარდობითი გზა და `.ts` განზრახაა: ამ ფაილს `scripts/build-legal-pdf.mts`-იც
+// კითხულობს, node-ს კი `@/`-ის რუკა არ აქვს (იხ. tsconfig-ის კომენტარი)
+import { DELIVERY_FACTS } from "./delivery-facts.ts";
 import type { LocalizedString } from "@/types";
 
 /**
@@ -338,10 +341,14 @@ const DELIVERY: LegalDocument = {
     en: "Delivery Terms",
     ru: "Условия доставки",
   },
+  /*
+    ⚠ ვადები და ტარიფი `content/delivery-facts.ts`-იდან ჩაისმის: იმავე ციფრებს
+    პროდუქტის გვერდის ზოლიც ხატავს და ორ ადგილას ხელით წერისას ისინი დაშორდებოდა.
+  */
   intro: {
-    ka: "მიწოდებას ვახორციელებთ საქართველოს მასშტაბით: თბილისში 1-2 სამუშაო დღეში, რეგიონებში 2-4 სამუშაო დღეში. მსხვილგაბარიტიანი ტექნიკის პირობებს ოპერატორი შეკვეთის დადასტურებისას გაცნობებთ.",
-    en: "We deliver across Georgia: 1-2 working days in Tbilisi and 2-4 working days in the regions. Terms for large appliances are confirmed by our operator when your order is accepted.",
-    ru: "Мы осуществляем доставку по всей Грузии: 1-2 рабочих дня по Тбилиси и 2-4 рабочих дня по регионам. Условия для крупногабаритной техники оператор сообщает при подтверждении заказа.",
+    ka: `მიწოდებას ვახორციელებთ საქართველოს მასშტაბით: თბილისში ${DELIVERY_FACTS.tbilisiDays} სამუშაო დღეში, რეგიონებში ${DELIVERY_FACTS.regionDays} სამუშაო დღეში. მსხვილგაბარიტიანი ტექნიკის პირობებს ოპერატორი შეკვეთის დადასტურებისას გაცნობებთ.`,
+    en: `We deliver across Georgia: ${DELIVERY_FACTS.tbilisiDays} working days in Tbilisi and ${DELIVERY_FACTS.regionDays} working days in the regions. Terms for large appliances are confirmed by our operator when your order is accepted.`,
+    ru: `Мы осуществляем доставку по всей Грузии: ${DELIVERY_FACTS.tbilisiDays} рабочих дня по Тбилиси и ${DELIVERY_FACTS.regionDays} рабочих дня по регионам. Условия для крупногабаритной техники оператор сообщает при подтверждении заказа.`,
   },
   sections: [
     {
@@ -358,9 +365,9 @@ const DELIVERY: LegalDocument = {
       heading: { ka: "2. ვადები", en: "2. Timeframes", ru: "2. Сроки" },
       body: [
         {
-          ka: "მარაგში არსებული პროდუქცია იგზავნება შეკვეთის დადასტურების შემდეგ. თბილისში მიწოდება ხორციელდება 1-2 სამუშაო დღეში, საქართველოს რეგიონებში 2-4 სამუშაო დღეში. მსხვილგაბარიტიანი ტექნიკისა და სპეციალური კონსტრუქციების ვადა ინდივიდუალურად თანხმდება.",
-          en: "Items in stock are dispatched once the order is confirmed. Delivery takes 1-2 working days in Tbilisi and 2-4 working days in the regions of Georgia. Timeframes for large appliances and custom constructions are agreed individually.",
-          ru: "Товары в наличии отправляются после подтверждения заказа. Доставка по Тбилиси занимает 1-2 рабочих дня, по регионам Грузии 2-4 рабочих дня. Сроки доставки крупногабаритной техники и специальных конструкций согласуются индивидуально.",
+          ka: `მარაგში არსებული პროდუქცია იგზავნება შეკვეთის დადასტურების შემდეგ. თბილისში მიწოდება ხორციელდება ${DELIVERY_FACTS.tbilisiDays} სამუშაო დღეში, საქართველოს რეგიონებში ${DELIVERY_FACTS.regionDays} სამუშაო დღეში. მსხვილგაბარიტიანი ტექნიკისა და სპეციალური კონსტრუქციების ვადა ინდივიდუალურად თანხმდება.`,
+          en: `Items in stock are dispatched once the order is confirmed. Delivery takes ${DELIVERY_FACTS.tbilisiDays} working days in Tbilisi and ${DELIVERY_FACTS.regionDays} working days in the regions of Georgia. Timeframes for large appliances and custom constructions are agreed individually.`,
+          ru: `Товары в наличии отправляются после подтверждения заказа. Доставка по Тбилиси занимает ${DELIVERY_FACTS.tbilisiDays} рабочих дня, по регионам Грузии ${DELIVERY_FACTS.regionDays} рабочих дня. Сроки доставки крупногабаритной техники и специальных конструкций согласуются индивидуально.`,
         },
       ],
     },
@@ -368,9 +375,9 @@ const DELIVERY: LegalDocument = {
       heading: { ka: "3. ღირებულება", en: "3. Cost", ru: "3. Стоимость" },
       body: [
         {
-          ka: "თბილისში სტანდარტული მიწოდება 5 ₾ ღირს, 150 ₾-დან კი უფასოა. რეგიონებში, მსხვილგაბარიტიან ტექნიკასა და სპეციალურ კონსტრუქციებზე ღირებულება რეგიონისა და წონა-გაბარიტების მიხედვით განისაზღვრება: საბოლოო თანხას ოპერატორი შეკვეთის დადასტურებამდე გაცნობებთ. დამატებითი, წინასწარ შეუთანხმებელი გადასახადი არ დაგერიცხებათ.",
-          en: "Standard delivery in Tbilisi costs 5 ₾ and is free for orders from 150 ₾. For the regions, large appliances and custom constructions the cost depends on the region and on the weight and dimensions of the item: the operator informs you of the final amount before the order is confirmed. No additional, unagreed charges are applied.",
-          ru: "Стандартная доставка по Тбилиси стоит 5 ₾, а при заказе от 150 ₾ она бесплатна. Для регионов, крупногабаритной техники и специальных конструкций стоимость зависит от региона, веса и габаритов товара: итоговую сумму оператор сообщает до подтверждения заказа. Дополнительные несогласованные платежи не начисляются.",
+          ka: `თბილისში სტანდარტული მიწოდება ${DELIVERY_FACTS.tbilisiCost} ₾ ღირს, ${DELIVERY_FACTS.freeFrom} ₾-დან კი უფასოა. რეგიონებში, მსხვილგაბარიტიან ტექნიკასა და სპეციალურ კონსტრუქციებზე ღირებულება რეგიონისა და წონა-გაბარიტების მიხედვით განისაზღვრება: საბოლოო თანხას ოპერატორი შეკვეთის დადასტურებამდე გაცნობებთ. დამატებითი, წინასწარ შეუთანხმებელი გადასახადი არ დაგერიცხებათ.`,
+          en: `Standard delivery in Tbilisi costs ${DELIVERY_FACTS.tbilisiCost} ₾ and is free for orders from ${DELIVERY_FACTS.freeFrom} ₾. For the regions, large appliances and custom constructions the cost depends on the region and on the weight and dimensions of the item: the operator informs you of the final amount before the order is confirmed. No additional, unagreed charges are applied.`,
+          ru: `Стандартная доставка по Тбилиси стоит ${DELIVERY_FACTS.tbilisiCost} ₾, а при заказе от ${DELIVERY_FACTS.freeFrom} ₾ она бесплатна. Для регионов, крупногабаритной техники и специальных конструкций стоимость зависит от региона, веса и габаритов товара: итоговую сумму оператор сообщает до подтверждения заказа. Дополнительные несогласованные платежи не начисляются.`,
         },
       ],
     },

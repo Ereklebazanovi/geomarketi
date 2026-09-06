@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
-import { ImageOff, MessageCircle, Phone, ShoppingCart } from "lucide-react";
+import { ImageOff, MessageCircle, Phone, ShoppingCart, Truck } from "lucide-react";
+import { DELIVERY_FACTS } from "@/content/delivery-facts";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
@@ -57,6 +59,22 @@ export default function ProductDetailClient({
     კონტაქტები კოდში არასოდეს).
   */
   const viberHref = settings.phoneViber ? `viber://chat?number=%2B${settings.phoneViber}` : "";
+
+  /*
+    ── მიწოდებისა და გარანტიის ზოლი ──
+
+    ყიდვის გადაწყვეტილება აქ მიიღება, პირობები კი მხოლოდ /delivery-ზე ეწერა.
+    სამი მოკლე ფაქტი CTA-ს ქვეშ დგას და მთელი ზოლი სრულ პირობებზე გადაჰყავს.
+
+    ⚠ ციფრები `content/delivery-facts.ts`-იდან მოდის: იმავე მნიშვნელობებს
+    მიწოდების იურიდიული დოკუმენტი (გვერდი და PDF) ხატავს. აქ ხელით ჩაწერისას
+    ერთის შეცვლა მეორეს ჩუმად გააცრუებდა.
+  */
+  const assurances = [
+    s.product.deliveryDays.replace("{days}", DELIVERY_FACTS.tbilisiDays),
+    s.product.freeDelivery.replace("{amount}", formatPrice(DELIVERY_FACTS.freeFrom, locale)),
+    s.product.officialWarranty,
+  ];
 
   return (
     <>
@@ -192,6 +210,23 @@ export default function ProductDetailClient({
                 </a>
               )}
             </div>
+
+            {/*
+              ზოლი მთლიანად ბმულია: მობილურზე სამი ცალკე ბმული ერთმანეთს
+              მიწებდებოდა და თითოეული შეხების სამიზნე პატარა იქნებოდა.
+
+              ⚠ ფაქტები ერთ მდინარე ტექსტად წერია და არა სამ ცალკე ბლოკად:
+              გაზომვით (390px) თითო ფაქტი 180-206px-ია, ანუ `flex-wrap` მათ
+              სამ ცალკე ხაზზე დებდა. წერტილებით გაყოფილი ტექსტი ხაზს ბოლომდე
+              ავსებს და ორ ხაზში თავსდება.
+            */}
+            <Link
+              href={`/${locale}/delivery`}
+              className="flex items-start gap-2 rounded-md border border-border bg-surface-alt px-3 py-2.5 text-xs leading-relaxed text-body transition-colors hover:border-accent"
+            >
+              <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+              <span>{assurances.join(" · ")}</span>
+            </Link>
           </div>
 
           {/* ── მახასიათებლები ── */}
