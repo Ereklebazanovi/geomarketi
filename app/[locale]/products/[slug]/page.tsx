@@ -15,9 +15,55 @@ import ProductDetailClient from "@/components/products/ProductDetailClient";
 import ProductCard from "@/components/products/ProductCard";
 import SpecSheet from "@/components/products/SpecSheet";
 import { isSpecSheet, parseSpecSheet } from "@/lib/spec-sheet";
-import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/types";
+import { DEFAULT_LOCALE, LOCALES, type Locale, type Product } from "@/types";
 
 export const revalidate = 1800;
+
+/** ბადე ხუთსვეტიანია (`lg:grid-cols-5`), ანუ სავსე რიგი ზუსტად ხუთი ბარათია. */
+const SIMILAR_COUNT = 5;
+
+/**
+ * „მსგავსი პროდუქტები“: ჯერ იმავე კატეგორიიდან, მერე იმავე ბრენდით,
+ * ბოლოს საერთო კატალოგიდან.
+ *
+ * ⚠ რატომ: ბლოკი მხოლოდ კატეგორიიდან ივსებოდა, კატალოგში კი ცხრა
+ * კატეგორიიდან ორში თითო პროდუქტია და ორში ორ-ორი. შედეგად ხუთსვეტიან
+ * ბადეში ერთი ბარათი ეკიდა, ან სექცია საერთოდ ცარიელი რჩებოდა.
+ *
+ * ⚠ ახალი წამკითხავი ფუნქცია აქ არ ჩნდება: ორივე გამოძახება
+ * `lib/server-data.ts`-ის დამახსოვრებულ ფუნქციებზე გადის. სრული კატალოგი
+ * მაშინ იკითხება, როცა კატეგორია ბადეს ვერ ავსებს, და ის იმავე
+ * `products:all` ჩანაწერს იყენებს, რომელსაც კატალოგის გვერდი.
+ *
+ * ⚠ ბრენდი რეგისტრის სხვაობით ბაზაშია: „Vestel" და „VESTEL", „Hyundai" და
+ * „HYUNDAI" ერთი და იგივე ბრენდია, ამიტომ შედარება რეგისტრის გარეშეა.
+ */
+async function getSimilarProducts(product: Product): Promise<Product[]> {
+  const picked: Product[] = [];
+  const seen = new Set([product.id]);
+
+  function add(candidates: Product[]) {
+    for (const candidate of candidates) {
+      if (picked.length >= SIMILAR_COUNT) return;
+      if (seen.has(candidate.id)) continue;
+      seen.add(candidate.id);
+      picked.push(candidate);
+    }
+  }
+
+  add(await getProducts({ categoryId: product.categoryId }));
+
+  if (picked.length < SIMILAR_COUNT) {
+    const all = await getProducts();
+    const brand = product.brand?.trim().toLowerCase();
+    if (brand) {
+      add(all.filter((p) => p.brand?.trim().toLowerCase() === brand));
+    }
+    add(all);
+  }
+
+  return picked;
+}
 
 /**
  * აღწერის ბლოკი: ან მახასიათებლების ცხრილი, ან ჩვეულებრივი ტექსტი.
@@ -114,9 +160,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
     getSiteSettings(),
   ]);
 
-  const similar = (await getProducts({ categoryId: product.categoryId }))
-    .filter((p) => p.id !== product.id)
-    .slice(0, 5);
+  const similar = await getSimilarProducts(product);
 
   const title = t(product.title, locale);
   const description = t(product.description, locale);
@@ -212,7 +256,11 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
         />
       )}
 
-      {similar.length > 0 && (
+      {/*
+        ნახევრად ცარიელი რიგი უფრო ცუდად გამოიყურება, ვიდრე სექციის არარსებობა:
+        ბლოკი ან სავსეა, ან საერთოდ არ ჩანს.
+      */}
+      {similar.length === SIMILAR_COUNT && (
         <section className="mt-12">
           <h2 className="font-display mb-4 text-xl text-ink">{s.product.similar}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
