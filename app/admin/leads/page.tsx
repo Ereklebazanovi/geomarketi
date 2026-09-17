@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { Check, ExternalLink, Inbox, Loader2, Phone, RotateCcw, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
+import { formatMoment } from "@/lib/admin-labels";
 import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
 import type { LeadStatus } from "@/types";
 
@@ -27,17 +28,6 @@ type Row = {
   createdAt: number;
   termsVersion: string;
 };
-
-function formatDate(ms: number): string {
-  if (!ms) return "";
-  return new Intl.DateTimeFormat("ka-GE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(ms));
-}
 
 export default function AdminLeadsPage() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -164,7 +154,7 @@ export default function AdminLeadsPage() {
                         ახალი
                       </span>
                     )}
-                    <span className="text-xs text-muted">{formatDate(row.createdAt)}</span>
+                    <span className="text-xs text-muted">{formatMoment(row.createdAt)}</span>
                   </div>
 
                   <a

@@ -150,9 +150,33 @@ export default async function OrderPage({ params }: PageProps<"/[locale]/orders/
           ))}
         </ul>
 
-        <div className="mt-3 flex justify-between border-t border-border pt-3 text-base">
-          <span className="text-body">{s.order.total}</span>
-          <span className="font-semibold text-ink">{formatPrice(order.total, locale)}</span>
+        {/*
+          ⚠ მიწოდება ცალკე ხაზად: მყიდველი ამ გვერდს სწორედ იმისთვის
+          ხსნის, რომ გადაამოწმოს, რა უნდა გადაიხადოს. ადრე მხოლოდ
+          საბოლოო ციფრი ეწერა და ვერ ხვდებოდი, შედიოდა თუ არა მიწოდება.
+
+          ⚠ ტექსტები `checkout`-იდან მოდის განზრახ — ეკრანსა და ამ
+          გვერდზე ერთი და იგივე სიტყვა უნდა ეწეროს.
+        */}
+        <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">{s.checkout.subtotal}</span>
+            <span className="text-body">{formatPrice(order.subtotal, locale)}</span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">{s.checkout.deliveryFee}</span>
+            <span className="text-body">
+              {order.deliveryFeePending
+                ? s.checkout.deliveryUnknown
+                : order.deliveryFee === 0
+                  ? s.checkout.deliveryFree
+                  : formatPrice(order.deliveryFee, locale)}
+            </span>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-border pt-1.5 text-base">
+            <span className="text-body">{s.order.total}</span>
+            <span className="font-semibold text-ink">{formatPrice(order.total, locale)}</span>
+          </div>
         </div>
 
         {order.deliveryFeePending && (

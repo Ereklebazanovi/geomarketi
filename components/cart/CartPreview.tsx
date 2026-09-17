@@ -108,14 +108,29 @@ export default function CartPreview({
       role="dialog"
       aria-label={s.cart.previewTitle}
       /*
-        ⚠ მობილურზე პანელი ეკრანის სიგანეზეა და ხატულას არ მიჰყვება:
-        320px-იანი ბლოკი მარჯვენა კიდიდან გადმოვარდებოდა. `inset-x-2`
-        ორივე მხარეს პატარა ზოლს ტოვებს, ≥sm-ზე კი ჩვეულებრივ ეკიდება.
+        ⚠ **`right-0` და არა `inset-x-*`.**
+
+        აქ იდგა `inset-x-2 … sm:inset-x-auto sm:right-0 sm:w-80` იმ
+        განზრახვით, რომ მობილურზე პანელი ეკრანის სიგანეზე გაშლილიყო.
+        მაგრამ `absolute` უახლოეს **პოზიციონირებულ წინაპარს** ეყრდნობა,
+        ეს კი კალათის ღილაკის 40-პიქსელიანი კონტეინერია (`CartLink` →
+        `relative`) და არა ეკრანი. შედეგად `left: 8px; right: 8px`
+        24-პიქსელიან პანელს ნიშნავდა: სათაური ორ ხაზად იტეხებოდა, ფასი
+        კიდეს გადმოსდიოდა და ბლოკი ეკრანს მარჯვნივ სცდებოდა
+        (2026-09-17, ცოცხალი ეკრანი).
+
+        ⚠ სიგანეს **ორივე ზღვარი** სჭირდება: `w-80` სასურველია,
+        `max-w` კი ვიწრო ეკრანზე მას ვიწროვდება. მხოლოდ `w-80`
+        320px-იან ტელეფონზე ისევ გადმოვარდებოდა; მხოლოდ `max-w`
+        კი პანელს შიგთავსის სიგანეზე დაიყვანდა.
+
+        ანგარიში 375px-ზე: მარჯვენა კიდე = 375 − 16 (`px-4`) = 359,
+        სიგანე = min(320, 375 − 24) = 320, მარცხენა კიდე = 39. ✓
       */
-      className="absolute inset-x-2 top-full z-50 mt-2 rounded-lg border border-border bg-surface p-4 shadow-modal sm:inset-x-auto sm:right-0 sm:w-80"
+      className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-surface p-4 shadow-modal"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-ink">{s.cart.previewTitle}</p>
+        <p className="truncate text-sm font-semibold text-ink">{s.cart.previewTitle}</p>
         <button
           type="button"
           onClick={onClose}
@@ -166,7 +181,7 @@ export default function CartPreview({
                   </span>
                 </span>
 
-                <span className="shrink-0 text-xs font-semibold text-ink">
+                <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-ink">
                   {formatPrice(line.lineTotal, locale)}
                 </span>
               </li>

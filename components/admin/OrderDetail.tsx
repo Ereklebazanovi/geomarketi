@@ -14,6 +14,7 @@ import {
 import { REGION_NAMES } from "@/content/regions";
 import {
   CREDO_CABINET_URL,
+  formatMoment,
   needsDispatch,
   orderTone,
   ORDER_STATUS_LABEL,
@@ -40,17 +41,6 @@ import type { Order } from "@/types";
  * გადის `verifyAdmin`-ით — პროდუქტებისგან განსხვავებით, სადაც პანელი
  * პირდაპირ წერს.
  */
-
-function formatDate(ms: number): string {
-  if (!ms) return "—";
-  return new Intl.DateTimeFormat("ka-GE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(ms));
-}
 
 function formatGel(value: number): string {
   return `${value.toLocaleString("ka-GE", { maximumFractionDigits: 2 })} ₾`;
@@ -203,7 +193,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-mono text-xl font-semibold text-ink">{order.orderNumber}</h1>
-          <p className="mt-1 text-sm text-muted">{formatDate(millis(order.createdAt))}</p>
+          <p className="mt-1 text-sm text-muted">{formatMoment(millis(order.createdAt))}</p>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -346,11 +336,20 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         title="გადახდა"
         badge={payment.providerId === "credo" ? <CredoLogo height={16} alt="კრედო ბანკი" /> : null}
       >
+        {/*
+          ⚠ **ორი დონე: მენეჯერისთვის და გამართვისთვის.**
+
+          ბარათს ცხრა ველი ჰქონდა ერთ სიაში — პროვაიდერის იდენტიფიკატორი,
+          ბანკის ნედლი კოდი, პოლინგის დროები — და მთავარი (მეთოდი, თანხა,
+          მარაგი) მათ შორის იკარგებოდა. მენეჯერი დღეში ათჯერ ხსნის ამ
+          ეკრანს და ტექნიკური ველები მას არასოდეს სჭირდება; გამართვისას
+          კი პირიქით — მხოლოდ ისინი სჭირდება.
+
+          ⚠ `<details>` და არა `useState`: მდგომარეობა ბრაუზერისაა,
+          კლავიატურით ისედაც მუშაობს და ერთი client-კომპონენტით ნაკლები.
+        */}
         <dl className="space-y-1 text-sm">
           <Line label="მეთოდი" value={PAYMENT_METHOD_LABEL[payment.method]} />
-          <Line label="პროვაიდერი" value={payment.providerId ?? "—"} />
-          <Line label="ბანკის კოდი" value={payment.externalOrderCode ?? "—"} />
-          <Line label="ბანკის სტატუსი" value={String(payment.providerStatus ?? "—")} />
           {/*
             ⚠ ბანკის ციფრი და ჩვენი ციფრი ერთმანეთის გვერდით. შეუსაბამობა
             იმას ნიშნავს, რომ ბანკმა სხვა თანხა დააფინანსა, ვიდრე ჩვენ
@@ -371,25 +370,41 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             }
           />
           <Line
-            label="საკომისიო"
-            value={payment.feeRate ? `${(payment.feeRate * 100).toFixed(1)}%` : "—"}
-          />
-          <Line label="ბოლო შემოწმება" value={formatDate(payment.checkedAt ?? 0)} />
-          <Line
-            label="შემდეგი შემოწმება"
-            value={payment.pollNextAt ? formatDate(payment.pollNextAt) : "აღარ მოწმდება"}
-          />
-          <Line
             label="მარაგი"
             value={
               stock.state === "reserved"
-                ? `დარეზერვებული${stock.reservedUntil ? ` (${formatDate(stock.reservedUntil)}-მდე)` : ""}`
+                ? `დარეზერვებული${stock.reservedUntil ? ` (${formatMoment(stock.reservedUntil)}-მდე)` : ""}`
                 : stock.state === "committed"
                   ? "ჩამოჭრილი"
                   : `დაბრუნებული${stock.releaseReason ? ` (${stock.releaseReason})` : ""}`
             }
           />
         </dl>
+
+        {/*
+          ⚠ თანხის შეუსაბამობაზე ბლოკი **თავიდანვე ღიაა**: სწორედ მაშინ
+          სჭირდება ადამიანს ბანკის კოდი და ბოლო შემოწმების დრო.
+        */}
+        <details open={amountMismatch} className="mt-3 border-t border-border pt-3">
+          <summary className="cursor-pointer text-xs text-muted transition-colors hover:text-ink">
+            ტექნიკური დეტალები
+          </summary>
+
+          <dl className="mt-2 space-y-1 text-sm">
+            <Line label="პროვაიდერი" value={payment.providerId ?? "—"} />
+            <Line label="ბანკის კოდი" value={payment.externalOrderCode ?? "—"} />
+            <Line label="ბანკის სტატუსი" value={String(payment.providerStatus ?? "—")} />
+            <Line
+              label="საკომისიო"
+              value={payment.feeRate ? `${(payment.feeRate * 100).toFixed(1)}%` : "—"}
+            />
+            <Line label="ბოლო შემოწმება" value={formatMoment(payment.checkedAt ?? 0)} />
+            <Line
+              label="შემდეგი შემოწმება"
+              value={payment.pollNextAt ? formatMoment(payment.pollNextAt) : "აღარ მოწმდება"}
+            />
+          </dl>
+        </details>
 
         {payment.redirectUrl && (
           <a
@@ -442,24 +457,29 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       </Card>
 
       {/* ── მცდელობები ── */}
+      {/*
+        ⚠ მცდელობები და ჟურნალი განზრახ **დაკეცილია**: ისინი აუდიტისთვისაა
+        და არა ყოველდღიური მუშაობისთვის. სათაურში რაოდენობა წერია, ანუ
+        გახსნის გარეშეც ჩანს, არის თუ არა იქ რამე საინტერესო.
+      */}
       {attempts.length > 0 && (
-        <Card title="ბანკში გაგზავნის მცდელობები">
+        <CollapsibleCard title={`ბანკში გაგზავნის მცდელობები (${attempts.length})`}>
           <ul className="space-y-1.5 text-sm">
             {attempts.map((attempt, i) => (
               <li key={`${attempt.externalOrderCode}-${i}`} className="flex justify-between gap-3">
                 <span className="font-mono text-body">{attempt.externalOrderCode}</span>
                 <span className="text-muted">
-                  {formatGel(attempt.amount)} · {formatDate(attempt.createdAt)}
+                  {formatGel(attempt.amount)} · {formatMoment(attempt.createdAt)}
                   {attempt.redirectUrl ? "" : " · ბმული არ მივიღეთ"}
                 </span>
               </li>
             ))}
           </ul>
-        </Card>
+        </CollapsibleCard>
       )}
 
       {/* ── აუდიტის ჟურნალი ── */}
-      <Card title="გადახდის ისტორია">
+      <CollapsibleCard title={`გადახდის ისტორია (${events.length})`}>
         {events.length === 0 ? (
           <p className="text-sm text-muted">ჩანაწერი არ არის.</p>
         ) : (
@@ -472,7 +492,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
               <li key={`${event.at}-${i}`} className="border-l-2 border-border pl-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-ink">{PAYMENT_STATUS_LABEL[event.status]}</span>
-                  <span className="text-xs text-muted">{formatDate(event.at)}</span>
+                  <span className="text-xs text-muted">{formatMoment(event.at)}</span>
                   <span className="rounded bg-surface-alt px-1.5 py-0.5 text-xs text-muted">
                     {event.source}
                   </span>
@@ -495,8 +515,25 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             ))}
           </ul>
         )}
-      </Card>
+      </CollapsibleCard>
     </div>
+  );
+}
+
+/**
+ * დასაკეცი ბარათი.
+ *
+ * ⚠ `<details>` და არა `useState`: მდგომარეობა ბრაუზერისაა, კლავიატურით
+ * ისედაც მუშაობს, და ერთი გამოწერით ნაკლებია React-ის ხეში.
+ */
+function CollapsibleCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="mb-3 rounded-lg border border-border bg-surface p-4">
+      <summary className="cursor-pointer text-sm font-semibold text-ink transition-colors hover:text-accent">
+        {title}
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
   );
 }
 

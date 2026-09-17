@@ -15,6 +15,7 @@ import { Inbox, Loader2, PackageCheck, Search, X } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { formatGeorgianPhone, toStoredPhone } from "@/lib/phone";
 import {
+  formatMoment,
   needsDispatch,
   orderTone,
   ORDER_STATUS_LABEL,
@@ -72,17 +73,6 @@ function toRow(id: string, data: Record<string, unknown>): Row {
         ? data.createdAt
         : ((data.createdAt as { toMillis?: () => number })?.toMillis?.() ?? 0),
   };
-}
-
-function formatDate(ms: number): string {
-  if (!ms) return "";
-  return new Intl.DateTimeFormat("ka-GE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(ms));
 }
 
 function formatGel(value: number): string {
@@ -320,7 +310,7 @@ export default function AdminOrdersPage() {
                         <span className="text-muted"> · {formatGeorgianPhone(row.phone)}</span>
                       )}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted">{formatDate(row.createdAt)}</p>
+                    <p className="mt-0.5 text-xs text-muted">{formatMoment(row.createdAt)}</p>
                   </div>
 
                   <div className="text-right">

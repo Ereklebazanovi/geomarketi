@@ -142,8 +142,15 @@ test("წარმატებული შეკვეთა: მარაგ�
   const order = await db.collection("orders").doc(outcome.orderId).get();
   const d = order.data()!;
   assert.equal(d.subtotal, 120);
-  assert.equal(d.total, 120);
-  assert.equal(d.deliveryFeePending, true);
+  /*
+    ⚠ 120 ₾ თბილისში უფასოს ზღვარს (150 ₾) ვერ აღწევს, ანუ სტანდარტული
+    5 ₾ ერიცხება და თანხა **ცნობილია** — `pending: false`. 2026-09-17-მდე
+    აქ უპირობოდ `0 / pending: true` ეწერა და ჩვენსავე გამოქვეყნებულ
+    პირობას ეწინააღმდეგებოდა (`content/legal.ts` §3).
+  */
+  assert.equal(d.deliveryFee, 5);
+  assert.equal(d.deliveryFeePending, false);
+  assert.equal(d.total, 125, "ჯამი = ნივთები + მიწოდება");
   assert.equal(d.orderStatus, "new");
   assert.equal(d.items[0].sku, "SKU-1", "snapshot ინახავს არტიკულს");
   assert.equal(d.items[0].unitPrice, 60);
@@ -305,4 +312,57 @@ test("publicToken ყოველ შეკვეთაზე განსხვ
     assert.notEqual(a.publicToken, b.publicToken);
     assert.match(a.publicToken, /^[0-9a-f]{32}$/);
   }
+});
+
+// ── მიწოდების საფასური შეკვეთაში ──
+
+test("თბილისი: უფასოს ზღვრიდან ზემოთ მიწოდება 0-ია და ცნობილი", async () => {
+  /*
+    p1 60 ₾-ია, ანუ 3 ცალი = 180 ₾ > 150 ₾ ზღვარი.
+    მარაგი 3-ია, ანუ სამივე ჯდება.
+  */
+  const outcome = await createOrder(db, params({ lines: [{ productId: "p1", qty: 3 }] }));
+  assert.equal(outcome.kind, "created");
+
+  const d = (await db.collection("orders").doc(outcome.orderId).get()).data()!;
+  assert.equal(d.subtotal, 180);
+  assert.equal(d.deliveryFee, 0);
+  assert.equal(d.deliveryFeePending, false, "უფასო ≠ დასაზუსტებელი");
+  assert.equal(d.total, 180);
+});
+
+test("რეგიონი: მიწოდება დასაზუსტებელი რჩება", async () => {
+  /*
+    ⚠ `deliveryFee: 0` + `pending: true` **არ ნიშნავს უფასოს**:
+    `content/legal.ts` §3-ით რეგიონზე ღირებულება წონა-გაბარიტით დგინდება
+    და ოპერატორი ათანხმებს. ჯამში ის იმიტომ არ შედის, რომ ჯერ არ ვიცით.
+  */
+  const outcome = await createOrder(
+    db,
+    params({
+      delivery: { region: "kakheti", city: "თელავი", address: "რუსთაველის 5" },
+    }),
+  );
+  assert.equal(outcome.kind, "created");
+
+  const d = (await db.collection("orders").doc(outcome.orderId).get()).data()!;
+  assert.equal(d.subtotal, 120);
+  assert.equal(d.deliveryFee, 0);
+  assert.equal(d.deliveryFeePending, true);
+  assert.equal(d.total, 120, "უცნობი თანხა ჯამში არ შედის");
+});
+
+test("ბანკს მხოლოდ საქონლის ღირებულება მიაქვს და არა ჯამი", async () => {
+  /*
+    ⚠ ეს ის ხაზია, რომელზეც ფული დგას. მიწოდება განვადებით არ
+    ფინანსდება (`lib/start-payment.ts` → `amount = order.subtotal`),
+    ამიტომ 125-ლარიან შეკვეთაზე ბანკში 120 ₾ უნდა წავიდეს.
+  */
+  const outcome = await createOrder(db, params());
+  assert.equal(outcome.kind, "created");
+
+  const d = (await db.collection("orders").doc(outcome.orderId).get()).data()!;
+
+  assert.equal(d.total, 125);
+  assert.equal(d.subtotal, 120, "სწორედ ეს ციფრი მიდის კრედოში");
 });

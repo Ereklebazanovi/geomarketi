@@ -9,6 +9,7 @@ import CredoLogo from "@/components/payments/CredoLogo";
 import { useCart } from "@/lib/cart-context";
 import Image from "next/image";
 import { formatPrice, t } from "@/lib/i18n";
+import { deliveryPaidSeparately, quoteDelivery } from "@/lib/delivery";
 import { formatGeorgianPhone, isValidGeorgianMobile } from "@/lib/phone";
 import { strings } from "@/lib/ui-strings";
 import {
@@ -262,19 +263,21 @@ export default function CheckoutClient({
     );
   }
 
-  /*
-    ⚠ თვიური თანხა = ჯამი ÷ **მაქსიმალური** ვადა. „დან" სწორედ ამას ნიშნავს:
-    ყველაზე დაბალი შენატანი ყველაზე გრძელ ვადაზე მოდის.
-
-    ⚠ განაკვეთი გამოთვლაში არ მონაწილეობს და ეს განზრახაა — ის ჩვენთვის
-    უცნობია და ბანკი მას განაცხადზე ითვლის. ციფრს ყოველთვის ახლავს
-    `installmentApprox` დათქმა.
-  */
   const subtotal = cart?.subtotal ?? 0;
-  const monthly =
-    installment && installment.monthsTo > 0 && subtotal > 0
-      ? Math.ceil(subtotal / installment.monthsTo)
-      : null;
+
+  /*
+    ⚠ **იგივე ფუნქცია, რასაც სერვერი იძახებს** (`lib/delivery.ts`).
+    ეკრანზე ნაჩვენები ციფრი და ბაზაში ჩაწერილი ერთი და იგივე უნდა იყოს,
+    თორემ მყიდველი „უფასოს" ნახავდა და ანგარიშფაქტურაში 5 ₾ დახვდებოდა.
+
+    ⚠ რეგიონის არჩევისთანავე ითვლება — ანუ ჯამი ცოცხლად იცვლება და
+    მყიდველი საბოლოო თანხას შეკვეთამდე ხედავს.
+  */
+  const deliveryQuote = quoteDelivery(region, subtotal);
+  const total = subtotal + deliveryQuote.fee;
+
+  /* განვადებაზე მიწოდება ბანკის გარეთ რჩება — ეს ცხადად უნდა ეწეროს */
+  const courierPays = deliveryPaidSeparately(method, deliveryQuote);
 
   /*
     განვადება ხელმისაწვდომია თუ არა ამ თანხაზე. სერვერზე იგივე შემოწმებაა
@@ -478,20 +481,24 @@ export default function CheckoutClient({
                         )}
                       </span>
 
-                      {m === "installment" && !blocked && monthly !== null && (
-                        <span className="mt-1 block text-sm font-medium text-accent">
-                          {s.checkout.installmentMonthly.replace(
-                            "{amount}",
-                            formatPrice(monthly, locale),
-                          )}
-                          {installment && (
-                            <span className="text-muted">
-                              {" · "}
-                              {s.checkout.installmentTerm
-                                .replace("{from}", String(installment.monthsFrom))
-                                .replace("{to}", String(installment.monthsTo))}
-                            </span>
-                          )}
+                      {/*
+                        ⚠ **თვიური თანხა აქ აღარ იწერება (2026-09-17).**
+
+                        ის უბრალო გაყოფით ითვლებოდა — ჯამი ÷ მაქსიმალური
+                        ვადა, პროცენტის, დაზღვევისა და საკომისიოს გარეშე.
+                        კრედოს რეალური განაკვეთი კი ნულოვანი მხოლოდ
+                        მოკლე ვადაზეა, ანუ ეკრანზე ეწერა ციფრი, რომელსაც
+                        ბანკის გრაფიკი ვერასოდეს დაემთხვეოდა. ქვემოთ
+                        მიწერილი დათქმა ამას ვერ ასწორებდა: მყიდველი
+                        ციფრს იმახსოვრებს და არა წვრილ შრიფტს.
+
+                        რჩება ის, რაც **ნამდვილად ვიცით** — ვადის დიაპაზონი.
+                      */}
+                      {m === "installment" && !blocked && installment && (
+                        <span className="mt-1 block text-sm text-muted">
+                          {s.checkout.installmentTerm
+                            .replace("{from}", String(installment.monthsFrom))
+                            .replace("{to}", String(installment.monthsTo))}
                         </span>
                       )}
 
@@ -505,14 +512,16 @@ export default function CheckoutClient({
             {method === "installment" && (
               <div className="mt-3 space-y-1.5 rounded-md bg-surface-alt p-3">
                 <p className="text-sm text-muted">{s.checkout.installmentNote}</p>
+                <p className="text-sm text-muted">{s.checkout.installmentSchedule}</p>
                 {/*
-                  ⚠ ეს დათქმა სავალდებულოა. თვიური თანხა უბრალო გაყოფითაა
-                  (ჯამი ÷ მაქსიმალური ვადა) — განაკვეთი, დაზღვევა და
-                  საკომისიოები ჩვენთვის უცნობია. მისი დათქმის გარეშე ჩვენება
-                  საკრედიტო პირობის დაპირება იქნებოდა.
+                  ⚠ მიწოდება ბანკს **არასოდეს** მიაქვს: თანხა
+                  გადამისამართებამდე ფიქსირდება და შემდეგ მისი შეცვლა
+                  შეუძლებელია (`lib/start-payment.ts`). ამიტომ მყიდველმა
+                  ეს ბანკში გადასვლამდე უნდა იცოდეს — თორემ კურიერთან
+                  გადასახდელი თანხა მოულოდნელობა იქნება.
                 */}
-                {monthly !== null && (
-                  <p className="text-sm text-muted">{s.checkout.installmentApprox}</p>
+                {courierPays && (
+                  <p className="text-sm text-muted">{s.checkout.deliveryCourierNote}</p>
                 )}
               </div>
             )}
@@ -569,19 +578,43 @@ export default function CheckoutClient({
             ))}
           </ul>
 
-          <div className="border-t border-border pt-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-muted">{s.checkout.subtotal}</span>
-              <span className="text-2xl font-semibold tracking-tight text-ink">
-                {formatPrice(cart?.subtotal ?? 0, locale)}
+          <div className="space-y-2 border-t border-border pt-3">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted">{s.checkout.subtotal}</span>
+              <span className="text-body">{formatPrice(subtotal, locale)}</span>
+            </div>
+
+            {/*
+              ⚠ მიწოდების ხაზი ყოველთვის ჩანს, სამივე მდგომარეობაში:
+              „უფასო", კონკრეტული თანხა და „დასაზუსტებელი". ადრე აქ
+              მხოლოდ დათქმის ტექსტი ეწერა და მყიდველი ვერ იგებდა,
+              თბილისში მიწოდება უფასო ჰქონდა თუ არა.
+            */}
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted">{s.checkout.deliveryFee}</span>
+              <span className={deliveryQuote.pending ? "text-muted" : "text-body"}>
+                {deliveryQuote.pending
+                  ? s.checkout.deliveryUnknown
+                  : deliveryQuote.fee === 0
+                    ? s.checkout.deliveryFree
+                    : formatPrice(deliveryQuote.fee, locale)}
               </span>
             </div>
+
+            <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2">
+              <span className="text-sm text-muted">{s.checkout.total}</span>
+              <span className="text-2xl font-semibold tracking-tight text-ink">
+                {formatPrice(total, locale)}
+              </span>
+            </div>
+
             {/*
-              ⚠ მიწოდება ჯამში არ შედის. ეს ჩვენი გამოქვეყნებული პირობაა
-              (`content/legal.ts`): რეგიონზე ღირებულებას ოპერატორი
-              ათანხმებს შეკვეთის დადასტურებამდე.
+              ⚠ დათქმა მხოლოდ მაშინ, როცა თანხა მართლა უცნობია.
+              თბილისზე, სადაც ციფრი უკვე ვიცით, ის მხოლოდ დააეჭვებდა.
             */}
-            <p className="mt-1.5 text-sm text-muted">{s.checkout.deliveryPending}</p>
+            {deliveryQuote.pending && (
+              <p className="text-sm text-muted">{s.checkout.deliveryPending}</p>
+            )}
           </div>
 
           <label

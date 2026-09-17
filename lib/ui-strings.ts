@@ -1068,9 +1068,14 @@ const UI: Record<Locale, UiStrings> = {
       installmentNote:
         "Рассрочка покрывает только стоимость товара. Доставка оплачивается курьеру отдельно.",
       installmentBank: "Credo Bank",
-      installmentMonthly: "от {amount} в месяц",
+      installmentSchedule:
+        "Точный график и ежемесячный платёж определяет банк при рассмотрении заявки.",
       installmentTerm: "{from}-{to} месяцев",
-      installmentApprox: "Ориентировочный расчёт. Точный график определяет банк после рассмотрения заявки.",
+      deliveryFee: "Доставка",
+      deliveryFree: "Бесплатно",
+      deliveryUnknown: "Уточняется",
+      deliveryCourierNote:
+        "Стоимость доставки оплачивается курьеру — рассрочка покрывает только стоимость товара.",
       installmentBelowMin: "Рассрочка доступна от {amount}",
       installmentAboveMax: "Верхний предел рассрочки — {amount}",
       summaryTitle: "Состав заказа",

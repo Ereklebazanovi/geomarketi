@@ -4,6 +4,7 @@ import { escapeHtml, formatMoment, sendEmail, type EmailResult } from "@/lib/ema
 import { formatPrice, t } from "@/lib/i18n";
 import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
 import { SITE_URL } from "@/lib/site";
+import { strings } from "@/lib/ui-strings";
 import type { Locale, Order, PaymentMethod } from "@/types";
 
 /**
@@ -170,6 +171,21 @@ const METHOD_KA: Record<PaymentMethod, string> = {
   installment: "განვადება",
 };
 
+/**
+ * მიწოდების ხაზი წერილში — სამი მდგომარეობა.
+ *
+ * ⚠ ერთი ფუნქცია ორივე წერილისთვის (მყიდველის და მენეჯერის): ორი ასლი
+ * იმას ნიშნავდა, რომ მენეჯერს „უფასო" ეწეროს და მყიდველს „დასაზუსტებელი".
+ *
+ * ⚠ `ui-strings`-იდან იკითხება და აქ ხელით არ იწერება — ეკრანზე და
+ * წერილში ერთი და იგივე სიტყვა უნდა ეწეროს.
+ */
+function deliveryValue(order: Order, locale: Locale): string {
+  const c = strings(locale).checkout;
+  if (order.deliveryFeePending) return c.deliveryUnknown;
+  return order.deliveryFee === 0 ? c.deliveryFree : formatPrice(order.deliveryFee, locale);
+}
+
 function orderUrl(order: Order): string {
   return `${SITE_URL}/${order.customer.locale}/orders/${order.publicToken}`;
 }
@@ -243,11 +259,32 @@ function customerHtml(order: Order, text: CustomerText, locale: Locale): string 
     <p style="margin:0 0 6px;font-size:13px;color:#6b7280">${escapeHtml(text.itemsLabel)}</p>
     <table style="border-collapse:collapse;width:100%">${itemRows(order, locale)}</table>
 
+    ${/*
+      ⚠ სამი ხაზი და არა ერთი: ნივთების ჯამი, მიწოდება და საბოლოო თანხა.
+      ადრე წერილში მხოლოდ `subtotal` ეწერა და მიწოდებაზე ბუნდოვანი
+      დათქმა — თბილისურ შეკვეთაზე მყიდველი ვერ იგებდა, უფასო ჰქონდა თუ არა.
+    */ ""}
     <table style="border-collapse:collapse;width:100%;margin-top:12px;border-top:1px solid #e5e7eb">
       <tr>
-        <td style="padding:10px 12px 0 0;color:#111827;font-size:14px">${escapeHtml(text.totalLabel)}</td>
-        <td style="padding:10px 0 0;color:#111827;font-size:16px;font-weight:700;text-align:right">${escapeHtml(
+        <td style="padding:10px 12px 0 0;color:#6b7280;font-size:13px">${escapeHtml(text.totalLabel)}</td>
+        <td style="padding:10px 0 0;color:#111827;font-size:14px;text-align:right">${escapeHtml(
           formatPrice(order.subtotal, locale),
+        )}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 12px 0 0;color:#6b7280;font-size:13px">${escapeHtml(
+          strings(locale).checkout.deliveryFee,
+        )}</td>
+        <td style="padding:4px 0 0;color:#111827;font-size:14px;text-align:right">${escapeHtml(
+          deliveryValue(order, locale),
+        )}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px 0 0;color:#111827;font-size:14px;border-top:1px solid #e5e7eb">${escapeHtml(
+          strings(locale).checkout.total,
+        )}</td>
+        <td style="padding:10px 0 0;color:#111827;font-size:16px;font-weight:700;text-align:right;border-top:1px solid #e5e7eb">${escapeHtml(
+          formatPrice(order.total, locale),
         )}</td>
       </tr>
     </table>
@@ -302,6 +339,8 @@ function customerText(order: Order, text: CustomerText, locale: Locale): string 
     ...itemLines(order, locale),
     "",
     `${text.totalLabel}: ${formatPrice(order.subtotal, locale)}`,
+    `${strings(locale).checkout.deliveryFee}: ${deliveryValue(order, locale)}`,
+    `${strings(locale).checkout.total}: ${formatPrice(order.total, locale)}`,
     order.deliveryFeePending ? text.deliveryPending : "",
     `${text.paymentLabel}: ${text.paymentName}`,
     `${text.deliveryLabel}: ${addressLine(order, locale)}`,
@@ -355,9 +394,21 @@ function managerHtml(order: Order, receivedAt: Date): string {
 
     <table style="border-collapse:collapse;width:100%;margin-top:12px;border-top:1px solid #e5e7eb">
       <tr>
-        <td style="padding:10px 12px 0 0;color:#111827;font-size:14px">ნივთების ჯამი</td>
-        <td style="padding:10px 0 0;color:#111827;font-size:16px;font-weight:700;text-align:right">${escapeHtml(
+        <td style="padding:10px 12px 0 0;color:#6b7280;font-size:13px">ნივთების ჯამი</td>
+        <td style="padding:10px 0 0;color:#111827;font-size:14px;text-align:right">${escapeHtml(
           formatPrice(order.subtotal, "ka"),
+        )}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 12px 0 0;color:#6b7280;font-size:13px">მიწოდება</td>
+        <td style="padding:4px 0 0;color:#111827;font-size:14px;text-align:right">${escapeHtml(
+          deliveryValue(order, "ka"),
+        )}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px 0 0;color:#111827;font-size:14px;border-top:1px solid #e5e7eb">ჯამი</td>
+        <td style="padding:10px 0 0;color:#111827;font-size:16px;font-weight:700;text-align:right;border-top:1px solid #e5e7eb">${escapeHtml(
+          formatPrice(order.total, "ka"),
         )}</td>
       </tr>
     </table>
@@ -398,6 +449,8 @@ function managerText(order: Order, receivedAt: Date): string {
     ...itemLines(order, "ka"),
     "",
     `ნივთების ჯამი: ${formatPrice(order.subtotal, "ka")}`,
+    `მიწოდება: ${deliveryValue(order, "ka")}`,
+    `ჯამი: ${formatPrice(order.total, "ka")}`,
     order.deliveryFeePending
       ? "⚠ მიწოდების ღირებულება შეთანხმებული არ არის — მყიდველს უნდა დაუდასტუროთ."
       : "",

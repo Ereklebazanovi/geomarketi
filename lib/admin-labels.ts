@@ -80,3 +80,25 @@ export function needsDispatch(paymentStatus: PaymentStatus, orderStatus: OrderSt
   if (paymentStatus !== "committed") return false;
   return orderStatus === "new" || orderStatus === "confirmed";
 }
+
+/**
+ * თარიღი პანელში — `17.09.2026, 17:45`.
+ *
+ * ⚠ **`Intl`-ის ნაცვლად ხელით.** აქამდე `Intl.DateTimeFormat("ka-GE", …)`
+ * იდგა და შედეგი გარემოზე იყო დამოკიდებული: სრული ICU-ს მქონე Node
+ * სწორ ქართულ ფორმატს აბრუნებს, მინიმალური ICU-ს მქონე გარემო კი
+ * `ka-GE`-ს ვერ პოულობს და ჩუმად `en-US`-ზე გადადის — `09/17/2026,
+ * 05:45 PM`. ფინანსურ ჟურნალში ორაზროვანი თარიღი (17.09 თუ 09.17?)
+ * დაუშვებელია, მით უმეტეს მაშინ, როცა ის ბანკთან დავის მტკიცებულებაა.
+ *
+ * ⚠ იგივე მიდგომა აქვს მყიდველის საჯარო გვერდს
+ * (`app/[locale]/orders/[publicToken]/page.tsx` → `formatMoment`).
+ */
+export function formatMoment(ms: number): string {
+  if (!ms) return "—";
+
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
