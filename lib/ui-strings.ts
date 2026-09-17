@@ -208,20 +208,32 @@ export type UiStrings = {
     installmentNote: string;
     /** პარტნიორი ბანკის სახელი ბეიჯზე */
     installmentBank: string;
-    /** „თვეში {amount}-დან“ */
-    installmentMonthly: string;
+    /**
+     * ⚠ **„თვეში {amount}-დან" მოხსნილია (2026-09-17).**
+     *
+     * ის უბრალო გაყოფით ითვლებოდა (ჯამი ÷ მაქსიმალური ვადა), ანუ
+     * პროცენტის, დაზღვევისა და საკომისიოს გარეშე. კრედოს რეალური
+     * განაკვეთი კი ნულოვანი მხოლოდ მოკლე ვადაზეა — შედეგად ეკრანზე
+     * ეწერა ციფრი, რომელსაც ბანკის გრაფიკი ვერასოდეს დაემთხვეოდა.
+     * დათქმა ამას ვერ ასწორებდა: მყიდველი ციფრს იმახსოვრებს და არა
+     * წვრილ შრიფტს.
+     */
+    installmentSchedule: string;
     /** „{from}-{to} თვე“ */
     installmentTerm: string;
+    /** მიწოდების ხაზი ჯამში */
+    deliveryFee: string;
+    deliveryFree: string;
+    deliveryUnknown: string;
     /**
-     * ⚠ ეს დათქმა სავალდებულოა და არა დეკორაცია.
+     * განვადებაზე მიწოდება ცალკე იხდება.
      *
-     * თვიური თანხა ჩვენ ვიანგარიშებთ უბრალო გაყოფით (ჯამი ÷ მაქსიმალური
-     * ვადა) — საპროცენტო განაკვეთი, დაზღვევა და საკომისიოები ჩვენთვის
-     * უცნობია და ბანკი მათ განაცხადის განხილვისას ითვლის. ციფრის
-     * დათქმის გარეშე ჩვენება მომხმარებლისთვის საკრედიტო პირობის
-     * დაპირება იქნებოდა, რომელსაც ვერ ვუზრუნველვყოფთ.
+     * ⚠ ეს ტექნიკური შეზღუდვაა: თანხა ბანკს გადამისამართებამდე მიაქვს
+     * და შემდეგ მისი შეცვლა შეუძლებელია. მყიდველმა ეს უნდა იცოდეს
+     * **ბანკში გადასვლამდე**, თორემ კურიერთან გადასახდელი თანხა
+     * მოულოდნელობა იქნება.
      */
-    installmentApprox: string;
+    deliveryCourierNote: string;
     /** „განვადება ხელმისაწვდომია {amount}-დან“ */
     installmentBelowMin: string;
     /** „განვადების ზედა ზღვარია {amount}“ */
@@ -498,9 +510,13 @@ const UI: Record<Locale, UiStrings> = {
       installmentNote:
         "განვადება ფარავს მხოლოდ საქონლის ღირებულებას. მიწოდების საფასურს კურიერთან ცალკე იხდით.",
       installmentBank: "კრედო ბანკი",
-      installmentMonthly: "თვეში {amount}-დან",
+      installmentSchedule: "ზუსტ გრაფიკსა და თვიურ შენატანს ბანკი განსაზღვრავს განაცხადის განხილვისას.",
       installmentTerm: "{from}-{to} თვე",
-      installmentApprox: "სავარაუდო გაანგარიშებაა. ზუსტ გრაფიკს ბანკი განსაზღვრავს განაცხადის განხილვის შემდეგ.",
+      deliveryFee: "მიწოდება",
+      deliveryFree: "უფასო",
+      deliveryUnknown: "დასაზუსტებელი",
+      deliveryCourierNote:
+        "მიწოდების საფასურს კურიერთან გადაიხდით — განვადება მხოლოდ საქონლის ღირებულებას ფარავს.",
       installmentBelowMin: "განვადება ხელმისაწვდომია {amount}-დან",
       installmentAboveMax: "განვადების ზედა ზღვარია {amount}",
       summaryTitle: "შეკვეთის შემადგენლობა",
@@ -772,9 +788,14 @@ const UI: Record<Locale, UiStrings> = {
       installmentNote:
         "The installment covers the goods only. Delivery is paid separately to the courier.",
       installmentBank: "Credo Bank",
-      installmentMonthly: "from {amount} / month",
+      installmentSchedule:
+        "The exact schedule and monthly instalment are set by the bank when your application is reviewed.",
       installmentTerm: "{from}-{to} months",
-      installmentApprox: "Indicative figure. The exact schedule is set by the bank once the application is reviewed.",
+      deliveryFee: "Delivery",
+      deliveryFree: "Free",
+      deliveryUnknown: "To be confirmed",
+      deliveryCourierNote:
+        "The delivery fee is paid to the courier — the instalment covers the goods only.",
       installmentBelowMin: "Installments start from {amount}",
       installmentAboveMax: "The installment limit is {amount}",
       summaryTitle: "Order summary",

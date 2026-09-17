@@ -6,6 +6,7 @@ import {
   isCartUnchanged,
   type DocRecord,
 } from "./cart-rules.ts";
+import { quoteDelivery } from "./delivery.ts";
 import { formatOrderNumber, newPublicToken } from "./orders.ts";
 import type {
   CartValidation,
@@ -129,6 +130,14 @@ export async function createOrder(
       return { kind: "conflict" as const, validation };
     }
 
+    /*
+      ⚠ მიწოდება ვალიდაციის **შემდეგ** ითვლება: უფასოს ზღვარი
+      (`freeFrom`) სერვერზე დათვლილ ჯამს ეყრდნობა და არა იმას, რაც
+      ბრაუზერმა თქვა. სხვაგვარად localStorage-ის შეცვლით უფასო
+      მიწოდების მიღება იქნებოდა შესაძლებელი.
+    */
+    const deliveryQuote = quoteDelivery(delivery.region, validation.subtotal);
+
     // ── აქედან ჩაწერები ──
 
     const previous = counterSnap.data()?.value;
@@ -198,13 +207,23 @@ export async function createOrder(
       orderStatus: "new",
       subtotal: validation.subtotal,
       /*
-        ⚠ მიწოდება ჯამში არ შედის და განვადებითაც არ ფინანსდება: ბანკს
-        თანხა გადამისამართებამდე მიაქვს, რეგიონის ფასი კი ოპერატორთან
-        შემდეგ თანხმდება (`content/legal.ts`).
+        ⚠ მიწოდების წესი `lib/delivery.ts`-შია და აქ არ მეორდება:
+        checkout-ის ეკრანი იმავე ფუნქციას იძახებს, ანუ მყიდველი
+        შეკვეთამდე ზუსტად იმ ციფრს ხედავს, რაც ბაზაში ჩაიწერება.
+
+        ⚠ 2026-09-17-მდე აქ უპირობოდ `deliveryFee: 0, pending: true`
+        ეწერა — თბილისშიც. ეს ჩვენსავე გამოქვეყნებულ პირობას
+        ეწინააღმდეგებოდა (`content/legal.ts` §3: თბილისში 150 ₾-დან
+        უფასოა), ანუ 865-ლარიან შეკვეთაზეც კი მყიდველი ვერ იგებდა, რომ
+        მიწოდება უფასო აქვს.
+
+        ⚠ ბანკს **მაინც მხოლოდ `subtotal` მიდის** და არა `total`:
+        იხ. `lib/start-payment.ts`. მიწოდება განვადებით არასოდეს
+        ფინანსდება — მყიდველი მას ცალკე ხურავს.
       */
-      deliveryFee: 0,
-      deliveryFeePending: true,
-      total: validation.subtotal,
+      deliveryFee: deliveryQuote.fee,
+      deliveryFeePending: deliveryQuote.pending,
+      total: validation.subtotal + deliveryQuote.fee,
       createdAt: now,
       updatedAt: now,
     };
