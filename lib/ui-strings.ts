@@ -130,6 +130,7 @@ export type UiStrings = {
      */
     deliveryNote: string;
     checkout: string;
+    /** ⚠ ისარი კომპონენტშია იკონკად და არა ტექსტში — ეკრანის წამკითხველს „←“ არაფერს ეუბნება */
     continueShopping: string;
     /** სათაური ბლოკზე, სადაც შეცვლილი ან ამოვარდნილი ხაზები იწერება */
     changedTitle: string;
@@ -172,6 +173,26 @@ export type UiStrings = {
      * რეგიონზე მოგვიანებით დგინდება. ეს ეკრანზე ცხადად უნდა ეწეროს.
      */
     installmentNote: string;
+    /** პარტნიორი ბანკის სახელი ბეიჯზე */
+    installmentBank: string;
+    /** „თვეში {amount}-დან“ */
+    installmentMonthly: string;
+    /** „{from}-{to} თვე“ */
+    installmentTerm: string;
+    /**
+     * ⚠ ეს დათქმა სავალდებულოა და არა დეკორაცია.
+     *
+     * თვიური თანხა ჩვენ ვიანგარიშებთ უბრალო გაყოფით (ჯამი ÷ მაქსიმალური
+     * ვადა) — საპროცენტო განაკვეთი, დაზღვევა და საკომისიოები ჩვენთვის
+     * უცნობია და ბანკი მათ განაცხადის განხილვისას ითვლის. ციფრის
+     * დათქმის გარეშე ჩვენება მომხმარებლისთვის საკრედიტო პირობის
+     * დაპირება იქნებოდა, რომელსაც ვერ ვუზრუნველვყოფთ.
+     */
+    installmentApprox: string;
+    /** „განვადება ხელმისაწვდომია {amount}-დან“ */
+    installmentBelowMin: string;
+    /** „განვადების ზედა ზღვარია {amount}“ */
+    installmentAboveMax: string;
     summaryTitle: string;
     subtotal: string;
     deliveryPending: string;
@@ -398,7 +419,7 @@ const UI: Record<Locale, UiStrings> = {
       subtotal: "ნივთების ჯამი",
       deliveryNote: "მიწოდების ღირებულება შეკვეთის გაფორმებისას დაანგარიშდება.",
       checkout: "შეკვეთის გაფორმება",
-      continueShopping: "ყიდვის გაგრძელება",
+      continueShopping: "კატალოგში დაბრუნება",
       changedTitle: "კალათა განახლდა",
       issueNotFound: "პროდუქტი აღარ არის ხელმისაწვდომი და ამოღებულია.",
       issueInactive: "პროდუქტი დროებით მიუწვდომელია და ამოღებულია.",
@@ -433,6 +454,12 @@ const UI: Record<Locale, UiStrings> = {
       methodInstallment: "განვადება",
       installmentNote:
         "განვადება ფარავს მხოლოდ საქონლის ღირებულებას. მიწოდების საფასურს კურიერთან ცალკე იხდით.",
+      installmentBank: "კრედო ბანკი",
+      installmentMonthly: "თვეში {amount}-დან",
+      installmentTerm: "{from}-{to} თვე",
+      installmentApprox: "სავარაუდო გაანგარიშებაა. ზუსტ გრაფიკს ბანკი განსაზღვრავს განაცხადის განხილვის შემდეგ.",
+      installmentBelowMin: "განვადება ხელმისაწვდომია {amount}-დან",
+      installmentAboveMax: "განვადების ზედა ზღვარია {amount}",
       summaryTitle: "შეკვეთის შემადგენლობა",
       subtotal: "ნივთების ჯამი",
       deliveryPending: "მიწოდების ღირებულებას ოპერატორი დაგიდასტურებთ",
@@ -656,7 +683,7 @@ const UI: Record<Locale, UiStrings> = {
       subtotal: "Items subtotal",
       deliveryNote: "Delivery cost is calculated when you place the order.",
       checkout: "Place order",
-      continueShopping: "Continue shopping",
+      continueShopping: "Back to catalogue",
       changedTitle: "Your cart was updated",
       issueNotFound: "This product is no longer available and has been removed.",
       issueInactive: "This product is temporarily unavailable and has been removed.",
@@ -691,6 +718,12 @@ const UI: Record<Locale, UiStrings> = {
       methodInstallment: "Installment",
       installmentNote:
         "The installment covers the goods only. Delivery is paid separately to the courier.",
+      installmentBank: "Credo Bank",
+      installmentMonthly: "from {amount} / month",
+      installmentTerm: "{from}-{to} months",
+      installmentApprox: "Indicative figure. The exact schedule is set by the bank once the application is reviewed.",
+      installmentBelowMin: "Installments start from {amount}",
+      installmentAboveMax: "The installment limit is {amount}",
       summaryTitle: "Order summary",
       subtotal: "Items subtotal",
       deliveryPending: "The operator will confirm the delivery cost",
@@ -915,7 +948,7 @@ const UI: Record<Locale, UiStrings> = {
       subtotal: "Сумма товаров",
       deliveryNote: "Стоимость доставки рассчитывается при оформлении заказа.",
       checkout: "Оформить заказ",
-      continueShopping: "Продолжить покупки",
+      continueShopping: "Вернуться в каталог",
       changedTitle: "Корзина обновилась",
       issueNotFound: "Товар больше недоступен и был убран из корзины.",
       issueInactive: "Товар временно недоступен и был убран из корзины.",
@@ -950,6 +983,12 @@ const UI: Record<Locale, UiStrings> = {
       methodInstallment: "Рассрочка",
       installmentNote:
         "Рассрочка покрывает только стоимость товара. Доставка оплачивается курьеру отдельно.",
+      installmentBank: "Credo Bank",
+      installmentMonthly: "от {amount} в месяц",
+      installmentTerm: "{from}-{to} месяцев",
+      installmentApprox: "Ориентировочный расчёт. Точный график определяет банк после рассмотрения заявки.",
+      installmentBelowMin: "Рассрочка доступна от {amount}",
+      installmentAboveMax: "Верхний предел рассрочки — {amount}",
       summaryTitle: "Состав заказа",
       subtotal: "Сумма товаров",
       deliveryPending: "Стоимость доставки подтвердит оператор",

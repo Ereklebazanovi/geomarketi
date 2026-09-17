@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { REGION_NAMES } from "@/content/regions";
 import { useCart } from "@/lib/cart-context";
 import { formatPrice, t } from "@/lib/i18n";
@@ -29,13 +30,24 @@ import {
 
 type FieldErrors = Partial<Record<"name" | "phone" | "region" | "city" | "address" | "consent", string>>;
 
+/** განვადების პირობები `settings/payments`-იდან. */
+export type InstallmentTerms = {
+  minAmount: number;
+  maxAmount: number;
+  monthsFrom: number;
+  monthsTo: number;
+};
+
 export default function CheckoutClient({
   locale,
   methods,
+  installment,
 }: {
   locale: Locale;
   /** `settings/payments`-ში ჩართული მეთოდები, სერვერიდან */
   methods: PaymentMethod[];
+  /** `null` — განვადების პროვაიდერი გამორთულია */
+  installment: InstallmentTerms | null;
 }) {
   const s = strings(locale);
   const router = useRouter();
@@ -110,6 +122,16 @@ export default function CheckoutClient({
       return;
     }
 
+    /*
+      ⚠ ნაგულისხმევად პირველი მეთოდი ირჩევა, ჯამი კი მოგვიანებით ჩნდება —
+      ანუ განვადება შეიძლება არჩეული დარჩეს მაშინაც, როცა თანხა ზღვრებს
+      გარეთაა. სერვერი ასეთ შეკვეთას შექმნიდა და ბმულის გარეშე დატოვებდა.
+    */
+    if (method === "installment" && installmentBlock) {
+      setFormError(installmentBlock);
+      return;
+    }
+
     setSending(true);
 
     try {
@@ -158,7 +180,12 @@ export default function CheckoutClient({
 
       if (typeof data.redirectUrl === "string" && data.redirectUrl) {
         setCreated(true);
-        window.location.href = data.redirectUrl;
+        /*
+          ⚠ `assign()` და არა `location.href = …`: შედეგი იდენტურია, მაგრამ
+          `href`-ზე მინიჭება კომპონენტის გარეთ არსებული მნიშვნელობის
+          შეცვლაა და `react-hooks/immutability` მას სამართლიანად კრძალავს.
+        */
+        window.location.assign(data.redirectUrl);
         return;
       }
 
@@ -226,6 +253,40 @@ export default function CheckoutClient({
       </Shell>
     );
   }
+
+  /*
+    ⚠ თვიური თანხა = ჯამი ÷ **მაქსიმალური** ვადა. „დან" სწორედ ამას ნიშნავს:
+    ყველაზე დაბალი შენატანი ყველაზე გრძელ ვადაზე მოდის.
+
+    ⚠ განაკვეთი გამოთვლაში არ მონაწილეობს და ეს განზრახაა — ის ჩვენთვის
+    უცნობია და ბანკი მას განაცხადზე ითვლის. ციფრს ყოველთვის ახლავს
+    `installmentApprox` დათქმა.
+  */
+  const subtotal = cart?.subtotal ?? 0;
+  const monthly =
+    installment && installment.monthsTo > 0 && subtotal > 0
+      ? Math.ceil(subtotal / installment.monthsTo)
+      : null;
+
+  /*
+    განვადება ხელმისაწვდომია თუ არა ამ თანხაზე. სერვერზე იგივე შემოწმებაა
+    (`credoProvider.supports`) — აქ იმისთვისაა, რომ მყიდველმა მიზეზი
+    ადგილზე დაინახოს და არა შეკვეთის შექმნის შემდეგ.
+  */
+  const installmentBlock =
+    installment && subtotal > 0
+      ? installment.minAmount > 0 && subtotal < installment.minAmount
+        ? s.checkout.installmentBelowMin.replace(
+            "{amount}",
+            formatPrice(installment.minAmount, locale),
+          )
+        : installment.maxAmount > 0 && subtotal > installment.maxAmount
+          ? s.checkout.installmentAboveMax.replace(
+              "{amount}",
+              formatPrice(installment.maxAmount, locale),
+            )
+          : ""
+      : "";
 
   const methodLabel: Record<PaymentMethod, string> = {
     installment: s.checkout.methodInstallment,
@@ -330,28 +391,73 @@ export default function CheckoutClient({
 
           <Section title={s.checkout.paymentTitle}>
             <div className="space-y-2">
-              {methods.map((m) => (
-                <label
-                  key={m}
-                  className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 transition-colors hover:border-accent"
-                >
-                  <input
-                    type="radio"
-                    name="method"
-                    value={m}
-                    checked={method === m}
-                    onChange={() => setMethod(m)}
-                    className="h-4 w-4 accent-accent"
-                  />
-                  <span className="text-base text-ink">{methodLabel[m]}</span>
-                </label>
-              ))}
+              {methods.map((m) => {
+                const blocked = m === "installment" ? installmentBlock : "";
+
+                return (
+                  <label
+                    key={m}
+                    className={`flex gap-3 rounded-md border p-3 transition-colors ${
+                      blocked
+                        ? "cursor-not-allowed border-border opacity-60"
+                        : method === m
+                          ? "cursor-pointer border-accent bg-accent-soft"
+                          : "cursor-pointer border-border hover:border-accent"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="method"
+                      value={m}
+                      checked={method === m}
+                      disabled={Boolean(blocked)}
+                      onChange={() => setMethod(m)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-accent"
+                    />
+
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-base text-ink">{methodLabel[m]}</span>
+                        {m === "installment" && <CredoBadge label={s.checkout.installmentBank} />}
+                      </span>
+
+                      {m === "installment" && !blocked && monthly !== null && (
+                        <span className="mt-1 block text-sm font-medium text-accent">
+                          {s.checkout.installmentMonthly.replace(
+                            "{amount}",
+                            formatPrice(monthly, locale),
+                          )}
+                          {installment && (
+                            <span className="text-muted">
+                              {" · "}
+                              {s.checkout.installmentTerm
+                                .replace("{from}", String(installment.monthsFrom))
+                                .replace("{to}", String(installment.monthsTo))}
+                            </span>
+                          )}
+                        </span>
+                      )}
+
+                      {blocked && <span className="mt-1 block text-sm text-muted">{blocked}</span>}
+                    </span>
+                  </label>
+                );
+              })}
             </div>
 
             {method === "installment" && (
-              <p className="mt-3 rounded-md bg-surface-alt p-3 text-sm text-muted">
-                {s.checkout.installmentNote}
-              </p>
+              <div className="mt-3 space-y-1.5 rounded-md bg-surface-alt p-3">
+                <p className="text-sm text-muted">{s.checkout.installmentNote}</p>
+                {/*
+                  ⚠ ეს დათქმა სავალდებულოა. თვიური თანხა უბრალო გაყოფითაა
+                  (ჯამი ÷ მაქსიმალური ვადა) — განაკვეთი, დაზღვევა და
+                  საკომისიოები ჩვენთვის უცნობია. მისი დათქმის გარეშე ჩვენება
+                  საკრედიტო პირობის დაპირება იქნებოდა.
+                */}
+                {monthly !== null && (
+                  <p className="text-sm text-muted">{s.checkout.installmentApprox}</p>
+                )}
+              </div>
             )}
           </Section>
         </div>
@@ -426,12 +532,36 @@ export default function CheckoutClient({
             {sending ? s.checkout.submitting : s.checkout.submit}
           </button>
 
-          <Link href={`/${locale}/cart`} className="block text-center text-sm text-muted hover:text-accent">
+          <Link
+            href={`/${locale}/cart`}
+            className="flex items-center justify-center gap-1.5 text-sm text-muted transition-colors hover:text-accent"
+          >
+            <ArrowLeft className="h-4 w-4" />
             {s.cart.title}
           </Link>
         </aside>
       </form>
     </Shell>
+  );
+}
+
+/**
+ * პარტნიორი ბანკის ბეიჯი.
+ *
+ * ⚠ ოფიციალური ლოგო განზრახ **არ არის ჩასმული**. ბანკის სასაქონლო ნიშნის
+ * გამოყენება ნებართვას საჭიროებს, მისი ჩამოტვირთვა სხვისი საიტიდან კი
+ * არც სამართლებრივად და არც ტექნიკურად სწორი არ არის (CSP გარე სურათებს
+ * ისედაც ბლოკავს).
+ *
+ * როცა თინათინისგან ოფიციალურ ფაილს მიიღებ: ჩააგდე `public/banks/credo.svg`
+ * და ქვემოთ სტრიქონი ჩაანაცვლე `<Image>`-ით — დანარჩენი კოდი არ იცვლება.
+ */
+function CredoBadge({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-surface px-2 py-0.5 text-xs font-semibold tracking-wide text-ink">
+      <ShieldCheck className="h-3.5 w-3.5 text-success" />
+      {label}
+    </span>
   );
 }
 

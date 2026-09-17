@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ImageOff, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ImageOff, Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
@@ -181,7 +181,12 @@ export default function CartClient({ locale }: { locale: Locale }) {
           </Link>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        /*
+          ⚠ `items-start` sticky-სთვისაა. grid-ში ელემენტი ნაგულისხმევად
+          მთელ სიმაღლეზე იჭიმება და `sticky` ასეთ ბლოკზე არაფერს აკეთებს —
+          მას „გასაწებებელი" თავისუფალი სივრცე სჭირდება.
+        */
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
           <ul className="space-y-3">
             {view.lines.map((line) => (
               <Row
@@ -194,10 +199,19 @@ export default function CartClient({ locale }: { locale: Locale }) {
             ))}
           </ul>
 
-          <aside className="h-fit rounded-md border border-border bg-surface p-5">
-            <div className="flex items-baseline justify-between">
-              <span className="text-base text-body">{s.cart.subtotal}</span>
-              <span className="text-xl font-semibold text-ink">
+          {/*
+            ⚠ `sticky top-24` — გრძელ კალათაზე ჯამი და „შეკვეთის გაფორმება"
+            ეკრანიდან არ უნდა გავიდეს. 24 (6rem) ნავიგაციის სიმაღლეზეა
+            აღებული, რომ ბლოკი მის ქვეშ არ შეცურდეს.
+
+            ⚠ ფონი `surface-alt`-ია და არა `neutral-50`: პროექტს საკუთარი
+            პალიტრა აქვს (`app/globals.css`) და Tailwind-ის ნაგულისხმევი
+            ფერის ჩასმა ორ ერთმანეთისგან დამოუკიდებელ ნაცრისფერს გააჩენდა.
+          */}
+          <aside className="rounded-lg border border-border bg-surface-alt/70 p-5 shadow-card lg:sticky lg:top-24">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-muted">{s.cart.subtotal}</span>
+              <span className="text-2xl font-semibold tracking-tight text-ink">
                 {formatPrice(view.subtotal, locale)}
               </span>
             </div>
@@ -217,17 +231,28 @@ export default function CartClient({ locale }: { locale: Locale }) {
               {s.cart.checkout}
             </Link>
 
-            <div className="mt-3 flex items-center justify-between">
-              <Link href={`/${locale}/catalog`} className="text-sm text-muted hover:text-accent">
+            {/*
+              ⚠ ორი მეორეხარისხოვანი მოქმედება, ორივე ტექსტური და ნაცრისფერი —
+              მთავარი ღილაკი ერთია და ის ზემოთაა. „კატალოგში დაბრუნება"
+              ისრით მარცხნივ: ადრე იწერებოდა „ყიდვის გაგრძელება", რაც
+              შეკვეთის გაფორმებას ჰგავდა და აბნევდა.
+            */}
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
+              <Link
+                href={`/${locale}/catalog`}
+                className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-accent"
+              >
+                <ArrowLeft className="h-4 w-4" />
                 {s.cart.continueShopping}
               </Link>
+
               <button
                 type="button"
                 onClick={() => {
                   setNotices([]);
                   clear();
                 }}
-                className="text-sm text-muted transition-colors hover:text-danger"
+                className="text-xs text-muted underline-offset-2 transition-colors hover:text-danger hover:underline"
               >
                 {s.cart.clear}
               </button>
@@ -264,10 +289,10 @@ function Row({
   const atMax = line.maxQty !== null && line.qty >= line.maxQty;
 
   return (
-    <li className="flex gap-4 rounded-md border border-border bg-surface p-3">
+    <li className="flex gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-border-strong sm:gap-4 sm:p-4">
       <Link
         href={`/${locale}/products/${line.slug}`}
-        className="relative h-20 w-20 shrink-0 overflow-hidden rounded bg-surface"
+        className="relative h-20 w-20 shrink-0 overflow-hidden rounded bg-surface sm:h-24 sm:w-24"
       >
         {line.imageUrl ? (
           <Image
@@ -294,47 +319,64 @@ function Row({
 
         <p className="mt-0.5 text-sm text-muted">{formatPrice(line.unitPrice, locale)}</p>
 
-        <div className="mt-2 flex items-center gap-3">
-          <div className="flex items-center rounded border border-border">
+        {/*
+          ⚠ `flex-wrap` + ხაზის ჯამი აქვე მობილურისთვისაა: ვიწრო ეკრანზე
+          მესამე სვეტი ბარათს ჭიმავდა და დასახელებას ორ ასოზე ჭრიდა.
+          ≥sm-ზე ჯამი მარჯვენა სვეტში ბრუნდება.
+        */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className="flex items-center gap-2">
+            {/*
+              ღილაკები 36×36 — თითის მინიმალურ სამიზნეს უახლოვდება და
+              ისრებზე მოხვედრა მობილურზე აღარ ითხოვს სიზუსტეს.
+            */}
+            <div className="flex items-center overflow-hidden rounded-md border border-border">
+              <button
+                type="button"
+                aria-label={`${s.cart.qty} −`}
+                onClick={() => onQty(line.productId, line.qty - 1)}
+                className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="min-w-9 px-1 text-center text-sm font-medium text-ink">
+                {line.qty}
+              </span>
+              <button
+                type="button"
+                aria-label={`${s.cart.qty} +`}
+                disabled={atMax}
+                onClick={() => onQty(line.productId, line.qty + 1)}
+                className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
             <button
               type="button"
-              aria-label={`${s.cart.qty} −`}
-              onClick={() => onQty(line.productId, line.qty - 1)}
-              className="px-2.5 py-1.5 text-muted transition-colors hover:text-accent"
+              aria-label={s.cart.remove}
+              onClick={() => onRemove(line.productId)}
+              className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-danger-soft hover:text-danger"
             >
-              <Minus className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" />
             </button>
-            <span className="min-w-8 text-center text-sm text-ink">{line.qty}</span>
-            <button
-              type="button"
-              aria-label={`${s.cart.qty} +`}
-              disabled={atMax}
-              onClick={() => onQty(line.productId, line.qty + 1)}
-              className="px-2.5 py-1.5 text-muted transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
+
+            {line.maxQty !== null && (
+              <span className="text-xs text-muted">
+                {s.cart.maxAvailable.replace("{n}", String(line.maxQty))}
+              </span>
+            )}
           </div>
 
-          <button
-            type="button"
-            aria-label={s.cart.remove}
-            onClick={() => onRemove(line.productId)}
-            className="text-muted transition-colors hover:text-danger"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-
-          {line.maxQty !== null && (
-            <span className="text-xs text-muted">
-              {s.cart.maxAvailable.replace("{n}", String(line.maxQty))}
-            </span>
-          )}
+          <span className="text-lg font-semibold text-ink sm:hidden">
+            {formatPrice(line.lineTotal, locale)}
+          </span>
         </div>
       </div>
 
-      <div className="shrink-0 text-right">
-        <span className="text-base font-semibold text-ink">
+      <div className="hidden shrink-0 text-right sm:block">
+        <span className="text-lg font-semibold tracking-tight text-ink">
           {formatPrice(line.lineTotal, locale)}
         </span>
       </div>
