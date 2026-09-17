@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, X } from "lucide-react";
+import { formatGeorgianPhone, isValidGeorgianMobile } from "@/lib/phone";
 import { strings } from "@/lib/ui-strings";
 import type { Locale } from "@/types";
 
@@ -35,10 +36,14 @@ export default function ProductLeadModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    // ციფრების რაოდენობა — ქართული ნომერი 9 ციფრია, საერთაშორისო მეტი
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 9) {
-      setError(s.lead.invalidPhone);
+    /*
+      ⚠ იგივე წესი, რაც შეკვეთას და სერვერს აქვს (`lib/phone.ts`).
+      ადრე აქ „მინიმუმ 9 ციფრი" ედო და ლიდი შეიძლებოდა დაურეკავი
+      ნომრით შემოსულიყო — ეს მხოლოდ მაშინ გამოჩნდებოდა, როცა ოპერატორი
+      დარეკავდა და ნომერი არ არსებობდა.
+    */
+    if (!isValidGeorgianMobile(phone)) {
+      setError(s.lead.phoneInvalid);
       return;
     }
 
@@ -131,16 +136,27 @@ export default function ProductLeadModal({
                 <label htmlFor="lead-phone" className="mb-1.5 block text-sm font-medium text-ink">
                   {s.lead.phone}
                 </label>
-                <input
-                  id="lead-phone"
-                  type="tel"
-                  required
-                  maxLength={30}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder={s.lead.phonePlaceholder}
-                  className={fieldClass}
-                />
+                {/*
+                  ⚠ `+995` ჩაკეტილ ზოლშია, ველი კი თავად ინარჩუნებს
+                  ფორმატს — იგივე ნიმუშია checkout-ზე. ასე ორივე ფორმა
+                  ერთნაირად იქცევა და მყიდველს ხელახლა სწავლა არ სჭირდება.
+                */}
+                <div className="flex items-center overflow-hidden rounded-md border border-border bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+                  <span className="select-none border-r border-border bg-surface-alt px-3 py-2.5 text-base text-muted">
+                    +995
+                  </span>
+                  <input
+                    id="lead-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(formatGeorgianPhone(e.target.value))}
+                    placeholder={s.lead.phonePlaceholder}
+                    className="w-full bg-transparent px-3 py-2.5 text-base text-ink outline-none"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-muted">{s.lead.phoneHint}</p>
               </div>
             </div>
 

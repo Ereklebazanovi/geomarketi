@@ -95,12 +95,13 @@ export function isValidIdempotencyKey(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9-]{7,63}$/.test(value);
 }
 
-/** ტელეფონის ნომერი ქართული სტანდარტით — იგივე ზღვარი, რაც `/api/leads`-ს აქვს. */
-export const MIN_PHONE_DIGITS = 9;
-
-export function hasEnoughDigits(phone: string): boolean {
-  return phone.replace(/\D/g, "").length >= MIN_PHONE_DIGITS;
-}
+/*
+  ⚠ ტელეფონის წესი აქედან **გადავიდა** `lib/phone.ts`-ში (2026-09-17).
+  აქ იყო `hasEnoughDigits` („მინიმუმ 9 ციფრი"), `/api/leads`-ს კი საკუთარი
+  ასლი ჰქონდა — ანუ ერთსა და იმავე ველს ორი სხვადასხვა წესი იცავდა და
+  არც ერთი არ ამოწმებდა, ნომერი ქართული მობილურია თუ არა. ერთი წყარო
+  იმიტომ, რომ წესები ჩუმად ვერ დაშორდნენ.
+*/
 
 /** სტრიქონი მოცემულ ზღვრამდე; არა-სტრიქონზე ცარიელი. */
 export function str(value: unknown, max: number): string {

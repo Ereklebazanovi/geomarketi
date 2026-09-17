@@ -6,6 +6,7 @@ import type {
   Order,
   PaymentAttempt,
   PaymentEvent,
+  PaymentEventSource,
   PaymentProvider,
   PaymentStatus,
 } from "../types/index.ts";
@@ -42,6 +43,37 @@ function isTerminal(status: PaymentStatus): boolean {
 }
 
 /**
+ * სტატუსები, სადაც ბანკის მხარეს **ცოცხალი განაცხადი დგას**.
+ *
+ * ⚠ საბოლოო არ არის (პოლინგი გრძელდება), მაგრამ ხელახალი მცდელობა აქ
+ * აკრძალულია: `approved` ნიშნავს, რომ ბანკმა კრედიტი უკვე დაამტკიცა,
+ * `committed` — რომ ხელშეკრულება ხელმოწერილია. მეორე განაცხადი ერთსა და
+ * იმავე ადამიანზე ორ საკრედიტო ჩანაწერს შექმნიდა.
+ */
+const LIVE_APPLICATION_STATUSES: readonly PaymentStatus[] = ["approved", "committed"];
+
+/** `startPayment`-ის დამატებითი პარამეტრები — ნაგულისხმევად ჩვეულებრივი checkout. */
+export type StartPaymentOptions = {
+  /**
+   * ⚠ **ახალი განაცხადი არსებული ბმულის მიუხედავად.**
+   *
+   * ნაგულისხმევად არსებული ბმული ხელახლა გამოიყენება (იხ. ქვემოთ), რადგან
+   * გვერდის განახლებას ბანკში მეორე საკრედიტო მოთხოვნა არ უნდა დაებადებინა.
+   * მაგრამ ბმული შეიძლება **მკვდარი** აღმოჩნდეს: 2026-09-17-ს კრედომ
+   * თანხმობის ეკრანზე დააბრუნა `NOTIFICATIONS.ORDER_IS_ALREADY_RECEIVED`,
+   * სტატუსის API კი 36 წუთის შემდეგაც `404 no data` — ანუ განაცხადი
+   * საერთოდ არ შექმნილა და მყიდველი ჩიხში აღმოჩნდა. ერთადერთი გამოსავალი
+   * ახალი `orderCode`-ია.
+   *
+   * ⚠ განზრახ **მხოლოდ პანელიდან** ირთვება და არა მყიდველის ღილაკით:
+   * ავტომატური ხელახალი ცდა ბანკს განაცხადებით დაბომბავდა.
+   */
+  force?: boolean;
+  /** ისტორიის ჩანაწერის წყარო; ნაგულისხმევად `checkout` */
+  source?: PaymentEventSource;
+};
+
+/**
  * პროვაიდერის ამრჩევი.
  *
  * ⚠ ფუნქციაა და არა მზა პროვაიდერი, რადგან არჩევანი შეკვეთის თანხაზეა
@@ -55,6 +87,7 @@ export async function startPayment(
   orderId: string,
   pick: ProviderPicker,
   now: number = Date.now(),
+  options: StartPaymentOptions = {},
 ): Promise<StartPaymentResult> {
   const ref = db.collection("orders").doc(orderId);
   const snap = await ref.get();
@@ -70,13 +103,23 @@ export async function startPayment(
     return { kind: "unavailable", reason: "გადახდა უკვე დასრულებულია" };
   }
 
+  if (options.force && LIVE_APPLICATION_STATUSES.includes(payment.status)) {
+    return {
+      kind: "unavailable",
+      reason: "ბანკში ცოცხალი განაცხადი დგას — ახალი მცდელობა დაუშვებელია",
+    };
+  }
+
   /*
     ⚠ არსებული ბმული ხელახლა გამოიყენება და **ახალი განაცხადი არ იქმნება**.
     ეს ის შემთხვევაა, როცა კლიენტი გვერდს განაახლებს ან იმავე
     იდემპოტენტობის გასაღებით მეორედ მოგვმართავს: ბანკში მეორე განაცხადი
     მისთვის ზედმეტი საკრედიტო მოთხოვნაა და კაბინეტშიც ორ ჩანაწერს ქმნის.
+
+    ერთადერთი გამონაკლისი `options.force`-ია — როცა ადამიანმა პანელიდან
+    დაადგინა, რომ ძველი ბმული მკვდარია.
   */
-  if (payment.redirectUrl && payment.externalOrderCode) {
+  if (!options.force && payment.redirectUrl && payment.externalOrderCode) {
     return {
       kind: "redirect",
       redirectUrl: payment.redirectUrl,
@@ -111,7 +154,7 @@ export async function startPayment(
       const event: PaymentEvent = {
         at: now,
         status: "pending",
-        source: "checkout",
+        source: options.source ?? "checkout",
         raw: result.raw,
         note: `მცდელობა ${attemptNumber}: ${code}`,
       };
@@ -167,7 +210,7 @@ export async function startPayment(
         const event: PaymentEvent = {
           at: now,
           status: "pending",
-          source: "checkout",
+          source: options.source ?? "checkout",
           raw,
           note: `მცდელობა ${attemptNumber} ჩავარდა: ${message}`,
         };

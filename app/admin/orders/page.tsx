@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { Inbox, Loader2, PackageCheck, Search, X } from "lucide-react";
 import { db } from "@/lib/firebase";
+import { formatGeorgianPhone, toStoredPhone } from "@/lib/phone";
 import {
   needsDispatch,
   orderTone,
@@ -151,7 +152,13 @@ export default function AdminOrdersPage() {
         digits.length >= 6 && !/^gm/i.test(value)
           ? query(
               collection(db, "orders"),
-              where("customer.phone", "==", value),
+              /*
+                ⚠ ნომერი ბაზაში ნორმალიზებულია (`995555123456`), ანუ
+                ძებნაც იმავე ფორმაში უნდა გადავიდეს. ადრე აქ ნაკრები
+                ტექსტი პირდაპირ მიდიოდა და ზუსტი დამთხვევა თითქმის
+                არასოდეს ხდებოდა — ძებნა ჩუმად არაფერს პოულობდა.
+              */
+              where("customer.phone", "==", toStoredPhone(value)),
               limit(SEARCH_LIMIT),
             )
           : query(
@@ -169,14 +176,29 @@ export default function AdminOrdersPage() {
     }
   }
 
-  const tabs: Array<{ key: Tab; label: string; count?: number }> = [
+  /*
+    ⚠ ციფრი **ყველა** ტაბს აქვს და არა მხოლოდ ორს.
+
+    ადრე „ახალი", „დადასტურებული" და დანარჩენები ციფრის გარეშე იდგა,
+    „ყველა"-ს კი 1 ეწერა — მენეჯერი ხედავდა, რომ შეკვეთა არსებობს,
+    მაგრამ ვერ ხვდებოდა, რომელ ტაბშია. ნული ცხადად უნდა ჩანდეს, თორემ
+    „ცარიელია" და „არ ითვლება" ერთმანეთისგან არ განსხვავდება.
+
+    ⚠ ციფრი **ჩატვირთულ სიას** ეხება (`limit(30)`) და არა მთელ ბაზას.
+    სრული დათვლა ყოველ გახსნაზე კოლექციის სკანირებას მოითხოვდა —
+    სწორედ ასე ამოიწურა ერთხელ Firestore-ის დღიური ლიმიტი
+    (`docs/status.md`). ამიტომ სათაურშიც წერია, რომ ბოლო 30 ჩანს.
+  */
+  const byStatus = (status: OrderStatus) => rows.filter((r) => r.orderStatus === status).length;
+
+  const tabs: Array<{ key: Tab; label: string; count: number }> = [
     { key: "dispatch", label: "გასაგზავნი", count: dispatchCount },
-    { key: "new", label: ORDER_STATUS_LABEL.new },
-    { key: "confirmed", label: ORDER_STATUS_LABEL.confirmed },
-    { key: "shipped", label: ORDER_STATUS_LABEL.shipped },
-    { key: "completed", label: ORDER_STATUS_LABEL.completed },
-    { key: "cancelled", label: ORDER_STATUS_LABEL.cancelled },
-    { key: "abandoned", label: ORDER_STATUS_LABEL.abandoned },
+    { key: "new", label: ORDER_STATUS_LABEL.new, count: byStatus("new") },
+    { key: "confirmed", label: ORDER_STATUS_LABEL.confirmed, count: byStatus("confirmed") },
+    { key: "shipped", label: ORDER_STATUS_LABEL.shipped, count: byStatus("shipped") },
+    { key: "completed", label: ORDER_STATUS_LABEL.completed, count: byStatus("completed") },
+    { key: "cancelled", label: ORDER_STATUS_LABEL.cancelled, count: byStatus("cancelled") },
+    { key: "abandoned", label: ORDER_STATUS_LABEL.abandoned, count: byStatus("abandoned") },
     { key: "all", label: "ყველა", count: rows.length },
   ];
 
@@ -244,7 +266,13 @@ export default function AdminOrdersPage() {
               }`}
             >
               {t.label}
-              {t.count !== undefined && <span className="text-xs text-muted">{t.count}</span>}
+              {/*
+                ⚠ ნული მკრთალია და არა დამალული: „0" ინფორმაციაა
+                („აქ არაფერია"), არარსებობა კი კითხვა („ითვლება საერთოდ?").
+              */}
+              <span className={`text-xs ${t.count > 0 ? "text-muted" : "text-border-strong"}`}>
+                {t.count}
+              </span>
             </button>
           ))}
         </div>
@@ -288,7 +316,9 @@ export default function AdminOrdersPage() {
                     </div>
                     <p className="mt-1 text-sm text-body">
                       {row.customerName}
-                      {row.phone && <span className="text-muted"> · {row.phone}</span>}
+                      {row.phone && (
+                        <span className="text-muted"> · {formatGeorgianPhone(row.phone)}</span>
+                      )}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">{formatDate(row.createdAt)}</p>
                   </div>

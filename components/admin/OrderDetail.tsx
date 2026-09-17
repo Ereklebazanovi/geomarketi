@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ExternalLink,
+  Link2,
   Loader2,
   RefreshCw,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { t } from "@/lib/i18n";
 import { amountsDiffer } from "@/lib/money";
+import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
 import type { Order } from "@/types";
 
 /**
@@ -65,6 +67,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -112,6 +115,48 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       setMessage("შემოწმება ვერ შესრულდა.");
     } finally {
       setChecking(false);
+    }
+  }
+
+  /**
+   * ახალი გადახდის ბმული (ახალი `orderCode`).
+   *
+   * ⚠ `confirm` სავალდებულოა: ეს ღილაკი ბანკში **ახალ საკრედიტო
+   * განაცხადს** ქმნის კონკრეტულ ადამიანზე. შემთხვევითი დაწკაპუნება
+   * მყიდველს ზედმეტ ჩანაწერს გაუკეთებდა კრედოს ბაზაში.
+   */
+  async function retryPayment() {
+    if (!window.confirm("ბანკში შეიქმნება ახალი განაცხადი ახალი კოდით. გავაგრძელო?")) return;
+
+    setRetrying(true);
+    setMessage("");
+
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        setMessage("სესია ამოიწურა — შედი ხელახლა.");
+        return;
+      }
+
+      const res = await fetch(`/api/admin/orders/${orderId}/retry`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setMessage(data?.error ?? "ვერ შესრულდა.");
+        return;
+      }
+
+      if (data?.kind === "redirect") setMessage(`ახალი ბმული შეიქმნა: ${data.externalOrderCode}`);
+      else if (data?.kind === "unavailable") setMessage(`ვერ მოხერხდა: ${data.reason}`);
+      else if (data?.kind === "not_needed") setMessage("ამ შეკვეთას გარე გადახდა არ სჭირდება.");
+      else if (data?.kind === "failed") setMessage(`ბანკს ვერ დავუკავშირდით: ${data.message}`);
+    } catch {
+      setMessage("ვერ შესრულდა.");
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -265,8 +310,11 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             <Line
               label="ტელეფონი"
               value={
-                <a href={`tel:${order.customer?.phone}`} className="text-accent hover:underline">
-                  {order.customer?.phone}
+                <a
+                  href={toTelHref(order.customer?.phone ?? "")}
+                  className="text-accent hover:underline"
+                >
+                  {formatGeorgianPhone(order.customer?.phone ?? "")}
                 </a>
               }
             />
@@ -364,6 +412,22 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
             სტატუსის შემოწმება
           </button>
+
+          {/*
+            ⚠ მხოლოდ განვადებაზე: კურიერთან გადახდას ბანკის ბმული არ აქვს.
+            თავად დაშვებულობას სერვერი წყვეტს — აქ უბრალოდ არ ვხატავთ იქ,
+            სადაც აზრი არ აქვს.
+          */}
+          {payment.method === "installment" && (
+            <button
+              onClick={retryPayment}
+              disabled={retrying}
+              className="inline-flex items-center gap-2 rounded-md border border-border-strong px-4 py-2 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+            >
+              <Link2 className={`h-4 w-4 ${retrying ? "animate-pulse" : ""}`} />
+              ახალი ბმული
+            </button>
+          )}
 
           <Link
             href={`/ka/orders/${order.publicToken}`}

@@ -32,10 +32,16 @@ export type UiStrings = {
     sku: string;
     requestQuote: string;
     addToCart: string;
-    /** დადასტურება დამატების შემდეგ */
-    addedToCart: string;
     /** ბმული კალათაზე დამატების შემდეგ */
     goToCart: string;
+    /**
+     * „კალათაშია {n} ცალი“ — როცა ნივთი უკვე არჩეულია.
+     *
+     * ⚠ ეს წარწერა იმიტომ გაჩნდა, რომ მყიდველი კალათიდან პროდუქტზე
+     * გადადიოდა, იქ იმავე „კალათაში დამატებას“ ხედავდა და მეორედ
+     * აჭერდა — კალათაში ორი ცალი ხვდებოდა (2026-09-17, ცოცხალი ტესტი).
+     */
+    inCartQty: string;
     specs: string;
     /** ვიდეოს ბლოკის სათაური პროდუქტის გვერდზე */
     video: string;
@@ -102,12 +108,19 @@ export type UiStrings = {
     namePlaceholder: string;
     phone: string;
     phonePlaceholder: string;
+    /**
+     * ნომრის წესი ველის ქვეშ.
+     *
+     * ⚠ წესი წინასწარ ეწერება და არა შეცდომის სახით: ადამიანმა ჯერ
+     * უნდა იცოდეს, რა ელოდება, და მერე შეცდეს — და არა პირიქით.
+     */
+    phoneHint: string;
+    phoneInvalid: string;
     submit: string;
     sending: string;
     successTitle: string;
     successText: string;
     error: string;
-    invalidPhone: string;
     /** ჩექბოქსი: ტექსტი, ბმულის ტექსტი და შეცდომა */
     consent: string;
     consentLink: string;
@@ -144,9 +157,26 @@ export type UiStrings = {
     maxAvailable: string;
     /** ნავიგაციის ნიშნული, ეკრანის წამკითხველისთვის */
     openCart: string;
+    /**
+     * ნავიგაციის მინი-კალათა.
+     *
+     * ⚠ არსებობს იმიტომ, რომ „კატალოგში დაბრუნებაზე“ დაჭერის შემდეგ
+     * მყიდველს ეგონა, არჩეული ნივთი დაკარგა — ხატულაზე პატარა ციფრი
+     * საკმარისი მინიშნება არ იყო.
+     */
+    previewTitle: string;
+    /** „კიდევ {n}“ — როცა სია იჭრება */
+    previewMore: string;
+    /** ჯამი მინი-კალათაში */
+    previewSubtotal: string;
+    previewClose: string;
   };
   checkout: {
     title: string;
+    /** ნაბიჯების ზოლი: კალათა → მონაცემები → გადახდა */
+    stepCart: string;
+    stepDetails: string;
+    stepPayment: string;
     contactTitle: string;
     name: string;
     namePlaceholder: string;
@@ -154,6 +184,9 @@ export type UiStrings = {
     phonePlaceholder: string;
     email: string;
     emailOptional: string;
+    /** იგივე წესი, რაც ლიდის ფორმას — ერთი და იგივე `lib/phone.ts` */
+    phoneHint: string;
+    phoneInvalid: string;
     deliveryTitle: string;
     region: string;
     regionPlaceholder: string;
@@ -345,8 +378,8 @@ const UI: Record<Locale, UiStrings> = {
       sku: "არტიკული",
       requestQuote: "მოითხოვე შეთავაზება",
       addToCart: "კალათაში დამატება",
-      addedToCart: "კალათაშია",
       goToCart: "კალათის ნახვა",
+      inCartQty: "კალათაშია {n} ცალი",
       specs: "მახასიათებლები",
       video: "ვიდეო",
       description: "აღწერა",
@@ -398,12 +431,13 @@ const UI: Record<Locale, UiStrings> = {
       namePlaceholder: "თქვენი სახელი",
       phone: "ტელეფონი",
       phonePlaceholder: "5XX XX XX XX",
+      phoneHint: "ქართული მობილური — 9 ციფრი, იწყება 5-ით",
+      phoneInvalid: "ნომერი არასრულია. ქართული მობილური 9 ციფრია და 5-ით იწყება.",
       submit: "მოთხოვნის გაგზავნა",
       sending: "იგზავნება...",
       successTitle: "მოთხოვნა წარმატებით გაიგზავნა",
       successText: "ჩვენი წარმომადგენელი უმოკლეს ვადაში დაგიკავშირდებათ.",
       error: "გაგზავნა ვერ მოხერხდა. გთხოვთ, სცადოთ ხელახლა.",
-      invalidPhone: "გთხოვთ, შეიყვანოთ სწორი მობილურის ნომერი",
       consent: "ვეთანხმები",
       consentLink: "წესებსა და პირობებს",
       consentRequired: "მოთხოვნის გასაგზავნად საჭიროა წესებზე დათანხმება",
@@ -429,14 +463,23 @@ const UI: Record<Locale, UiStrings> = {
       issuePriceChanged: "ფასი შეიცვალა მას შემდეგ, რაც კალათაში დაამატეთ.",
       maxAvailable: "მარაგშია {n}",
       openCart: "კალათის გახსნა",
+      previewTitle: "თქვენი კალათა",
+      previewMore: "და კიდევ {n}",
+      previewSubtotal: "ჯამი",
+      previewClose: "დახურვა",
     },
     checkout: {
       title: "შეკვეთის გაფორმება",
+      stepCart: "კალათა",
+      stepDetails: "მონაცემები",
+      stepPayment: "გადახდა",
       contactTitle: "საკონტაქტო მონაცემები",
       name: "სახელი და გვარი",
       namePlaceholder: "მაგ. გიორგი ბერიძე",
       phone: "ტელეფონი",
       phonePlaceholder: "5XX XX XX XX",
+      phoneHint: "ქართული მობილური — 9 ციფრი, იწყება 5-ით",
+      phoneInvalid: "ნომერი არასრულია. ქართული მობილური 9 ციფრია და 5-ით იწყება.",
       email: "ელფოსტა",
       emailOptional: "არასავალდებულო",
       deliveryTitle: "მიწოდების მისამართი",
@@ -609,8 +652,8 @@ const UI: Record<Locale, UiStrings> = {
       sku: "SKU",
       requestQuote: "Request a quote",
       addToCart: "Add to cart",
-      addedToCart: "In cart",
       goToCart: "View cart",
+      inCartQty: "In cart: {n}",
       specs: "Specifications",
       video: "Video",
       description: "Description",
@@ -662,12 +705,13 @@ const UI: Record<Locale, UiStrings> = {
       namePlaceholder: "Your name",
       phone: "Phone number",
       phonePlaceholder: "5XX XX XX XX",
+      phoneHint: "Georgian mobile — 9 digits, starts with 5",
+      phoneInvalid: "The number is incomplete. A Georgian mobile has 9 digits and starts with 5.",
       submit: "Submit request",
       sending: "Sending...",
       successTitle: "Request sent successfully",
       successText: "Our team will contact you shortly.",
       error: "Failed to send request. Please try again.",
-      invalidPhone: "Please enter a valid phone number",
       consent: "I agree to the",
       consentLink: "terms and conditions",
       consentRequired: "Please accept the terms and conditions to send the request",
@@ -693,14 +737,23 @@ const UI: Record<Locale, UiStrings> = {
       issuePriceChanged: "The price changed after you added this item to the cart.",
       maxAvailable: "{n} in stock",
       openCart: "Open cart",
+      previewTitle: "Your cart",
+      previewMore: "and {n} more",
+      previewSubtotal: "Subtotal",
+      previewClose: "Close",
     },
     checkout: {
       title: "Checkout",
+      stepCart: "Cart",
+      stepDetails: "Details",
+      stepPayment: "Payment",
       contactTitle: "Contact details",
       name: "Full name",
       namePlaceholder: "e.g. Giorgi Beridze",
       phone: "Phone",
       phonePlaceholder: "5XX XX XX XX",
+      phoneHint: "Georgian mobile — 9 digits, starts with 5",
+      phoneInvalid: "The number is incomplete. A Georgian mobile has 9 digits and starts with 5.",
       email: "Email",
       emailOptional: "optional",
       deliveryTitle: "Delivery address",
@@ -873,8 +926,8 @@ const UI: Record<Locale, UiStrings> = {
       sku: "Артикул",
       requestQuote: "Запросить предложение",
       addToCart: "В корзину",
-      addedToCart: "В корзине",
       goToCart: "Посмотреть корзину",
+      inCartQty: "В корзине: {n}",
       specs: "Характеристики",
       video: "Видео",
       description: "Описание",
@@ -927,12 +980,13 @@ const UI: Record<Locale, UiStrings> = {
       namePlaceholder: "Имя и фамилия",
       phone: "Номер телефона",
       phonePlaceholder: "5XX XX XX XX",
+      phoneHint: "Грузинский мобильный — 9 цифр, начинается с 5",
+      phoneInvalid: "Номер неполный. Грузинский мобильный — 9 цифр и начинается с 5.",
       submit: "Отправить заявку",
       sending: "Отправка...",
       successTitle: "Заявка успешно принята",
       successText: "Наш менеджер свяжется с вами в ближайшее время.",
       error: "Не удалось отправить заявку. Пожалуйста, попробуйте снова.",
-      invalidPhone: "Пожалуйста, введите корректный номер телефона",
       consent: "Я согласен с",
       consentLink: "правилами и условиями",
       consentRequired: "Чтобы отправить запрос, примите правила и условия",
@@ -958,14 +1012,23 @@ const UI: Record<Locale, UiStrings> = {
       issuePriceChanged: "Цена изменилась после того, как вы добавили товар в корзину.",
       maxAvailable: "В наличии {n}",
       openCart: "Открыть корзину",
+      previewTitle: "Ваша корзина",
+      previewMore: "и ещё {n}",
+      previewSubtotal: "Итого",
+      previewClose: "Закрыть",
     },
     checkout: {
       title: "Оформление заказа",
+      stepCart: "Корзина",
+      stepDetails: "Данные",
+      stepPayment: "Оплата",
       contactTitle: "Контактные данные",
       name: "Имя и фамилия",
       namePlaceholder: "напр. Гиорги Беридзе",
       phone: "Телефон",
       phonePlaceholder: "5XX XX XX XX",
+      phoneHint: "Грузинский мобильный — 9 цифр, начинается с 5",
+      phoneInvalid: "Номер неполный. Грузинский мобильный — 9 цифр и начинается с 5.",
       email: "Эл. почта",
       emailOptional: "необязательно",
       deliveryTitle: "Адрес доставки",

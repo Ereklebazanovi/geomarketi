@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { REGION_NAMES } from "@/content/regions";
 import CredoLogo from "@/components/payments/CredoLogo";
+import { formatGeorgianPhone } from "@/lib/phone";
 import { formatPrice, isLocale, t } from "@/lib/i18n";
 import { getOrderByPublicToken } from "@/lib/order-data";
 import { strings } from "@/lib/ui-strings";
@@ -160,7 +161,7 @@ export default async function OrderPage({ params }: PageProps<"/[locale]/orders/
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <Box label={s.order.customer} value={`${order.customer.name}, ${order.customer.phone}`} />
+        <Box label={s.order.customer} value={`${order.customer.name}, ${formatGeorgianPhone(order.customer.phone)}`} />
         <Box
           label={s.order.delivery}
           value={[

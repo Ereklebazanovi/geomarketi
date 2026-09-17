@@ -303,7 +303,12 @@ export default function SearchSuggest({ locale }: { locale: Locale }) {
                           {product.brand}
                         </span>
                       )}
-                      <span className="block truncate text-sm text-ink">
+                      {/*
+                        ⚠ ორი ხაზი და არა `truncate`: ერთხაზიანი ჭრა
+                        სათაურის ბოლოს კარგავდა, სადაც ფაუნდერები
+                        საჩუქრის პირობას წერენ.
+                      */}
+                      <span className="line-clamp-2 block text-sm text-ink">
                         {t(product.title, locale)}
                       </span>
                     </span>

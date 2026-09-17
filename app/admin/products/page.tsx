@@ -207,7 +207,15 @@ export default function AdminProductsPage() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-ink">{row.title.ka}</p>
+                {/*
+                  ⚠ პანელში სია მკვრივი უნდა იყოს, ამიტომ ჭრა რჩება —
+                  სამაგიეროდ სრული დასახელება `title`-ში ზის და კურსორის
+                  შეჩერებაზე ჩანს. ფაუნდერები სათაურშივე წერენ საჩუქრის
+                  პირობას და მისი გადამოწმება პანელიდანაც უნდა შეიძლებოდეს.
+                */}
+                <p className="truncate text-sm font-medium text-ink" title={row.title.ka}>
+                  {row.title.ka}
+                </p>
                 <p className="truncate text-xs text-muted">
                   {categoryNames.get(row.categoryId) ?? "კატეგორიის გარეშე"}
                   {!row.inStock && " · არ არის მარაგში"}

@@ -47,8 +47,16 @@ export default function Footer({
   ].filter((x) => x.href);
 
   return (
-    <footer className="mt-auto border-t border-border bg-surface">
-      <div className="mx-auto max-w-7xl px-4 py-10">
+    /*
+      ⚠ ფონი `surface-alt`-ია და არა `surface`, კიდე კი `border-strong`.
+
+      ადრე ფუთერი სუფთა თეთრი იყო, გვერდის ფონი კი ღია ნაცრისფერი —
+      კონტრასტი იმდენად სუსტი, რომ კალათის გვერდზე შიგთავსი და ფუთერი
+      ერთმანეთში გადადიოდა და მყიდველს არ ესმოდა, სად მთავრდებოდა
+      კალათა (2026-09-17, ცოცხალი ტესტი).
+    */
+    <footer className="mt-auto border-t-2 border-border-strong bg-surface-alt">
+      <div className="mx-auto max-w-7xl px-4 py-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <span className="flex items-center gap-2">

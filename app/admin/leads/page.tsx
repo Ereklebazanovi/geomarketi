@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { Check, ExternalLink, Inbox, Loader2, Phone, RotateCcw, Trash2 } from "lucide-react";
 import { db } from "@/lib/firebase";
+import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
 import type { LeadStatus } from "@/types";
 
 type Row = {
@@ -167,11 +168,11 @@ export default function AdminLeadsPage() {
                   </div>
 
                   <a
-                    href={`tel:${row.phone}`}
+                    href={toTelHref(row.phone)}
                     className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
                   >
                     <Phone className="h-3.5 w-3.5" />
-                    {row.phone}
+                    {formatGeorgianPhone(row.phone)}
                   </a>
 
                   {row.productTitle && (

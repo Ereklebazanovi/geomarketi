@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ImageOff, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ImageOff, Minus, Plus, Trash2, Truck } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
@@ -222,7 +222,10 @@ export default function CartClient({ locale }: { locale: Locale }) {
               ოპერატორთან ათანხმებინებს — „წინასწარ შეუთანხმებელი გადასახადი
               არ დაგერიცხებათ". მდუმარე `subtotal` საბოლოო თანხად წაიკითხებოდა.
             */}
-            <p className="mt-2 text-sm text-muted">{s.cart.deliveryNote}</p>
+            <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted">
+              <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {s.cart.deliveryNote}
+            </p>
 
             <Link
               href={`/${locale}/checkout`}
@@ -258,6 +261,33 @@ export default function CartClient({ locale }: { locale: Locale }) {
               </button>
             </div>
           </aside>
+
+          {/*
+            ⚠ მობილურის მუდმივი ზოლი. გრძელ კალათაზე „შეკვეთის გაფორმება"
+            ეკრანიდან ქრებოდა და მყიდველს სქროლი უწევდა უკან — დესკტოპზე
+            ამას `lg:sticky` აგვარებს, მობილურზე კი sticky სვეტი არ
+            არსებობს, რადგან ბლოკები ერთმანეთის ქვეშ დგას.
+
+            ⚠ `env(safe-area-inset-bottom)` iPhone-ის ჟესტების ზოლისთვისაა:
+            მის გარეშე ღილაკი სისტემის ხაზს ედება და დაჭერა არ გამოდის.
+          */}
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-4 pt-3 backdrop-blur lg:hidden [padding-bottom:calc(0.75rem+env(safe-area-inset-bottom))]">
+            <div className="mx-auto flex max-w-7xl items-center gap-4">
+              <div className="min-w-0">
+                <p className="text-2xs text-muted">{s.cart.subtotal}</p>
+                <p className="text-xl font-semibold tracking-tight text-ink">
+                  {formatPrice(view.subtotal, locale)}
+                </p>
+              </div>
+
+              <Link
+                href={`/${locale}/checkout`}
+                className="ml-auto shrink-0 rounded-md bg-accent px-6 py-3 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+              >
+                {s.cart.checkout}
+              </Link>
+            </div>
+          </div>
         </div>
       )}
     </Shell>
@@ -266,7 +296,11 @@ export default function CartClient({ locale }: { locale: Locale }) {
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
+    /*
+      ⚠ ქვედა padding მობილურზე გაზრდილია: ფიქსირებული ზოლი გვერდის
+      ბოლო ბლოკს ფარავდა და „კალათის გასუფთავება" ხელმიუწვდომელი ხდებოდა.
+    */
+    <div className="mx-auto max-w-7xl px-4 pb-28 pt-8 lg:pb-8">
       <h1 className="font-display mb-5 text-2xl text-ink lg:text-3xl">{title}</h1>
       {children}
     </div>
@@ -310,9 +344,18 @@ function Row({
       </Link>
 
       <div className="min-w-0 flex-1">
+        {/*
+          ⚠ დასახელება **სრულად** ჩანს და არ იჭრება.
+
+          აქ `line-clamp-2` იდო. ფაუნდერები სათაურშივე წერენ
+          „+ საჩუქრად მოყვება …", ანუ სწორედ ის ნაწილი იკარგებოდა,
+          რომელიც ყიდის — და მობილურზე ეს 2026-09-17-ს ცოცხალ ტესტზე
+          ნათლად გამოჩნდა. გრძელი სათაური ხაზს აგრძელებს და ეს ჯობია,
+          ვიდრე დაფარული პირობა.
+        */}
         <Link
           href={`/${locale}/products/${line.slug}`}
-          className="line-clamp-2 text-base text-ink transition-colors hover:text-accent"
+          className="block text-base leading-snug text-ink transition-colors hover:text-accent"
         >
           {title}
         </Link>

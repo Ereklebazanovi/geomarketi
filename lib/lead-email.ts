@@ -1,5 +1,6 @@
 import "server-only";
 import { escapeHtml, sendEmail, type EmailResult } from "@/lib/email";
+import { formatGeorgianPhone } from "@/lib/phone";
 import { SITE_URL } from "@/lib/site";
 import type { Lead } from "@/types";
 
@@ -29,7 +30,7 @@ export type LeadEmailResult = EmailResult;
 
 function buildHtml(lead: LeadEmailInput, receivedAt: Date): string {
   const name = escapeHtml(lead.name);
-  const phone = escapeHtml(lead.phone);
+  const phone = escapeHtml(formatGeorgianPhone(lead.phone));
   const title = escapeHtml(lead.productTitle || "პროდუქტი მითითებული არ არის");
   const productUrl = lead.productId
     ? `${SITE_URL}/ka/products/${encodeURIComponent(lead.productId)}`
@@ -82,7 +83,7 @@ function buildText(lead: LeadEmailInput, receivedAt: Date): string {
     "ახალი მოთხოვნა საიტიდან",
     "",
     `სახელი: ${lead.name}`,
-    `ტელეფონი: ${lead.phone}`,
+    `ტელეფონი: ${formatGeorgianPhone(lead.phone)}`,
     `პროდუქტი: ${lead.productTitle || "მითითებული არ არის"}`,
     lead.productId ? `ბმული: ${SITE_URL}/ka/products/${lead.productId}` : "",
     `ენა: ${lead.locale}`,
@@ -109,7 +110,7 @@ export async function sendLeadEmail(
 
   return sendEmail({
     to,
-    subject: `ახალი მოთხოვნა: ${lead.name}, ${lead.phone}`,
+    subject: `ახალი მოთხოვნა: ${lead.name}, ${formatGeorgianPhone(lead.phone)}`,
     html: buildHtml(lead, receivedAt),
     text: buildText(lead, receivedAt),
   });

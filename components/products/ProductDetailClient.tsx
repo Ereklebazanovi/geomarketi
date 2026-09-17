@@ -4,16 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   ImageOff,
   MessageCircle,
+  Minus,
   Phone,
+  Plus,
   ShoppingCart,
   Truck,
 } from "lucide-react";
 import { DELIVERY_FACTS } from "@/content/delivery-facts";
 import { useCart } from "@/lib/cart-context";
+import { MAX_CART_QTY } from "@/types";
 import { displayCase, formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
@@ -49,9 +53,28 @@ export default function ProductDetailClient({
   const video = videoEmbed(product.videoUrl);
   const [activeImage, setActiveImage] = useState(0);
   const [leadOpen, setLeadOpen] = useState(false);
-  const [added, setAdded] = useState(false);
 
-  const { add } = useCart();
+  const { add, lines, setQty } = useCart();
+
+  /*
+    ⚠ **მდგომარეობა კალათიდან მოდის და არა ლოკალური `useState`-იდან.**
+
+    ადრე აქ `added` იდო და მხოლოდ ამ სესიაში დაჭერას ახსოვდა. შედეგი
+    2026-09-17-ს ცოცხალ ტესტზე გამოჩნდა: მყიდველი კალათიდან პროდუქტზე
+    გადადიოდა, იქ ისევ „კალათაში დამატებას" ხედავდა, აჭერდა — და
+    კალათაში ორი ცალი ხვდებოდა. ახლა ღილაკი იმას ამბობს, რაც მართლა ხდება.
+  */
+  const inCart = lines.find((l) => l.productId === product.id)?.qty ?? 0;
+
+  /*
+    ზედა ზღვარი: თუ მარაგის ციფრი ცნობილია, ის; თუ არა — კალათის საერთო
+    ზღვარი. ზუსტ შემოწმებას მაინც სერვერი აკეთებს (`/api/cart/validate`),
+    აქ მხოლოდ იმისთვისაა, რომ „+" უაზროდ არ ირთვებოდეს.
+  */
+  const maxQty =
+    typeof product.stockQty === "number" && product.stockQty > 0
+      ? Math.min(product.stockQty, MAX_CART_QTY)
+      : MAX_CART_QTY;
 
   const title = t(product.title, locale);
   const images = product.images;
@@ -70,7 +93,6 @@ export default function ProductDetailClient({
 
   function handleAddToCart() {
     add(product.id, 1);
-    setAdded(true);
   }
 
   const hasDiscount =
@@ -271,21 +293,61 @@ export default function ProductDetailClient({
             */}
             {canAddToCart ? (
               <>
-                <button
-                  onClick={handleAddToCart}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
-                >
-                  <ShoppingCart className="h-5 w-5" />
-                  {added ? s.product.addedToCart : s.product.addToCart}
-                </button>
-
-                {added && (
-                  <Link
-                    href={`/${locale}/cart`}
-                    className="flex w-full items-center justify-center gap-2 rounded-md border border-accent px-6 py-3 text-base font-medium text-accent transition-colors hover:bg-accent-soft"
+                {inCart === 0 ? (
+                  <button
+                    onClick={handleAddToCart}
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
                   >
-                    {s.product.goToCart}
-                  </Link>
+                    <ShoppingCart className="h-5 w-5" />
+                    {s.product.addToCart}
+                  </button>
+                ) : (
+                  <>
+                    {/*
+                      ⚠ როცა ნივთი უკვე კალათაშია, „დამატების" ღილაკი
+                      **აღარ არსებობს** — მის ადგილს მრიცხველი იკავებს.
+                      სწორედ ეს ღილაკი იწვევდა შემთხვევით დუბლირებას:
+                      მყიდველი კალათიდან ბრუნდებოდა, იმავე წარწერას
+                      ხედავდა და მეორედ აჭერდა.
+                    */}
+                    <div className="flex items-center justify-between gap-3 rounded-md border border-success bg-success-soft px-3 py-2.5">
+                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
+                        <Check className="h-4 w-4 shrink-0 text-success-strong" />
+                        {s.product.inCartQty.replace("{n}", String(inCart))}
+                      </span>
+
+                      <span className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-surface">
+                        <button
+                          type="button"
+                          aria-label={`${s.cart.qty} −`}
+                          onClick={() => setQty(product.id, inCart - 1)}
+                          className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="min-w-9 px-1 text-center text-sm font-semibold text-ink">
+                          {inCart}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`${s.cart.qty} +`}
+                          disabled={inCart >= maxQty}
+                          onClick={() => setQty(product.id, inCart + 1)}
+                          className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/${locale}/cart`}
+                      className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                    >
+                      <ShoppingCart className="h-5 w-5" />
+                      {s.product.goToCart}
+                    </Link>
+                  </>
                 )}
 
                 {/*

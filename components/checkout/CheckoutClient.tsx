@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, ImageOff, MapPin, User, type LucideIcon } from "lucide-react";
 import { REGION_NAMES } from "@/content/regions";
 import CredoLogo from "@/components/payments/CredoLogo";
 import { useCart } from "@/lib/cart-context";
+import Image from "next/image";
 import { formatPrice, t } from "@/lib/i18n";
+import { formatGeorgianPhone, isValidGeorgianMobile } from "@/lib/phone";
 import { strings } from "@/lib/ui-strings";
 import {
   REGION_IDS,
@@ -102,7 +104,12 @@ export default function CheckoutClient({
   function validate(): boolean {
     const next: FieldErrors = {};
     if (!name.trim()) next.name = s.lead.name;
-    if (phone.replace(/\D/g, "").length < 9) next.phone = s.lead.invalidPhone;
+    /*
+      ⚠ იგივე ფუნქცია, რასაც სერვერი იყენებს (`lib/phone.ts`). ადრე აქ
+      „მინიმუმ 9 ციფრი" ედო — ანუ 12 ციფრიც გადიოდა და ქალაქის ნომერიც,
+      რომელზეც არც კურიერი დარეკავს და არც ბანკის SMS მივა.
+    */
+    if (!isValidGeorgianMobile(phone)) next.phone = s.checkout.phoneInvalid;
     if (!region) next.region = s.checkout.regionPlaceholder;
     if (!city.trim()) next.city = s.checkout.city;
     if (!address.trim()) next.address = s.checkout.address;
@@ -296,10 +303,27 @@ export default function CheckoutClient({
   };
 
   return (
-    <Shell title={s.checkout.title}>
-      <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <Shell
+      title={s.checkout.title}
+      steps={
+        <Steps
+          cart={s.checkout.stepCart}
+          details={s.checkout.stepDetails}
+          payment={s.checkout.stepPayment}
+        />
+      }
+    >
+      {/*
+        ⚠ `items-start` sticky-სთვისაა: grid-ში ელემენტი ნაგულისხმევად
+        მთელ სიმაღლეზე იჭიმება და `sticky` ასეთ ბლოკზე არაფერს აკეთებს.
+      */}
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]"
+      >
         <div className="space-y-6">
-          <Section title={s.checkout.contactTitle}>
+          <Section title={s.checkout.contactTitle} icon={User}>
             <Field label={s.checkout.name} error={errors.name} htmlFor="co-name">
               <input
                 id="co-name"
@@ -311,17 +335,41 @@ export default function CheckoutClient({
               />
             </Field>
 
-            <Field label={s.checkout.phone} error={errors.phone} htmlFor="co-phone">
-              <input
-                id="co-phone"
-                type="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={s.checkout.phonePlaceholder}
-                autoComplete="tel"
-                className={inputClass(errors.phone)}
-              />
+            {/*
+              ⚠ ველი თავად ინარჩუნებს ფორმატს და არა ვალიდაცია ბოლოს:
+              `formatGeorgianPhone` ყოველ ასოზე ასწორებს ნაკრებს, ჭრის
+              ზედმეტ ციფრს და აშორებს `+995`-ს, თუ ვინმემ ჩააკოპირა.
+              ანუ არასწორი ფორმატის აკრეფა ფიზიკურად შეუძლებელია —
+              შეცდომა მხოლოდ თვითონ ციფრში შეიძლება დარჩეს.
+
+              ⚠ `+995` ცალკე, ჩაკეტილ ზოლშია და არა ველში: ასე მყიდველი
+              მას ვერც წაშლის და ვერც გააორმაგებს.
+            */}
+            <Field
+              label={s.checkout.phone}
+              error={errors.phone}
+              hint={s.checkout.phoneHint}
+              htmlFor="co-phone"
+            >
+              <div
+                className={`flex items-center overflow-hidden rounded-md border bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 ${
+                  errors.phone ? "border-danger" : "border-border"
+                }`}
+              >
+                <span className="select-none border-r border-border bg-surface-alt px-3 py-2.5 text-base text-muted">
+                  +995
+                </span>
+                <input
+                  id="co-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  value={phone}
+                  onChange={(e) => setPhone(formatGeorgianPhone(e.target.value))}
+                  placeholder={s.checkout.phonePlaceholder}
+                  autoComplete="tel-national"
+                  className="w-full bg-transparent px-3 py-2.5 text-base text-ink outline-none"
+                />
+              </div>
             </Field>
 
             <Field label={`${s.checkout.email} (${s.checkout.emailOptional})`} htmlFor="co-email">
@@ -336,7 +384,7 @@ export default function CheckoutClient({
             </Field>
           </Section>
 
-          <Section title={s.checkout.deliveryTitle}>
+          <Section title={s.checkout.deliveryTitle} icon={MapPin}>
             <Field label={s.checkout.region} error={errors.region} htmlFor="co-region">
               <select
                 id="co-region"
@@ -390,7 +438,7 @@ export default function CheckoutClient({
             </Field>
           </Section>
 
-          <Section title={s.checkout.paymentTitle}>
+          <Section title={s.checkout.paymentTitle} icon={CreditCard}>
             <div className="space-y-2">
               {methods.map((m) => {
                 const blocked = m === "installment" ? installmentBlock : "";
@@ -471,25 +519,60 @@ export default function CheckoutClient({
           </Section>
         </div>
 
-        <aside className="h-fit space-y-4 rounded-md border border-border bg-surface p-5">
+        {/*
+          ⚠ `lg:sticky lg:top-24` — გრძელ ფორმაზე ჯამი და „შეკვეთის
+          დადასტურება" ეკრანიდან არ უნდა გავიდეს. 24 (6rem) ნავიგაციის
+          სიმაღლეზეა აღებული, რომ ბლოკი მის ქვეშ არ შეცურდეს.
+        */}
+        <aside className="h-fit space-y-4 rounded-lg border border-border bg-surface p-5 shadow-card lg:sticky lg:top-24">
           <h2 className="text-base font-medium text-ink">{s.checkout.summaryTitle}</h2>
 
-          <ul className="space-y-2">
+          {/*
+            ⚠ ფოტო და სრული დასახელება, და არა მხოლოდ ტექსტის ხაზი.
+
+            გადახდამდე ბოლო ეკრანია — მყიდველმა თვალით უნდა დაადასტუროს,
+            რომ სწორედ ის ნივთი ყიდულობს. სათაური არ იჭრება იმავე
+            მიზეზით, რაც კალათაზე: საჩუქრის პირობა სათაურშივე წერია.
+          */}
+          <ul className="space-y-3">
             {(cart?.lines ?? []).map((line) => (
-              <li key={line.productId} className="flex justify-between gap-3 text-sm">
-                <span className="min-w-0 text-body">
-                  {t(line.title, locale)}
-                  <span className="text-muted"> × {line.qty}</span>
+              <li key={line.productId} className="flex gap-3">
+                <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded bg-surface-alt">
+                  {line.imageUrl ? (
+                    <Image
+                      src={line.imageUrl}
+                      alt=""
+                      fill
+                      sizes="48px"
+                      className="object-contain p-0.5"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-muted">
+                      <ImageOff className="h-4 w-4" />
+                    </span>
+                  )}
                 </span>
-                <span className="shrink-0 text-ink">{formatPrice(line.lineTotal, locale)}</span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs leading-snug text-body">
+                    {t(line.title, locale)}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {line.qty} × {formatPrice(line.unitPrice, locale)}
+                  </span>
+                </span>
+
+                <span className="shrink-0 text-xs font-semibold text-ink">
+                  {formatPrice(line.lineTotal, locale)}
+                </span>
               </li>
             ))}
           </ul>
 
           <div className="border-t border-border pt-3">
-            <div className="flex justify-between text-base">
-              <span className="text-body">{s.checkout.subtotal}</span>
-              <span className="font-semibold text-ink">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-muted">{s.checkout.subtotal}</span>
+              <span className="text-2xl font-semibold tracking-tight text-ink">
                 {formatPrice(cart?.subtotal ?? 0, locale)}
               </span>
             </div>
@@ -554,25 +637,101 @@ export default function CheckoutClient({
   );
 }
 
+/*
+  ⚠ ფოკუსის რგოლი (`ring`) და არა მხოლოდ კიდის ფერი. მხოლოდ კიდე
+  მობილურზე თითქმის არ ჩანდა და ფორმა „გამორთული" ეჩვენებოდა — სწორედ ეს
+  აძლევდა მყიდველს შეგრძნებას, რომ ბლანკს ავსებს და არა მაღაზიაში ყიდულობს.
+*/
 function inputClass(error?: string): string {
-  return `w-full rounded-md border bg-surface px-3 py-2.5 text-base text-ink outline-none transition-colors focus:border-accent ${
+  return `w-full rounded-md border bg-surface px-3 py-2.5 text-base text-ink outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/15 ${
     error ? "border-danger" : "border-border"
   }`;
 }
 
-function Shell({ title, children }: { title: string; children: React.ReactNode }) {
+function Shell({
+  title,
+  steps,
+  children,
+}: {
+  title: string;
+  /** ნაბიჯების ზოლი — მხოლოდ სრულ ფორმაზე, შუალედურ ეკრანებზე არა */
+  steps?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="font-display mb-5 text-2xl text-ink lg:text-3xl">{title}</h1>
+      <h1 className="font-display mb-4 text-2xl text-ink lg:text-3xl">{title}</h1>
+      {steps}
       {children}
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * „კალათა → მონაცემები → გადახდა".
+ *
+ * ⚠ ორივე წინა ნაბიჯი უკვე გავლილია, ამიტომ ისინი მონიშნულია და არა
+ * უბრალოდ ნაცრისფერი: მყიდველმა უნდა ნახოს, რომ პროცესის ბოლოსკენაა და
+ * არა თავში — გრძელი ფორმა სწორედ ამის გარეშე ჩანს დაუსრულებელი.
+ *
+ * ⚠ ბოლო ნაბიჯი ჯერ **არ არის** მონიშნული: გადახდა შეკვეთის დადასტურების
+ * შემდეგ ხდება და მისი „შესრულებულად" ჩვენება ტყუილი იქნებოდა.
+ */
+function Steps({ cart, details, payment }: { cart: string; details: string; payment: string }) {
+  const items: Array<{ label: string; done: boolean; active: boolean }> = [
+    { label: cart, done: true, active: false },
+    { label: details, done: false, active: true },
+    { label: payment, done: false, active: false },
+  ];
+
   return (
-    <section className="rounded-md border border-border bg-surface p-5">
-      <h2 className="mb-4 text-base font-medium text-ink">{title}</h2>
+    <ol className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      {items.map((item, i) => (
+        <li key={item.label} className="flex items-center gap-2">
+          {i > 0 && <span className="text-border-strong">→</span>}
+          <span
+            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 ${
+              item.active
+                ? "bg-accent-soft font-medium text-accent"
+                : item.done
+                  ? "text-success-strong"
+                  : "text-muted"
+            }`}
+          >
+            {item.done && <Check className="h-3 w-3" />}
+            {item.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * ფორმის ბლოკი.
+ *
+ * ⚠ ხატულა დეკორაცია არ არის: სამი თეთრი ბარათი ერთმანეთის ქვეშ,
+ * მხოლოდ ტექსტური სათაურებით, ვიზუალურად ერთ გრძელ ბლანკად იკითხებოდა.
+ * ხატულა თითოეულს საკუთარ სახეს აძლევს და თვალს სექციებს შორის
+ * გადასვლაში ეხმარება.
+ */
+function Section({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
+      <h2 className="mb-4 flex items-center gap-2.5 text-base font-medium text-ink">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+          <Icon className="h-4 w-4" />
+        </span>
+        {title}
+      </h2>
       <div className="space-y-4">{children}</div>
     </section>
   );
@@ -581,11 +740,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({
   label,
   error,
+  hint,
   htmlFor,
   children,
 }: {
   label: string;
   error?: string;
+  /**
+   * წესი ველის ქვეშ.
+   *
+   * ⚠ შეცდომის გამოჩენისას ქრება: ორივე ერთად ორ სტრიქონს დებდა
+   * ერთმანეთის ქვეშ და მნიშვნელოვანი (შეცდომა) მეორე ხდებოდა.
+   */
+  hint?: string;
   htmlFor: string;
   children: React.ReactNode;
 }) {
@@ -595,7 +762,11 @@ function Field({
         {label}
       </label>
       {children}
-      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
+      {error ? (
+        <p className="mt-1 text-sm text-danger">{error}</p>
+      ) : hint ? (
+        <p className="mt-1 text-xs text-muted">{hint}</p>
+      ) : null}
     </div>
   );
 }

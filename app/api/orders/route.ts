@@ -7,7 +7,8 @@ import { isLocale } from "@/lib/i18n";
 import { mapPaymentSettings } from "@/lib/mappers";
 import { getOrderById } from "@/lib/order-data";
 import { sendOrderEmails } from "@/lib/order-email";
-import { hasEnoughDigits, isValidIdempotencyKey, str } from "@/lib/orders";
+import { isValidIdempotencyKey, str } from "@/lib/orders";
+import { isValidGeorgianMobile, toStoredPhone } from "@/lib/phone";
 import { pickProvider } from "@/lib/payments/registry";
 import { clientIp, rateLimiter } from "@/lib/rate-limit";
 import { consumeQuota } from "@/lib/rate-limit-store";
@@ -84,7 +85,13 @@ export async function POST(request: Request) {
   const locale = isLocale(customerInput.locale) ? customerInput.locale : DEFAULT_LOCALE;
 
   if (!name) return bad("სახელი აუცილებელია");
-  if (!hasEnoughDigits(phone)) return bad("ტელეფონის ნომერი არასწორია");
+  /*
+    ⚠ წესი `lib/phone.ts`-შია და აქ არ მეორდება: ფორმა იმავე ფუნქციას
+    იყენებს, ანუ ეკრანზე დაშვებული ნომერი სერვერზეც გაივლის. ორი ასლი
+    ჩუმად დაშორდებოდა და შეუსაბამობა მხოლოდ მაშინ გამოჩნდებოდა, როცა
+    ვიზიტორს ფორმა გაუვიდა და შეკვეთა უარყოფილი აღმოჩნდა.
+  */
+  if (!isValidGeorgianMobile(phone)) return bad("ტელეფონის ნომერი არასწორია");
 
   const deliveryInput = (b.delivery ?? {}) as Record<string, unknown>;
   const region = REGION_IDS.find((r) => r === deliveryInput.region);
@@ -172,7 +179,12 @@ export async function POST(request: Request) {
       now,
       customer: {
         name,
-        phone,
+        /*
+          ⚠ ნომერი ნორმალიზებული ინახება (`995555123456`) და არა ისე,
+          როგორც აკრიფეს: სხვაგვარად ერთი და იგივე ადამიანი ორ ჩანაწერად
+          გამოჩნდებოდა და პანელის ძებნაც ვერც ერთს ვერ იპოვიდა.
+        */
+        phone: toStoredPhone(phone),
         ...(email ? { email } : {}),
         locale,
         termsVersion: LEGAL_UPDATED_AT,

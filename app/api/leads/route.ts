@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { isLocale } from "@/lib/i18n";
+import { isValidGeorgianMobile, toStoredPhone } from "@/lib/phone";
 import { sendLeadEmail } from "@/lib/lead-email";
 import { getSiteSettings } from "@/lib/server-data";
 import { LEGAL_UPDATED_AT } from "@/content/legal";
@@ -22,7 +23,6 @@ const MAX_NAME = 100;
 const MAX_PHONE = 30;
 const MAX_TITLE = 200;
 const MAX_ID = 200;
-const MIN_PHONE_DIGITS = 9; // ქართული ნომერი 9 ციფრია, საერთაშორისო მეტი
 
 /*
   მარტივი rate limit მეხსიერებაში.
@@ -94,7 +94,13 @@ export async function POST(request: Request) {
   if (!name) {
     return Response.json({ error: "სახელი აუცილებელია" }, { status: 400 });
   }
-  if (phone.replace(/\D/g, "").length < MIN_PHONE_DIGITS) {
+  /*
+    ⚠ იგივე წესი, რაც შეკვეთას აქვს (`lib/phone.ts`). ადრე აქ თავისი ასლი
+    იდო („მინიმუმ 9 ციფრი") და ნებისმიერ ცხრანიშნა რიცხვს უშვებდა — ანუ
+    ლიდი შეიძლებოდა დაურეკავი ნომრით შემოსულიყო და ეს მხოლოდ მაშინ
+    გამოჩენილიყო, როცა ოპერატორი დარეკავდა.
+  */
+  if (!isValidGeorgianMobile(phone)) {
     return Response.json({ error: "ტელეფონის ნომერი არასწორია" }, { status: 400 });
   }
 
@@ -112,7 +118,8 @@ export async function POST(request: Request) {
   */
   const lead = {
     name,
-    phone,
+    // ერთი ფორმა ბაზაში — იხ. `toStoredPhone`
+    phone: toStoredPhone(phone),
     productId,
     productTitle,
     status: "new" as const,

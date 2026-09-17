@@ -5,7 +5,6 @@ import {
   appendEvent,
   externalOrderCode,
   formatOrderNumber,
-  hasEnoughDigits,
   isBankSafeCode,
   isValidIdempotencyKey,
   MAX_EVENT_RAW,
@@ -79,12 +78,10 @@ test("newPublicToken გამოუცნობია და ყოველ �
   assert.equal(seen.size, 200);
 });
 
-test("hasEnoughDigits ითვლის მხოლოდ ციფრებს", () => {
-  assert.ok(hasEnoughDigits("+995 555 12 34 56"));
-  assert.ok(hasEnoughDigits("555123456"));
-  assert.equal(hasEnoughDigits("55512345"), false);
-  assert.equal(hasEnoughDigits("+995-(--)"), false);
-});
+/*
+  ⚠ ტელეფონის ტესტები `tests/phone.test.mts`-ში გადავიდა, როცა წესი
+  `lib/phone.ts`-ში გაერთიანდა (2026-09-17).
+*/
 
 test("str ჭრის და ასუფთავებს", () => {
   assert.equal(str("  გიორგი  ", 100), "გიორგი");

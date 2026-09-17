@@ -303,3 +303,83 @@ test("არარსებული შეკვეთა შეცდომა
   const result = await startPayment(db, "no-such-order", () => provider, NOW);
   assert.equal(result.kind, "failed");
 });
+
+// ── ხელახალი მცდელობა პანელიდან (`force`) ──
+
+test("force: ახალი კოდი და ახალი ბმული, ძველი მცდელობა რჩება", async () => {
+  /*
+    ⚠ სცენარი ცოცხალია და არა თეორიული. 2026-09-17-ს, პირველივე ნამდვილ
+    შეკვეთაზე, კრედომ თანხმობის ეკრანზე დააბრუნა
+    `NOTIFICATIONS.ORDER_IS_ALREADY_RECEIVED`, სტატუსის API კი 36 წუთის
+    შემდეგაც `404 no data` — ბმული მკვდარი აღმოჩნდა. ერთადერთი გამოსავალი
+    ახალი `orderCode`-ია.
+  */
+  const orderId = await makeOrder();
+  const { provider, state } = stubProvider();
+
+  await startPayment(db, orderId, () => provider, NOW);
+  const retry = await startPayment(db, orderId, () => provider, NOW + 1000, {
+    force: true,
+    source: "admin",
+  });
+
+  assert.equal(retry.kind, "redirect");
+  if (retry.kind === "redirect") {
+    assert.equal(retry.reused, false);
+    assert.equal(retry.externalOrderCode, "GM26090042A2", "მეორე მცდელობას A2 აქვს");
+  }
+
+  assert.equal(state.calls, 2, "პროვაიდერი მეორედ გამოიძახა");
+
+  const payment = await readPayment(orderId);
+  assert.equal(payment.attempts.length, 2, "ძველი მცდელობა ისტორიაში რჩება");
+  assert.equal(payment.attempts[0].externalOrderCode, "GM26090042A1");
+  assert.equal(payment.attempts[1].externalOrderCode, "GM26090042A2");
+  assert.equal(payment.externalOrderCode, "GM26090042A2", "აქტიური კოდი განახლდა");
+  assert.equal(payment.events.at(-1)!.source, "admin", "ჩანაწერი პანელიდანაა");
+});
+
+test("force: ცოცხალ განაცხადზე ახალი მცდელობა აკრძალულია", async () => {
+  /*
+    ⚠ ეს დაცვა ფულზე დგას. `approved` ნიშნავს, რომ ბანკმა კრედიტი უკვე
+    დაამტკიცა, `committed` — რომ ხელშეკრულება ხელმოწერილია. მეორე
+    განაცხადი ერთსა და იმავე ადამიანზე ორ საკრედიტო ჩანაწერს შექმნიდა.
+  */
+  for (const status of ["approved", "committed"] as const) {
+    const orderId = await makeOrder({
+      status,
+      redirectUrl: "https://ganvadeba.test/installment/1",
+      externalOrderCode: "GM26090042A1",
+    });
+    const { provider, state } = stubProvider();
+
+    const result = await startPayment(db, orderId, () => provider, NOW, { force: true });
+
+    assert.equal(result.kind, "unavailable", `${status}: უარი უნდა თქვას`);
+    assert.equal(state.calls, 0, `${status}: ბანკს ზარი არ წასულა`);
+  }
+});
+
+test("force: დასრულებულ გადახდაზე ახალი მცდელობა აკრძალულია", async () => {
+  const orderId = await makeOrder({
+    status: "cancelled",
+    redirectUrl: "https://ganvadeba.test/installment/1",
+    externalOrderCode: "GM26090042A1",
+  });
+  const { provider, state } = stubProvider();
+
+  const result = await startPayment(db, orderId, () => provider, NOW, { force: true });
+
+  assert.equal(result.kind, "unavailable");
+  assert.equal(state.calls, 0);
+});
+
+test("force: კურიერთან გადახდაზე ბანკს არაფერი ეგზავნება", async () => {
+  const orderId = await makeOrder({ method: "cash_on_delivery" });
+  const { provider, state } = stubProvider();
+
+  const result = await startPayment(db, orderId, () => provider, NOW, { force: true });
+
+  assert.equal(result.kind, "not_needed");
+  assert.equal(state.calls, 0);
+});
