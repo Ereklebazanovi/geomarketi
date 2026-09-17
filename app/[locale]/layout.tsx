@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import { GSC_VERIFICATION } from "@/lib/analytics";
 import { getCategories, getSiteSettings } from "@/lib/server-data";
 import Navbar from "@/components/layout/Navbar";
+import PageTransition from "@/components/layout/PageTransition";
 import PwaSetup from "@/components/layout/PwaSetup";
 import Footer from "@/components/layout/Footer";
 import Analytics from "@/components/layout/Analytics";
@@ -138,7 +139,15 @@ export default async function LocaleRootLayout({ children, params }: LayoutProps
       <body className="flex min-h-full flex-col">
         <LocaleProvider initialLocale={locale}>
           <Navbar categories={categories} settings={settings} />
-          <main className="flex-1">{children}</main>
+          {/*
+            ⚠ ანიმაცია მხოლოდ `main`-ს ეხება და არა ნავიგაციას/ფუთერს:
+            ისინი ყველა გვერდზე ერთნაირია და მათი ციმციმი გადასვლას
+            „გადატვირთვად" აქცევდა. სწორედ ეს განასხვავებს გლუვ გადასვლას
+            გვერდის ხელახლა ჩატვირთვისგან.
+          */}
+          <main className="flex-1">
+            <PageTransition>{children}</PageTransition>
+          </main>
           <Footer categories={categories} settings={settings} locale={locale} />
           <PwaSetup locale={locale} />
           <Analytics />

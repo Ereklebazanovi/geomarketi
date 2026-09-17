@@ -355,7 +355,12 @@ function Row({
         */}
         <Link
           href={`/${locale}/products/${line.slug}`}
-          className="block text-base leading-snug text-ink transition-colors hover:text-accent"
+          /*
+            ⚠ `break-words` სწორედ იმიტომ, რომ ჭრა მოვხსენით: გრძელი
+            უწყვეტი მოდელის კოდი (ჰარესა და დეფისის გარეშე) ბარათს
+            გააგანიერებდა და მთელ გვერდს ჰორიზონტალურად აქროლებდა.
+          */
+          className="block break-words text-base leading-snug text-ink transition-colors hover:text-accent"
         >
           {title}
         </Link>

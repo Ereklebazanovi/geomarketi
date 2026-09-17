@@ -313,10 +313,24 @@ export default function ProductGrid({
       </aside>
 
       <div className="min-w-0 flex-1">
-        <div className="mb-4 flex items-center gap-3">
+        {/*
+          ⚠ `flex-wrap` სავალდებულოა და არა გემოვნების საკითხი.
+
+          სამი ელემენტი — ფილტრის ღილაკი (~120px), „ნაპოვნია: N"
+          (`whitespace-nowrap`, ~95px) და სორტირების `select`, რომლის
+          სიგანესაც ყველაზე გრძელი `option` კარნახობს (~160px) — ჯამში
+          375px-იან ეკრანს (iPhone SE) აჭარბებდა. არც ერთი მათგანი არ
+          იკუმშებოდა, ამიტომ ზედმეტი სიგანე **მთელ დოკუმენტს** გადაეცემოდა:
+          გვერდი ჰორიზონტალურად ქროლავდა და მარჯვნივ ცარიელი ზოლი ჩნდებოდა
+          (2026-09-17, ცოცხალი ეკრანი).
+
+          ახლა `select` საჭიროებისას ახალ ხაზზე გადადის და `ml-auto` მას
+          მარჯვნივ ტოვებს.
+        */}
+        <div className="mb-4 flex flex-wrap items-center gap-3">
           <button
             onClick={() => setPanelOpen(true)}
-            className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent lg:hidden"
+            className="flex shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" />
             {s.catalog.filters}
@@ -327,14 +341,14 @@ export default function ProductGrid({
             )}
           </button>
 
-          <span className="whitespace-nowrap text-sm text-muted">
+          <span className="shrink-0 whitespace-nowrap text-sm text-muted">
             {s.catalog.found}: {visible.length}
           </span>
 
           <select
             value={sort}
             onChange={(e) => update({ sort: e.target.value as SortKey })}
-            className="ml-auto rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none transition-colors focus:border-accent"
+            className="ml-auto max-w-full rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none transition-colors focus:border-accent"
             aria-label={s.catalog.sort}
           >
             <option value="newest">{s.catalog.sortNewest}</option>
