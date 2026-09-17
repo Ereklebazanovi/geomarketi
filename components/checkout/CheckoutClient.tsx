@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { REGION_NAMES } from "@/content/regions";
+import CredoLogo from "@/components/payments/CredoLogo";
 import { useCart } from "@/lib/cart-context";
 import { formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
@@ -416,9 +417,17 @@ export default function CheckoutClient({
                     />
 
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
+                      {/*
+                        ⚠ ლოგო ბანკის სახელს ცვლის და არ ემატება: „განვადება
+                        · კრედო ბანკი [ლოგო]" ერთსა და იმავეს სამჯერ იტყოდა.
+                        `alt` სწორედ ამიტომ ატარებს სახელს — ეკრანის
+                        წამკითხველისთვის ტექსტი აქ ერთადერთი წყაროა.
+                      */}
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="text-base text-ink">{methodLabel[m]}</span>
-                        {m === "installment" && <CredoBadge label={s.checkout.installmentBank} />}
+                        {m === "installment" && (
+                          <CredoLogo height={18} alt={s.checkout.installmentBank} />
+                        )}
                       </span>
 
                       {m === "installment" && !blocked && monthly !== null && (
@@ -542,26 +551,6 @@ export default function CheckoutClient({
         </aside>
       </form>
     </Shell>
-  );
-}
-
-/**
- * პარტნიორი ბანკის ბეიჯი.
- *
- * ⚠ ოფიციალური ლოგო განზრახ **არ არის ჩასმული**. ბანკის სასაქონლო ნიშნის
- * გამოყენება ნებართვას საჭიროებს, მისი ჩამოტვირთვა სხვისი საიტიდან კი
- * არც სამართლებრივად და არც ტექნიკურად სწორი არ არის (CSP გარე სურათებს
- * ისედაც ბლოკავს).
- *
- * როცა თინათინისგან ოფიციალურ ფაილს მიიღებ: ჩააგდე `public/banks/credo.svg`
- * და ქვემოთ სტრიქონი ჩაანაცვლე `<Image>`-ით — დანარჩენი კოდი არ იცვლება.
- */
-function CredoBadge({ label }: { label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-surface px-2 py-0.5 text-xs font-semibold tracking-wide text-ink">
-      <ShieldCheck className="h-3.5 w-3.5 text-success" />
-      {label}
-    </span>
   );
 }
 

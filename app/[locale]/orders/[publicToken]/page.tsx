@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { REGION_NAMES } from "@/content/regions";
+import CredoLogo from "@/components/payments/CredoLogo";
 import { formatPrice, isLocale, t } from "@/lib/i18n";
 import { getOrderByPublicToken } from "@/lib/order-data";
 import { strings } from "@/lib/ui-strings";
@@ -108,7 +109,20 @@ export default async function OrderPage({ params }: PageProps<"/[locale]/orders/
       </p>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
-        <Box label={s.order.paymentStatus} value={paymentLabel(order.payment.status, locale)} />
+        <Box
+          label={s.order.paymentStatus}
+          value={paymentLabel(order.payment.status, locale)}
+          /*
+            ⚠ ბანკის ლოგო მხოლოდ განვადებაზე. მყიდველი ამ გვერდს სწორედ
+            იმისთვის ხსნის, რომ გაიგოს, სად დგას მისი განაცხადი — ლოგო
+            ერთი შეხედვით პასუხობს „ვისთან მაქვს საქმე".
+          */
+          badge={
+            order.payment.method === "installment" ? (
+              <CredoLogo height={18} alt={s.checkout.installmentBank} />
+            ) : null
+          }
+        />
         <Box label={s.order.orderStatus} value={orderLabel(order.orderStatus, locale)} />
       </div>
 
@@ -169,10 +183,21 @@ export default async function OrderPage({ params }: PageProps<"/[locale]/orders/
   );
 }
 
-function Box({ label, value }: { label: string; value: string }) {
+function Box({
+  label,
+  value,
+  badge = null,
+}: {
+  label: string;
+  value: string;
+  badge?: React.ReactNode;
+}) {
   return (
     <div className="rounded-md border border-border bg-surface p-4">
-      <p className="text-sm text-muted">{label}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-muted">{label}</p>
+        {badge}
+      </div>
       <p className="mt-0.5 text-base text-ink">{value}</p>
     </div>
   );

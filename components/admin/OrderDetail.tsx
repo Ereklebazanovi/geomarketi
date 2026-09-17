@@ -20,6 +20,7 @@ import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
 } from "@/lib/admin-labels";
+import CredoLogo from "@/components/payments/CredoLogo";
 import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { t } from "@/lib/i18n";
@@ -289,7 +290,14 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       </div>
 
       {/* ── გადახდა ── */}
-      <Card title="გადახდა">
+      {/*
+        ⚠ ლოგო პროვაიდერის მიხედვით და არა მეთოდის: როცა მეორე ბანკი
+        დაემატება, აქ მისი ლოგო უნდა გამოჩნდეს და არა კრედოსი.
+      */}
+      <Card
+        title="გადახდა"
+        badge={payment.providerId === "credo" ? <CredoLogo height={16} alt="კრედო ბანკი" /> : null}
+      >
         <dl className="space-y-1 text-sm">
           <Line label="მეთოდი" value={PAYMENT_METHOD_LABEL[payment.method]} />
           <Line label="პროვაიდერი" value={payment.providerId ?? "—"} />
@@ -440,10 +448,21 @@ function BackLink() {
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({
+  title,
+  badge = null,
+  children,
+}: {
+  title: string;
+  badge?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <section className="mb-3 rounded-lg border border-border bg-surface p-4">
-      <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        {badge}
+      </div>
       {children}
     </section>
   );
