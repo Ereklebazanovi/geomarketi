@@ -32,6 +32,10 @@ export type UiStrings = {
     sku: string;
     requestQuote: string;
     addToCart: string;
+    /** დადასტურება დამატების შემდეგ */
+    addedToCart: string;
+    /** ბმული კალათაზე დამატების შემდეგ */
+    goToCart: string;
     specs: string;
     /** ვიდეოს ბლოკის სათაური პროდუქტის გვერდზე */
     video: string;
@@ -320,6 +324,8 @@ const UI: Record<Locale, UiStrings> = {
       sku: "არტიკული",
       requestQuote: "მოითხოვე შეთავაზება",
       addToCart: "კალათაში დამატება",
+      addedToCart: "კალათაშია",
+      goToCart: "კალათის ნახვა",
       specs: "მახასიათებლები",
       video: "ვიდეო",
       description: "აღწერა",
@@ -576,6 +582,8 @@ const UI: Record<Locale, UiStrings> = {
       sku: "SKU",
       requestQuote: "Request a quote",
       addToCart: "Add to cart",
+      addedToCart: "In cart",
+      goToCart: "View cart",
       specs: "Specifications",
       video: "Video",
       description: "Description",
@@ -832,6 +840,8 @@ const UI: Record<Locale, UiStrings> = {
       sku: "Артикул",
       requestQuote: "Запросить предложение",
       addToCart: "В корзину",
+      addedToCart: "В корзине",
+      goToCart: "Посмотреть корзину",
       specs: "Характеристики",
       video: "Видео",
       description: "Описание",

@@ -13,6 +13,7 @@ import {
   Truck,
 } from "lucide-react";
 import { DELIVERY_FACTS } from "@/content/delivery-facts";
+import { useCart } from "@/lib/cart-context";
 import { displayCase, formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
@@ -26,8 +27,12 @@ import type { Locale, Product, PurchaseMode, SiteSettings } from "@/types";
  *
  * CTA კატეგორიის `purchaseMode`-ს ემორჩილება (§5):
  *   quote → მხოლოდ ლიდ-ფორმა
- *   cart  → ეტაპი I-ზე იგივე ფორმა; ეტაპი II-ზე აქ კალათის ღილაკი ჩნდება
- *           და დანარჩენი კოდი უცვლელი რჩება.
+ *   cart  → „კალათაში დამატება" მთავარ ღილაკად, ლიდ-ფორმა მეორეხარისხოვნად
+ *
+ * ⚠ 2026-09-17-მდე `cart` რეჟიმზეც ლიდ-ფორმა იხსნებოდა და მხოლოდ კალათის
+ * ხატულა ემატებოდა CTA-ს. ეს იმას ნიშნავდა, რომ კალათა, checkout და
+ * შეკვეთები აშენებული იყო, ნივთის ჩადება კი შეუძლებელი — მთელ საიტზე
+ * არც ერთი ღილაკი არ არსებობდა, რომელიც კალათაში რამეს დებდა.
  */
 export default function ProductDetailClient({
   product,
@@ -44,9 +49,29 @@ export default function ProductDetailClient({
   const video = videoEmbed(product.videoUrl);
   const [activeImage, setActiveImage] = useState(0);
   const [leadOpen, setLeadOpen] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  const { add } = useCart();
 
   const title = t(product.title, locale);
   const images = product.images;
+
+  /*
+    ⚠ იგივე პირობები, რაც სერვერს აქვს (`lib/cart-rules.ts` → `evaluateLine`).
+    ღილაკი მხოლოდ მაშინ ჩნდება, როცა ნივთი კალათაში ნამდვილად ჩაჯდება —
+    თორემ `/api/cart/validate` მას მაშინვე ამოაგდებდა და მომხმარებელი
+    ვერ მიხვდებოდა, რატომ.
+  */
+  const canAddToCart =
+    purchaseMode === "cart" &&
+    product.price !== null &&
+    !product.isNegotiable &&
+    product.inStock;
+
+  function handleAddToCart() {
+    add(product.id, 1);
+    setAdded(true);
+  }
 
   const hasDiscount =
     product.price !== null &&
@@ -231,13 +256,58 @@ export default function ProductDetailClient({
 
           {/* ── CTA ── */}
           <div className="mt-6 space-y-2.5">
-            <button
-              onClick={() => setLeadOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
-            >
-              {purchaseMode === "cart" && <ShoppingCart className="h-5 w-5" />}
-              {s.product.requestQuote}
-            </button>
+            {/*
+              ⚠ ეს არის კალათის **ერთადერთი შესასვლელი** მთელ საიტზე.
+
+              2026-09-17-მდე აქ ორივე რეჟიმზე ლიდ-ფორმა იხსნებოდა და
+              `cart`-ზე მხოლოდ ხატულა ემატებოდა — ანუ კალათა, checkout და
+              შეკვეთები აშენებული იყო, მაგრამ ნივთის ჩადება შეუძლებელი.
+
+              ⚠ პირობები სერვერის წესებს იმეორებს (`lib/cart-rules.ts`):
+              კატეგორია `cart` რეჟიმში, ფასი არსებობს, „შეთანხმებით" არ
+              არის და მარაგშია. თუ რომელიმე არ სრულდება, ლიდ-ფორმა რჩება —
+              თორემ ღილაკი ისეთ ნივთს დაამატებდა, რომელსაც სერვერი მაშინვე
+              ამოაგდებდა.
+            */}
+            {canAddToCart ? (
+              <>
+                <button
+                  onClick={handleAddToCart}
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                >
+                  <ShoppingCart className="h-5 w-5" />
+                  {added ? s.product.addedToCart : s.product.addToCart}
+                </button>
+
+                {added && (
+                  <Link
+                    href={`/${locale}/cart`}
+                    className="flex w-full items-center justify-center gap-2 rounded-md border border-accent px-6 py-3 text-base font-medium text-accent transition-colors hover:bg-accent-soft"
+                  >
+                    {s.product.goToCart}
+                  </Link>
+                )}
+
+                {/*
+                  შეთავაზების ფორმა `cart` რეჟიმზეც რჩება, მეორეხარისხოვნად:
+                  ფასიან ნივთზეც ჩნდება კითხვები და ზარის ან ფორმის გზა
+                  ყოველთვის უნდა იყოს ღია.
+                */}
+                <button
+                  onClick={() => setLeadOpen(true)}
+                  className="w-full rounded-md border border-border bg-surface px-6 py-3 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent"
+                >
+                  {s.product.requestQuote}
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => setLeadOpen(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+              >
+                {s.product.requestQuote}
+              </button>
+            )}
 
             {/*
               სამი არხი ერთ რიგში ვიწრო ეკრანზე არ ეტევა, ამიტომ `flex-wrap`
