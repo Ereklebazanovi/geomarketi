@@ -24,6 +24,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  ShoppingCart,
   Trash2,
   X,
 } from "lucide-react";
@@ -292,7 +293,22 @@ export default function AdminCategoriesPage() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-ink">{cat.name.ka}</p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-medium text-ink">{cat.name.ka}</p>
+                  {/*
+                    ⚠ ნიშნული მხოლოდ „ონლაინ ყიდვაზე" ჩნდება და არა ორივეზე:
+                    `quote` ნაგულისხმევია და ყველა კატეგორიაზე გამეორებული
+                    ნიშნული სიას ხმაურით ავსებდა. თვალს სწორედ ის უნდა
+                    მოხვდეს, რაც განსხვავებულია — და სწორედ ისაა, რაც ფულს
+                    ეხება.
+                  */}
+                  {cat.purchaseMode === "cart" && (
+                    <span className="flex shrink-0 items-center gap-1 rounded bg-success-soft px-1.5 py-0.5 text-xs font-medium text-success">
+                      <ShoppingCart className="h-3 w-3" />
+                      ონლაინ ყიდვა
+                    </span>
+                  )}
+                </div>
                 <p className="truncate text-xs text-muted">/{cat.slug}</p>
               </div>
 
@@ -367,6 +383,66 @@ export default function AdminCategoriesPage() {
               value={form.imageUrl}
               onChange={(imageUrl) => setForm({ ...form, imageUrl })}
             />
+
+            {/*
+              ⚠ არჩევანი დაბრუნდა 2026-09-17-ს, ეტაპი II-ის კალათასთან ერთად —
+              ზუსტად ისე, როგორც ზემოთ მყოფ კომენტარში იყო დაპირებული.
+
+              ⚠ ეს ერთადერთი ადგილია, საიდანაც კალათა ირთვება. სანამ ერთი
+              კატეგორია მაინც არ გადავა „ონლაინ ყიდვაზე", კალათა ცარიელი
+              რჩება და checkout-ს არაფერი მიაქვს: `/api/cart/validate`
+              ყველა ნივთს `quote_only`-ს დაუბრუნებს.
+
+              ⚠ ტერმინი „ეტაპი II" განზრახ აღარ წერია — კლიენტის გუნდისთვის
+              ის გაუგებარი იყო. ტექსტი შედეგს აღწერს და არა ჩვენს ეტაპებს.
+            */}
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium text-ink">ყიდვის რეჟიმი</legend>
+
+              <div className="space-y-2">
+                {(
+                  [
+                    {
+                      value: "quote",
+                      title: "შეთავაზება",
+                      hint: "მომხმარებელი ავსებს ფორმას, თქვენ უკავშირდებით. ფასი შეთანხმებით.",
+                    },
+                    {
+                      value: "cart",
+                      title: "ონლაინ ყიდვა",
+                      hint: "კალათა, შეკვეთის გაფორმება და გადახდა პირდაპირ საიტიდან.",
+                    },
+                  ] as const
+                ).map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors ${
+                      form.purchaseMode === option.value
+                        ? "border-accent bg-accent-soft"
+                        : "border-border hover:border-border-strong"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="purchaseMode"
+                      value={option.value}
+                      checked={form.purchaseMode === option.value}
+                      onChange={() => setForm({ ...form, purchaseMode: option.value })}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-ink">{option.title}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{option.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+
+              <p className="mt-2 text-xs text-muted">
+                ონლაინ ყიდვისთვის პროდუქტს ფასი უნდა ჰქონდეს. ფასის გარეშე ან
+                „შეთანხმებით“ მონიშნული ნივთი კალათაში ვერ მოხვდება.
+              </p>
+            </fieldset>
 
             <label className="flex items-center gap-2.5">
               <input

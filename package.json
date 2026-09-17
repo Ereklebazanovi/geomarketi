@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test \"tests/*.test.mts\"",
+    "test:emulator": "firebase emulators:exec --project demo-geomarti --only firestore \"node --test --test-concurrency=1 tests/orders.emulator.mts tests/payment-start.emulator.mts tests/poll-payment.emulator.mts tests/rate-limit.emulator.mts\"",
     "typecheck": "next typegen && tsc --noEmit",
     "seed:categories": "node --env-file=.env.local scripts/seed-categories.mts",
     "seed:settings": "node --env-file=.env.local scripts/seed-settings.mts",
@@ -19,7 +21,12 @@
     "check:admin": "node --env-file=.env.local scripts/check-admin-flow.mts",
     "check:auth": "node --env-file=.env.local scripts/check-admin-auth.mts",
     "check:search": "node --env-file=.env.local scripts/check-search.mts",
-    "check:settings": "node --env-file=.env.local scripts/check-settings.mts"
+    "check:settings": "node --env-file=.env.local scripts/check-settings.mts",
+    "check:credo": "node --env-file=.env.local scripts/check-credo.mts",
+    "check:cart": "node --env-file=.env.local scripts/check-cart.mts",
+    "seed:emulator": "node --env-file=.env.local scripts/seed-emulator.mts",
+    "seed:payments": "node --env-file=.env.local scripts/seed-payments.mts",
+    "test:installment": "node --env-file=.env.local scripts/test-installment.mts"
   },
   "dependencies": {
     "bpg-nino-mtavruli": "^1.0.0",

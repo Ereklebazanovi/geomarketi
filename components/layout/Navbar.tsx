@@ -9,6 +9,7 @@ import { useLocale } from "@/lib/locale-context";
 import { strings } from "@/lib/ui-strings";
 import { t } from "@/lib/i18n";
 import SearchSuggest from "@/components/layout/SearchSuggest";
+import CartLink from "@/components/cart/CartLink";
 import { LOCALES, type Category, type Locale, type SiteSettings } from "@/types";
 
 const LOCALE_LABEL: Record<Locale, string> = { ka: "ქარ", en: "ENG", ru: "РУС" };
@@ -211,6 +212,13 @@ export default function Navbar({
           >
             <Search className="h-6 w-6" />
           </Link>
+
+          {/*
+            ⚠ კალათის გამოწერა განზრახ ცალკე კომპონენტშია: აქ დაძახებული
+            `useCart()` კალათის ყოველ ცვლილებაზე მთელ ნავიგაციას ხელახლა
+            დახატავდა.
+          */}
+          <CartLink locale={locale} />
         </div>
       </div>
 

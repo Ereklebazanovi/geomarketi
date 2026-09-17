@@ -109,6 +109,113 @@ export type UiStrings = {
     consentLink: string;
     consentRequired: string;
   };
+  cart: {
+    title: string;
+    empty: string;
+    emptyHint: string;
+    emptyCta: string;
+    qty: string;
+    remove: string;
+    clear: string;
+    subtotal: string;
+    /**
+     * ⚠ მიწოდების ღირებულება კალათაში არასოდეს ჩანს: ის რეგიონზეა
+     * დამოკიდებული, რეგიონს კი checkout-ზე ირჩევენ. აქ მხოლოდ იმას ვწერთ,
+     * რომ ჯამი ჯერ სრული არ არის — თორემ მომხმარებელი იფიქრებდა, რომ
+     * `subtotal` საბოლოო თანხაა.
+     */
+    deliveryNote: string;
+    checkout: string;
+    continueShopping: string;
+    /** სათაური ბლოკზე, სადაც შეცვლილი ან ამოვარდნილი ხაზები იწერება */
+    changedTitle: string;
+    issueNotFound: string;
+    issueInactive: string;
+    issueQuoteOnly: string;
+    issueOutOfStock: string;
+    issueQtyReduced: string;
+    issuePriceChanged: string;
+    /** „მარაგშია {n}“ — რაოდენობის ზღვართან */
+    maxAvailable: string;
+    /** ნავიგაციის ნიშნული, ეკრანის წამკითხველისთვის */
+    openCart: string;
+  };
+  checkout: {
+    title: string;
+    contactTitle: string;
+    name: string;
+    namePlaceholder: string;
+    phone: string;
+    phonePlaceholder: string;
+    email: string;
+    emailOptional: string;
+    deliveryTitle: string;
+    region: string;
+    regionPlaceholder: string;
+    city: string;
+    cityPlaceholder: string;
+    address: string;
+    addressPlaceholder: string;
+    comment: string;
+    commentPlaceholder: string;
+    paymentTitle: string;
+    methodCash: string;
+    methodCard: string;
+    methodInstallment: string;
+    /**
+     * ⚠ განვადება მხოლოდ საქონელს ფარავს. თანხა ბანკს გადამისამართებამდე
+     * მიაქვს და მისი შეცვლა შემდეგ შეუძლებელია, მიწოდების ფასი კი
+     * რეგიონზე მოგვიანებით დგინდება. ეს ეკრანზე ცხადად უნდა ეწეროს.
+     */
+    installmentNote: string;
+    summaryTitle: string;
+    subtotal: string;
+    deliveryPending: string;
+    total: string;
+    consent: string;
+    consentLink: string;
+    consentRequired: string;
+    submit: string;
+    submitting: string;
+    redirecting: string;
+    /** შეკვეთა შეიქმნა, გადახდა ვერ დაიწყო — ეს ჩავარდნა არ არის */
+    createdTitle: string;
+    createdText: string;
+    errorGeneric: string;
+    errorCartChanged: string;
+    errorNoMethod: string;
+    emptyCart: string;
+  };
+  order: {
+    /** „შეკვეთა {n}“ */
+    title: string;
+    notFound: string;
+    placedAt: string;
+    paymentStatus: string;
+    orderStatus: string;
+    items: string;
+    customer: string;
+    delivery: string;
+    total: string;
+    deliveryPendingNote: string;
+    /** ბანკში დაუსრულებელ განაცხადზე დაბრუნება */
+    continuePayment: string;
+    payPending: string;
+    payActionRequired: string;
+    payApproved: string;
+    payCommitted: string;
+    paySettled: string;
+    payDeclined: string;
+    payCancelled: string;
+    payExpired: string;
+    payRefunded: string;
+    statusNew: string;
+    statusConfirmed: string;
+    statusShipped: string;
+    statusCompleted: string;
+    statusCancelled: string;
+    statusAbandoned: string;
+  };
   common: {
     loading: string;
     error: string;
@@ -274,6 +381,98 @@ const UI: Record<Locale, UiStrings> = {
       consentLink: "წესებსა და პირობებს",
       consentRequired: "მოთხოვნის გასაგზავნად საჭიროა წესებზე დათანხმება",
     },
+    cart: {
+      title: "კალათა",
+      empty: "კალათა ცარიელია",
+      emptyHint: "აირჩიეთ ტექნიკა კატალოგიდან და აქ დაგელოდებათ.",
+      emptyCta: "კატალოგში გადასვლა",
+      qty: "რაოდენობა",
+      remove: "ამოღება",
+      clear: "კალათის გასუფთავება",
+      subtotal: "ნივთების ჯამი",
+      deliveryNote: "მიწოდების ღირებულება შეკვეთის გაფორმებისას დაანგარიშდება.",
+      checkout: "შეკვეთის გაფორმება",
+      continueShopping: "ყიდვის გაგრძელება",
+      changedTitle: "კალათა განახლდა",
+      issueNotFound: "პროდუქტი აღარ არის ხელმისაწვდომი და ამოღებულია.",
+      issueInactive: "პროდუქტი დროებით მიუწვდომელია და ამოღებულია.",
+      issueQuoteOnly: "ამ ნივთის ფასი ინდივიდუალურად თანხმდება — გთხოვთ, დაგვიკავშირდეთ.",
+      issueOutOfStock: "პროდუქტი მარაგში აღარ არის და ამოღებულია.",
+      issueQtyReduced: "მარაგში ნაკლები დარჩა, რაოდენობა შემცირდა.",
+      issuePriceChanged: "ფასი შეიცვალა მას შემდეგ, რაც კალათაში დაამატეთ.",
+      maxAvailable: "მარაგშია {n}",
+      openCart: "კალათის გახსნა",
+    },
+    checkout: {
+      title: "შეკვეთის გაფორმება",
+      contactTitle: "საკონტაქტო მონაცემები",
+      name: "სახელი და გვარი",
+      namePlaceholder: "მაგ. გიორგი ბერიძე",
+      phone: "ტელეფონი",
+      phonePlaceholder: "5XX XX XX XX",
+      email: "ელფოსტა",
+      emailOptional: "არასავალდებულო",
+      deliveryTitle: "მიწოდების მისამართი",
+      region: "რეგიონი",
+      regionPlaceholder: "აირჩიეთ რეგიონი",
+      city: "ქალაქი ან სოფელი",
+      cityPlaceholder: "მაგ. ქუთაისი",
+      address: "მისამართი",
+      addressPlaceholder: "ქუჩა, ნომერი, ბინა",
+      comment: "კომენტარი",
+      commentPlaceholder: "დამატებითი ინფორმაცია კურიერისთვის",
+      paymentTitle: "გადახდის მეთოდი",
+      methodCash: "გადახდა კურიერთან",
+      methodCard: "ბარათით ონლაინ",
+      methodInstallment: "განვადება",
+      installmentNote:
+        "განვადება ფარავს მხოლოდ საქონლის ღირებულებას. მიწოდების საფასურს კურიერთან ცალკე იხდით.",
+      summaryTitle: "შეკვეთის შემადგენლობა",
+      subtotal: "ნივთების ჯამი",
+      deliveryPending: "მიწოდების ღირებულებას ოპერატორი დაგიდასტურებთ",
+      total: "ჯამი",
+      consent: "ვეთანხმები",
+      consentLink: "წესებსა და პირობებს",
+      consentRequired: "წესებზე დათანხმება აუცილებელია",
+      submit: "შეკვეთის დადასტურება",
+      submitting: "იგზავნება...",
+      redirecting: "გადამისამართება ბანკის გვერდზე...",
+      createdTitle: "შეკვეთა მიღებულია",
+      createdText:
+        "გადახდის გვერდი ვერ გაიხსნა, მაგრამ შეკვეთა დაფიქსირდა. ოპერატორი მალე დაგიკავშირდებათ.",
+      errorGeneric: "შეკვეთა ვერ გაფორმდა. სცადეთ ხელახლა.",
+      errorCartChanged: "კალათა შეიცვალა — გადაამოწმეთ და სცადეთ ხელახლა.",
+      errorNoMethod: "გადახდის მეთოდი ამჟამად მიუწვდომელია.",
+      emptyCart: "კალათა ცარიელია",
+    },
+    order: {
+      title: "შეკვეთა {n}",
+      notFound: "შეკვეთა ვერ მოიძებნა",
+      placedAt: "გაფორმდა",
+      paymentStatus: "გადახდის მდგომარეობა",
+      orderStatus: "შეკვეთის მდგომარეობა",
+      items: "ნივთები",
+      customer: "მყიდველი",
+      delivery: "მიწოდება",
+      total: "ჯამი",
+      deliveryPendingNote: "მიწოდების ღირებულება ჯამში არ შედის და ცალკე დაზუსტდება.",
+      continuePayment: "გადახდის გაგრძელება",
+      payPending: "მიმდინარეობს განხილვა",
+      payActionRequired: "საჭიროა თქვენი მოქმედება",
+      payApproved: "დამტკიცებულია",
+      payCommitted: "დადასტურებულია, ვამზადებთ გასაგზავნად",
+      paySettled: "გადახდილია",
+      payDeclined: "უარყოფილია",
+      payCancelled: "გაუქმებულია",
+      payExpired: "ვადა ამოიწურა",
+      payRefunded: "თანხა დაბრუნებულია",
+      statusNew: "ახალი",
+      statusConfirmed: "დადასტურებული",
+      statusShipped: "გზაშია",
+      statusCompleted: "დასრულებული",
+      statusCancelled: "გაუქმებული",
+      statusAbandoned: "მიტოვებული",
+    },
     common: {
       loading: "იტვირთება...",
       error: "დაფიქსირდა შეცდომა",
@@ -437,6 +636,98 @@ const UI: Record<Locale, UiStrings> = {
       consent: "I agree to the",
       consentLink: "terms and conditions",
       consentRequired: "Please accept the terms and conditions to send the request",
+    },
+    cart: {
+      title: "Cart",
+      empty: "Your cart is empty",
+      emptyHint: "Pick something from the catalogue and it will wait for you here.",
+      emptyCta: "Go to the catalogue",
+      qty: "Quantity",
+      remove: "Remove",
+      clear: "Clear cart",
+      subtotal: "Items subtotal",
+      deliveryNote: "Delivery cost is calculated when you place the order.",
+      checkout: "Place order",
+      continueShopping: "Continue shopping",
+      changedTitle: "Your cart was updated",
+      issueNotFound: "This product is no longer available and has been removed.",
+      issueInactive: "This product is temporarily unavailable and has been removed.",
+      issueQuoteOnly: "The price of this item is agreed individually — please contact us.",
+      issueOutOfStock: "This product is out of stock and has been removed.",
+      issueQtyReduced: "Fewer items are left in stock, so the quantity was reduced.",
+      issuePriceChanged: "The price changed after you added this item to the cart.",
+      maxAvailable: "{n} in stock",
+      openCart: "Open cart",
+    },
+    checkout: {
+      title: "Checkout",
+      contactTitle: "Contact details",
+      name: "Full name",
+      namePlaceholder: "e.g. Giorgi Beridze",
+      phone: "Phone",
+      phonePlaceholder: "5XX XX XX XX",
+      email: "Email",
+      emailOptional: "optional",
+      deliveryTitle: "Delivery address",
+      region: "Region",
+      regionPlaceholder: "Select a region",
+      city: "City or village",
+      cityPlaceholder: "e.g. Kutaisi",
+      address: "Address",
+      addressPlaceholder: "Street, number, apartment",
+      comment: "Comment",
+      commentPlaceholder: "Extra details for the courier",
+      paymentTitle: "Payment method",
+      methodCash: "Pay the courier",
+      methodCard: "Card online",
+      methodInstallment: "Installment",
+      installmentNote:
+        "The installment covers the goods only. Delivery is paid separately to the courier.",
+      summaryTitle: "Order summary",
+      subtotal: "Items subtotal",
+      deliveryPending: "The operator will confirm the delivery cost",
+      total: "Total",
+      consent: "I agree to the",
+      consentLink: "terms and conditions",
+      consentRequired: "You must accept the terms",
+      submit: "Place order",
+      submitting: "Sending...",
+      redirecting: "Redirecting to the bank...",
+      createdTitle: "Order received",
+      createdText:
+        "The payment page could not be opened, but your order was recorded. An operator will contact you shortly.",
+      errorGeneric: "The order could not be placed. Please try again.",
+      errorCartChanged: "Your cart changed — please review it and try again.",
+      errorNoMethod: "This payment method is currently unavailable.",
+      emptyCart: "Your cart is empty",
+    },
+    order: {
+      title: "Order {n}",
+      notFound: "Order not found",
+      placedAt: "Placed",
+      paymentStatus: "Payment status",
+      orderStatus: "Order status",
+      items: "Items",
+      customer: "Customer",
+      delivery: "Delivery",
+      total: "Total",
+      deliveryPendingNote: "Delivery cost is not included in the total and will be confirmed separately.",
+      continuePayment: "Continue payment",
+      payPending: "Under review",
+      payActionRequired: "Action required from you",
+      payApproved: "Approved",
+      payCommitted: "Confirmed, preparing for dispatch",
+      paySettled: "Paid",
+      payDeclined: "Declined",
+      payCancelled: "Cancelled",
+      payExpired: "Expired",
+      payRefunded: "Refunded",
+      statusNew: "New",
+      statusConfirmed: "Confirmed",
+      statusShipped: "On the way",
+      statusCompleted: "Completed",
+      statusCancelled: "Cancelled",
+      statusAbandoned: "Abandoned",
     },
     common: {
       loading: "Loading...",
@@ -602,6 +893,98 @@ const UI: Record<Locale, UiStrings> = {
       consent: "Я согласен с",
       consentLink: "правилами и условиями",
       consentRequired: "Чтобы отправить запрос, примите правила и условия",
+    },
+    cart: {
+      title: "Корзина",
+      empty: "Корзина пуста",
+      emptyHint: "Выберите технику в каталоге, и она будет ждать вас здесь.",
+      emptyCta: "Перейти в каталог",
+      qty: "Количество",
+      remove: "Убрать",
+      clear: "Очистить корзину",
+      subtotal: "Сумма товаров",
+      deliveryNote: "Стоимость доставки рассчитывается при оформлении заказа.",
+      checkout: "Оформить заказ",
+      continueShopping: "Продолжить покупки",
+      changedTitle: "Корзина обновилась",
+      issueNotFound: "Товар больше недоступен и был убран из корзины.",
+      issueInactive: "Товар временно недоступен и был убран из корзины.",
+      issueQuoteOnly: "Цена этого товара согласуется индивидуально — свяжитесь с нами.",
+      issueOutOfStock: "Товара нет в наличии, он убран из корзины.",
+      issueQtyReduced: "В наличии осталось меньше, количество уменьшено.",
+      issuePriceChanged: "Цена изменилась после того, как вы добавили товар в корзину.",
+      maxAvailable: "В наличии {n}",
+      openCart: "Открыть корзину",
+    },
+    checkout: {
+      title: "Оформление заказа",
+      contactTitle: "Контактные данные",
+      name: "Имя и фамилия",
+      namePlaceholder: "напр. Гиорги Беридзе",
+      phone: "Телефон",
+      phonePlaceholder: "5XX XX XX XX",
+      email: "Эл. почта",
+      emailOptional: "необязательно",
+      deliveryTitle: "Адрес доставки",
+      region: "Регион",
+      regionPlaceholder: "Выберите регион",
+      city: "Город или село",
+      cityPlaceholder: "напр. Кутаиси",
+      address: "Адрес",
+      addressPlaceholder: "Улица, номер, квартира",
+      comment: "Комментарий",
+      commentPlaceholder: "Дополнительная информация для курьера",
+      paymentTitle: "Способ оплаты",
+      methodCash: "Оплата курьеру",
+      methodCard: "Картой онлайн",
+      methodInstallment: "Рассрочка",
+      installmentNote:
+        "Рассрочка покрывает только стоимость товара. Доставка оплачивается курьеру отдельно.",
+      summaryTitle: "Состав заказа",
+      subtotal: "Сумма товаров",
+      deliveryPending: "Стоимость доставки подтвердит оператор",
+      total: "Итого",
+      consent: "Я согласен с",
+      consentLink: "правилами и условиями",
+      consentRequired: "Необходимо принять правила",
+      submit: "Подтвердить заказ",
+      submitting: "Отправка...",
+      redirecting: "Переход на страницу банка...",
+      createdTitle: "Заказ принят",
+      createdText:
+        "Страница оплаты не открылась, но заказ зафиксирован. Оператор свяжется с вами в ближайшее время.",
+      errorGeneric: "Не удалось оформить заказ. Попробуйте ещё раз.",
+      errorCartChanged: "Корзина изменилась — проверьте её и попробуйте снова.",
+      errorNoMethod: "Этот способ оплаты сейчас недоступен.",
+      emptyCart: "Корзина пуста",
+    },
+    order: {
+      title: "Заказ {n}",
+      notFound: "Заказ не найден",
+      placedAt: "Оформлен",
+      paymentStatus: "Состояние оплаты",
+      orderStatus: "Состояние заказа",
+      items: "Товары",
+      customer: "Покупатель",
+      delivery: "Доставка",
+      total: "Итого",
+      deliveryPendingNote: "Стоимость доставки не входит в сумму и уточняется отдельно.",
+      continuePayment: "Продолжить оплату",
+      payPending: "На рассмотрении",
+      payActionRequired: "Требуется ваше действие",
+      payApproved: "Одобрено",
+      payCommitted: "Подтверждено, готовим к отправке",
+      paySettled: "Оплачено",
+      payDeclined: "Отказано",
+      payCancelled: "Отменено",
+      payExpired: "Срок истёк",
+      payRefunded: "Средства возвращены",
+      statusNew: "Новый",
+      statusConfirmed: "Подтверждён",
+      statusShipped: "В пути",
+      statusCompleted: "Завершён",
+      statusCancelled: "Отменён",
+      statusAbandoned: "Заброшен",
     },
     common: {
       loading: "Загрузка...",

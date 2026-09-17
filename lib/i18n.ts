@@ -1,4 +1,10 @@
-import { DEFAULT_LOCALE, LOCALES, type Locale, type LocalizedString } from "@/types";
+/*
+  ⚠ იმპორტი შედარებითი გზითაა და არა `@/types`-ით — ზუსტად იმავე მიზეზით,
+  რითაც `content/legal.ts` კითხულობს `./delivery-facts.ts`-ს: ამ ფაილს
+  ტესტები და `scripts/*.mts` პირდაპირ Node-ით უშვებენ, Node კი `@/`
+  მინიშნებას ვერ ხსნის. Next-ისთვის ორივე ვარიანტი ერთნაირია.
+*/
+import { DEFAULT_LOCALE, LOCALES, type Locale, type LocalizedString } from "../types/index.ts";
 
 export { DEFAULT_LOCALE, LOCALES };
 

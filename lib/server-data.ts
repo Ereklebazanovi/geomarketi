@@ -1,6 +1,8 @@
 import "server-only";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { isValidDocId } from "@/lib/firestore-ids";
 import { toLocalizedString } from "@/lib/i18n";
+import { millis } from "@/lib/mappers";
 import type {
   BlogPost,
   Category,
@@ -74,36 +76,10 @@ function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
-/*
-  ── დოკუმენტის იდენტიფიკატორის შემოწმება ──
+/* `isValidDocId` აქედან lib/firestore-ids.ts-ში გადავიდა — იმავე წესს
+   კალათის ვალიდაციაც იყენებს და ორი ასლი ჩუმად დაშორდებოდა. */
 
-  ⚠ Firestore ზოგ სახელს დაცულად თვლის და `doc()`-ს შეცდომას აგდებინებს
-  ჯერ კიდევ ქსელამდე. ეს შეცდომა გვერდის რენდერს წყვეტდა და ვიზიტორი
-  სერვერის შეცდომას ხედავდა 404-ის ნაცვლად.
-
-  ცოცხალ საიტზე ეს ასე გამოიყურებოდა:
-    /ka/products/aratsarsebuli → 404 (სწორი)
-    /ka/products/__enc__       → 500 (არასწორი)
-
-  ვინაიდან slug მისამართიდან მოდის, ნებისმიერ რობოტს ან ცნობისმოყვარეს
-  შეუძლია ასეთი გვერდი მოითხოვოს. 500-ები ინდექსაციასაც ვნებს და
-  მონიტორინგსაც ხმაურით ავსებს.
-
-  წესები: `.` და `..` აკრძალულია, `/` არ შეიძლება, `__...__` დაცულია.
-*/
-function isValidDocId(id: string): boolean {
-  if (!id || id === "." || id === "..") return false;
-  if (id.includes("/")) return false;
-  if (/^__.*__$/.test(id)) return false;
-  return new TextEncoder().encode(id).length <= 1500;
-}
-
-function millis(value: unknown): number {
-  if (value && typeof value === "object" && "toMillis" in value) {
-    return (value as { toMillis: () => number }).toMillis();
-  }
-  return typeof value === "number" ? value : 0;
-}
+/* `millis` აქედან lib/mappers.ts-ში გადავიდა — ერთი ასლი ორივე მხარისთვის. */
 
 function mapCategory(doc: Doc): Category {
   const d = doc.data() ?? {};

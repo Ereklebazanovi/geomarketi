@@ -15,6 +15,7 @@ import {
   Package,
   PlusSquare,
   Settings,
+  ShoppingCart,
   KeyRound,
   ShieldAlert,
   Users,
@@ -34,6 +35,12 @@ type NavItem = {
 };
 
 const MENU: NavItem[] = [
+  /*
+    ⚠ შეკვეთები პირველია განზრახ: ეს ერთადერთი ეკრანია, სადაც დაგვიანება
+    ფულს აკლებს — ხელმოწერილი განვადება უნდა გაიგზავნოს და კრედოს
+    კაბინეტში მოინიშნოს (იხ. docs/stage-2-roadmap.md §3.4).
+  */
+  { label: "შეკვეთები", href: "/admin/orders", icon: ShoppingCart, ready: true },
   { label: "პროდუქტები", href: "/admin/products", icon: Package, ready: true },
   { label: "პროდუქტის დამატება", href: "/admin/products/new", icon: PlusSquare, ready: true },
   { label: "კატეგორიები", href: "/admin/categories", icon: LayoutGrid, ready: true },
