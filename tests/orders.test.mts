@@ -142,15 +142,86 @@ test("appendEvent ისტორიას ზღვარზე ჭრის �
     Firestore-ის დოკუმენტის ზღვარი 1 MB-ია. პოლინგი ყოველ გაშვებაზე
     ჩანაწერს ამატებს, ანუ ზღვრის გარეშე დოკუმენტი დროთა განმავლობაში
     გაიზრდებოდა და ერთ დღეს ჩაწერა უბრალოდ შეწყდებოდა.
+
+    ⚠ ჩანაწერები განზრახ **განსხვავებულია** (სხვადასხვა შენიშვნა): იდენტური
+    პასუხი ერთ ხაზად იკუმშება და ზღვარამდე ვერასოდეს მივიდოდა.
   */
   let events: PaymentEvent[] = [];
   for (let i = 0; i < MAX_PAYMENT_EVENTS + 10; i++) {
-    events = appendEvent(events, event(i));
+    events = appendEvent(events, event(i, `ცვლილება ${i}`));
   }
 
   assert.equal(events.length, MAX_PAYMENT_EVENTS);
   assert.equal(events[events.length - 1].at, MAX_PAYMENT_EVENTS + 9, "ბოლო ჩანაწერი რჩება");
   assert.equal(events[0].at, 10, "ყველაზე ძველი ცვივა");
+});
+
+test("იდენტური პასუხი ახალ ჩანაწერს არ ქმნის", () => {
+  let events = appendEvent([], event(100));
+  events = appendEvent(events, event(200));
+  events = appendEvent(events, event(300));
+
+  assert.equal(events.length, 1, "სამივე ერთ ხაზშია");
+  assert.equal(events[0].at, 100, "`at` პირველ პასუხს ინახავს");
+  assert.equal(events[0].lastAt, 300, "`lastAt` ბოლოს");
+  assert.equal(events[0].repeats, 3);
+});
+
+test("განსხვავებული პასუხი ახალ ჩანაწერს იწყებს", () => {
+  let events = appendEvent([], event(100));
+  events = appendEvent(events, { ...event(200), status: "approved" });
+
+  assert.equal(events.length, 2);
+  assert.equal(events[0].repeats, undefined, "ერთჯერადს მრიცხველი არ სჭირდება");
+  assert.equal(events[1].status, "approved");
+});
+
+test("ადამიანის შემოწმება ცალკე ჩანაწერად რჩება", () => {
+  /*
+    ⚠ იგივე პასუხი, სხვა წყარო. ეს მტკიცებულებაა იმისა, რომ კონკრეტულ
+    დროს ადამიანმა იკითხა — ავტომატურ ჩანაწერში მისი ჩარევა დაიკარგებოდა.
+  */
+  let events = appendEvent([], event(100));
+  events = appendEvent(events, { ...event(200), source: "admin" });
+
+  assert.equal(events.length, 2);
+  assert.equal(events[1].source, "admin");
+});
+
+test("ბანკის ნედლი ტექსტის ცვლილება ცალკე ჩანაწერია", () => {
+  /*
+    ⚠ სტატუსი იგივეა, ტექსტი — არა. შეკუმშვა აქ ბანკის ახალ ინფორმაციას
+    (მაგალითად შეცდომის დეტალს) ჩუმად დამალავდა.
+  */
+  let events = appendEvent([], { ...event(100), raw: '{"status":404}' });
+  events = appendEvent(events, { ...event(200), raw: '{"status":500}' });
+
+  assert.equal(events.length, 2);
+});
+
+test("ერთფეროვანი პოლინგი პირველ მტკიცებულებას აღარ შლის", () => {
+  /*
+    ⚠ ეს არის `GM26090001`-ის რეგრესია. 2026-09-17/18-ს პოლინგმა 24 საათში
+    32 იდენტური `404 no data` ჩაწერა; ზღვარი 50-ია, ანუ კიდევ რვა საათი და
+    პირველი `checkout` ჩანაწერი — ბანკის ორიგინალი პასუხი, დავის
+    ერთადერთი მტკიცებულება — ჟურნალიდან ამოვარდებოდა.
+  */
+  const checkout: PaymentEvent = {
+    at: 1,
+    status: "pending",
+    source: "checkout",
+    note: "მცდელობა 1: GM26090001A1",
+    raw: '{"redirect":"https://bank.test/x"}',
+  };
+
+  let events = appendEvent([], checkout);
+  for (let i = 0; i < 200; i++) {
+    events = appendEvent(events, { ...event(1000 + i), raw: '{"status":404,"data":"no data"}' });
+  }
+
+  assert.equal(events.length, 2, "ორი ხაზი: შექმნა და ერთფეროვანი პოლინგი");
+  assert.equal(events[0].note, "მცდელობა 1: GM26090001A1", "ორიგინალი მტკიცებულება ადგილზეა");
+  assert.equal(events[1].repeats, 200);
 });
 
 test("appendEvent ნედლ პასუხს ჭრის", () => {

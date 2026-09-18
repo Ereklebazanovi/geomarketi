@@ -6,10 +6,13 @@ import { doc, onSnapshot } from "firebase/firestore";
 import {
   AlertTriangle,
   ArrowLeft,
+  Ban,
+  Check,
   ExternalLink,
   Link2,
   Loader2,
   RefreshCw,
+  Truck,
 } from "lucide-react";
 import { REGION_NAMES } from "@/content/regions";
 import {
@@ -17,18 +20,26 @@ import {
   formatMoment,
   needsDispatch,
   orderTone,
+  ORDER_STATUS_ACTION,
   ORDER_STATUS_LABEL,
+  paymentStatusLabel,
   paymentTone,
   PAYMENT_METHOD_LABEL,
-  PAYMENT_STATUS_LABEL,
 } from "@/lib/admin-labels";
+import {
+  allowedNextStatuses,
+  bankHasNoRecord,
+  hasPaymentConflict,
+  isFinalStatus,
+} from "@/lib/order-status";
 import CredoLogo from "@/components/payments/CredoLogo";
 import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { t } from "@/lib/i18n";
 import { amountsDiffer } from "@/lib/money";
 import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
-import type { Order } from "@/types";
+import { MAX_ADMIN_NOTE, MAX_DELIVERY_FEE } from "@/types";
+import type { Order, OrderEditField, OrderStatus } from "@/types";
 
 /**
  * შეკვეთის ბარათი პანელში.
@@ -41,6 +52,12 @@ import type { Order } from "@/types";
  * გადის `verifyAdmin`-ით — პროდუქტებისგან განსხვავებით, სადაც პანელი
  * პირდაპირ წერს.
  */
+
+/** ⚠ `Record` და არა `switch`: ახალი რედაქტირებადი ველი თარგმანს მოითხოვს. */
+const EDIT_FIELD_LABEL: Record<OrderEditField, string> = {
+  deliveryFee: "მიწოდება",
+  adminNote: "შენიშვნა",
+};
 
 function formatGel(value: number): string {
   return `${value.toLocaleString("ka-GE", { maximumFractionDigits: 2 })} ₾`;
@@ -59,6 +76,37 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   const [checking, setChecking] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [message, setMessage] = useState("");
+
+  /*
+    ⚠ ცალკე მდგომარეობა და ცალკე შეტყობინება: მდგომარეობის ღილაკები სხვა
+    ბარათშია და გადახდის პასუხი იქ არ უნდა გამოჩნდეს. `null` ნიშნავს, რომ
+    ცვლილება არ მიმდინარეობს — მნიშვნელობა კი იმ სამიზნეს ინახავს,
+    რომელზეც დააჭირეს, რომ სპინერი სწორ ღილაკზე დატრიალდეს.
+  */
+  const [saving, setSaving] = useState<OrderStatus | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+
+  const [acking, setAcking] = useState(false);
+  const [conflictMessage, setConflictMessage] = useState("");
+
+  /*
+    ⚠ ორივე რედაქტირებადი ველი „დრაფტის" ლოგიკით მუშაობს: `null` ნიშნავს,
+    რომ ადამიანი არ წერს და ეკრანზე ბაზის მნიშვნელობა ჩანს. ეს არ არის
+    სტილი — ეს აუცილებლობაა: `onSnapshot` ცოცხალი მსმენელია და ყოველი
+    განახლება `useEffect`-ით სინქრონიზებულ ველს კრეფის შუაში გადააწერდა.
+  */
+  const [feeDraft, setFeeDraft] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const [savingField, setSavingField] = useState<OrderEditField | null>(null);
+
+  /*
+    ⚠ შეტყობინება იმ ბარათში უნდა გამოჩნდეს, სადაც ღილაკს დააჭირეს —
+    ორივე ველი სხვადასხვა ადგილასაა და ქვემოთ გამოტანილი პასუხი
+    მიწოდების შენახვაზე უბრალოდ შეუმჩნეველი დარჩებოდა.
+  */
+  const [editMessage, setEditMessage] = useState<{ field: OrderEditField; text: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     return onSnapshot(
@@ -150,6 +198,176 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
     }
   }
 
+  /**
+   * მდგომარეობის შეცვლა.
+   *
+   * ⚠ `confirm` მხოლოდ გაუქმებაზე: ის ერთადერთი შეუქცევადი ნაბიჯია
+   * (`lib/order-status.ts` — გაუქმებული საბოლოოა) და მარაგსაც აბრუნებს.
+   *
+   * ⚠ გაფრთხილება ცალკე წერს, რომ **ბანკის განაცხადი არ უქმდება**.
+   * კრედოსთან გაუქმება ჩვენი ბაზიდან შეუძლებელია და თუ მენეჯერი ამას არ
+   * იცის, კლიენტს კრედიტი დარჩება ნივთის გარეშე.
+   */
+  async function changeStatus(to: OrderStatus) {
+    if (to === "cancelled") {
+      const bankInvolved = order?.payment?.method !== "cash_on_delivery";
+      const warning = bankInvolved
+        ? "შეკვეთა გაუქმდება და მარაგი დაბრუნდება." +
+          "\n\n⚠ ბანკის განაცხადი ამით არ უქმდება — კრედოს ცალკე უნდა შეატყობინო." +
+          "\n\nგავაგრძელო?"
+        : "შეკვეთა გაუქმდება და მარაგი დაბრუნდება. გავაგრძელო?";
+
+      if (!window.confirm(warning)) return;
+    }
+
+    setSaving(to);
+    setStatusMessage("");
+
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        setStatusMessage("სესია ამოიწურა — შედი ხელახლა.");
+        return;
+      }
+
+      const res = await fetch(`/api/admin/orders/${orderId}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: to }),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setStatusMessage(data?.error ?? "ვერ შესრულდა.");
+        return;
+      }
+
+      // ცვლილებას მსმენელი თავად წამოიღებს — აქ მხოლოდ შედეგს ვამბობთ
+      if (data?.kind === "changed") {
+        setStatusMessage(
+          `${ORDER_STATUS_LABEL[data.from as OrderStatus]} → ${ORDER_STATUS_LABEL[data.to as OrderStatus]}${
+            data.stockReleased ? " · მარაგი დაბრუნდა" : ""
+          }`,
+        );
+      } else if (data?.kind === "unchanged") {
+        setStatusMessage("მდგომარეობა უკვე ასეთია.");
+      } else if (data?.kind === "rejected") {
+        setStatusMessage(`უარყოფილია: ${data.reason}`);
+      }
+    } catch {
+      setStatusMessage("ვერ შესრულდა.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  /**
+   * მიწოდების ფასის და შენიშვნის შენახვა.
+   *
+   * ⚠ `confirm` განზრახ **არ არის**: არც ერთი მათგანი შეუქცევადი არაა და
+   * ორივე თავიდან შეიძლება შეიცვალოს. ყოველი დაწკაპუნებაზე კითხვა
+   * მხოლოდ იმას მიაჩვევდა ადამიანს, რომ კითხვებს დაუკითხავად ეთანხმებოდეს
+   * — და მაშინ გაუქმების კითხვაც აზრს დაკარგავდა.
+   */
+  async function saveEdit(patch: { deliveryFee?: number; adminNote?: string }) {
+    const field: OrderEditField = patch.deliveryFee !== undefined ? "deliveryFee" : "adminNote";
+    const say = (text: string) => setEditMessage({ field, text });
+
+    setSavingField(field);
+    setEditMessage(null);
+
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        say("სესია ამოიწურა — შედი ხელახლა.");
+        return;
+      }
+
+      const res = await fetch(`/api/admin/orders/${orderId}/edit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        say(data?.error ?? "ვერ შესრულდა.");
+        return;
+      }
+
+      if (data?.kind === "rejected") {
+        say(`უარყოფილია: ${data.reason}`);
+        return;
+      }
+
+      // შენახვის შემდეგ დრაფტი იხურება და ეკრანი ბაზას უბრუნდება
+      if (field === "deliveryFee") setFeeDraft(null);
+      else setNoteDraft(null);
+
+      say(data?.kind === "unchanged" ? "ცვლილება არ იყო." : "შენახულია.");
+    } catch {
+      say("ვერ შესრულდა.");
+    } finally {
+      setSavingField(null);
+    }
+  }
+
+  function saveFee() {
+    // ⚠ ქართულ კლავიატურაზე მძიმეც ჩვეულებრივია — წერტილად გადაგვყავს
+    const value = Number((feeDraft ?? "").replace(",", ".").trim());
+
+    if (!Number.isFinite(value) || value < 0) {
+      setEditMessage({ field: "deliveryFee", text: "ფასი არასწორია." });
+      return;
+    }
+
+    void saveEdit({ deliveryFee: value });
+  }
+
+  /**
+   * შეუსაბამობის ბანერის დახურვა.
+   *
+   * ⚠ `confirm` აქაც სავალდებულოა, თუმცა ეს ღილაკი არაფერს არ ცვლის
+   * ბაზაში ფულის მხრივ: ის **ერთადერთ** სიგნალს ხურავს იმისა, რომ
+   * ჩარიცხული თანხა უპატრონოდ დარჩა. შემთხვევითი დაწკაპუნებით
+   * დაკარგული გაფრთხილება აღარსად გამოჩნდება.
+   */
+  async function ackConflict() {
+    const ok = window.confirm(
+      "ბანერი დაიხურება. დაადასტურე მხოლოდ მაშინ, თუ საკითხი ნამდვილად მოგვარებულია — " +
+        "ბანკში გაუქმდა, თანხა დაბრუნდა, ან ნივთი ახალი შეკვეთით გაიგზავნა. გავაგრძელო?",
+    );
+    if (!ok) return;
+
+    setAcking(true);
+    setConflictMessage("");
+
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        setConflictMessage("სესია ამოიწურა — შედი ხელახლა.");
+        return;
+      }
+
+      const res = await fetch(`/api/admin/orders/${orderId}/ack-conflict`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setConflictMessage(data?.error ?? "ვერ შესრულდა.");
+        return;
+      }
+
+      if (data?.kind === "rejected") setConflictMessage(`უარყოფილია: ${data.reason}`);
+    } catch {
+      setConflictMessage("ვერ შესრულდა.");
+    } finally {
+      setAcking(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -178,6 +396,23 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   const dispatch = needsDispatch(payment.status, order.orderStatus);
 
   /*
+    ⚠ ღილაკები იმავე წესებიდან იხატება, რითაც სერვერი წყვეტს
+    (`lib/order-status.ts`) — ანუ ეკრანი ისეთ ნაბიჯს ვერ შემოგვთავაზებს,
+    რომელსაც სერვერი უარყოფდა. ცარიელი სია = საბოლოო მდგომარეობა.
+  */
+  const nextStatuses = allowedNextStatuses(order.orderStatus, payment.method, payment.status);
+  const noBankRecord = bankHasNoRecord(payment.method, payment.status, payment.providerStatus);
+
+  const conflict = hasPaymentConflict(
+    payment.status,
+    order.orderStatus,
+    order.conflictAck?.paymentStatus,
+  );
+  const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
+  const edits = Array.isArray(order.edits) ? order.edits : [];
+  const orderIsFinal = isFinalStatus(order.orderStatus);
+
+  /*
     ⚠ ბანკის თანხა ჩვენსას არ ემთხვევა — ეს ყველაზე მძიმე შეუსაბამობაა,
     რაც შეიძლება მოხდეს: ბანკი სხვა თანხას აფინანსებს, ჩვენ კი სხვას
     ვგზავნით. გამოსწორება მხოლოდ განაცხადის გაუქმებით შეიძლება.
@@ -201,7 +436,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             {ORDER_STATUS_LABEL[order.orderStatus]}
           </span>
           <span className={`rounded px-2 py-1 text-xs font-medium ${paymentTone(payment.status)}`}>
-            {PAYMENT_STATUS_LABEL[payment.status]}
+            {paymentStatusLabel(payment.status, payment.method, payment.providerStatus)}
           </span>
         </div>
       </header>
@@ -220,6 +455,68 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         გამოირთო, თანხის არჩარიცხვა მხოლოდ კვირების შემდეგ გამოჩნდებოდა.
         შეხსენების სრულად მოხსნა ამ ჩუმ რისკს დაუცველად ტოვებდა.
       */}
+      {/* ── შეუსაბამობა: ფული შემოვიდა, შეკვეთა დახურულია ── */}
+      {/*
+        ⚠ ეს ბანერი დისპეტჩერის ბანერზე მაღლა დგას და წითელია: აქ ფული
+        უკვე მოძრაობს, მოქმედება კი არავის დაუგეგმავს. სხვა ყველა
+        გაფრთხილება ამასთან შედარებით მოცდის.
+
+        ⚠ იხატება მხოლოდ მაშინ, როცა ბანკის სტატუსი „ფულიანია"
+        (`committed`/`settled`) და შეკვეთა დახურულია — იხ.
+        `hasPaymentConflict`. ბანკის მხრიდან გაუქმება ან თანხის დაბრუნება
+        მას თავისით აქრობს, ანუ ხელით დახურვა მხოლოდ `settled`-ისთვისაა
+        საჭირო, სადაც პოლინგი უკვე შეჩერებულია.
+      */}
+      {conflict && (
+        <div className="mb-5 rounded-lg border border-danger bg-danger-soft p-4">
+          <div className="flex gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">
+                ბანკმა თანხა დაადასტურა, შეკვეთა კი დახურულია
+              </p>
+              <p className="mt-1 text-sm text-body">
+                გადახდა — {paymentStatusLabel(payment.status, payment.method, payment.providerStatus)};
+                შეკვეთა —{" "}
+                {ORDER_STATUS_LABEL[order.orderStatus]}. ეს ნიშნავს, რომ კლიენტმა ხელშეკრულებას
+                გაუქმების შემდეგ მოაწერა ხელი: თანხა ჩაირიცხება, ნივთს კი არავინ გააგზავნის.
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                მარაგი გაუქმებისას დაბრუნდა — ნივთი შესაძლოა უკვე სხვას მიჰყიდეს. ან განაცხადი
+                ბანკში უნდა გაუქმდეს, ან ნივთი ახალი შეკვეთით გაიგზავნოს.
+              </p>
+
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <a
+                  href={CREDO_CABINET_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+                >
+                  კაბინეტის გახსნა
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+
+                <button
+                  onClick={ackConflict}
+                  disabled={acking}
+                  className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+                >
+                  {acking ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  მოგვარებულია
+                </button>
+              </div>
+
+              {conflictMessage && <p className="mt-2 text-sm text-body">{conflictMessage}</p>}
+            </div>
+          </div>
+        </div>
+      )}
+
       {dispatch && (
         <div className="mb-5 rounded-lg border border-warning bg-warning-soft p-4">
           <div className="flex gap-3">
@@ -249,6 +546,82 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         </div>
       )}
 
+      {/* ── მდგომარეობა ── */}
+      {/*
+        ⚠ ეს ბარათი ყველაზე მაღლა დგას განზრახ: 2026-09-18-მდე ხელით
+        შეცვლის გზა საერთოდ არ არსებობდა და შეკვეთა „გასაგზავნი" ჩანართში
+        სამუდამოდ რჩებოდა. ყოველდღიური მოქმედება სწორედ ესაა.
+      */}
+      <Card title="მდგომარეობა">
+        {nextStatuses.length === 0 ? (
+          <p className="text-sm text-muted">
+            „{ORDER_STATUS_LABEL[order.orderStatus]}“ საბოლოოა — ცვლილება აღარ ხდება.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {nextStatuses.map((to) => {
+              const danger = to === "cancelled";
+              const Icon = danger ? Ban : to === "shipped" ? Truck : Check;
+
+              return (
+                <button
+                  key={to}
+                  onClick={() => changeStatus(to)}
+                  disabled={saving !== null}
+                  className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
+                    danger
+                      ? "border border-danger text-danger hover:bg-danger-soft"
+                      : "bg-accent text-accent-ink hover:bg-accent-hover"
+                  }`}
+                >
+                  {saving === to ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Icon className="h-4 w-4" />
+                  )}
+                  {ORDER_STATUS_ACTION[to]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/*
+          ⚠ განვადებაზე „გაგზავნილად მონიშვნა" მანამ არ გამოჩნდება, სანამ
+          ბანკი თანხას არ დაადასტურებს. ეს დუმილი მენეჯერისთვის
+          გაუგებარი იქნებოდა — ამიტომ მიზეზი ცხადად წერია.
+        */}
+        {order.orderStatus === "confirmed" &&
+          payment.method !== "cash_on_delivery" &&
+          !nextStatuses.includes("shipped") && (
+            <p className="mt-2 text-xs text-muted">
+              გაგზავნა ხელმისაწვდომი გახდება მას შემდეგ, რაც ბანკი გადახდას დაადასტურებს.
+            </p>
+          )}
+
+        {/*
+          ⚠ ვინ და როდის — ეს ჟურნალი ფინანსური პასუხისმგებლობისაა და არა
+          მოხერხებულობის. uid სრულად `title`-შია: ეკრანზე ის ზედმეტ ადგილს
+          იკავებს, დავის დროს კი მთლიანი სჭირდება.
+        */}
+        {history.length > 0 && (
+          <ul className="mt-3 space-y-1 border-t border-border pt-3 text-xs text-muted">
+            {[...history].reverse().map((e, i) => (
+              <li key={`${e.at}-${i}`} className="flex flex-wrap justify-between gap-2">
+                <span>
+                  {ORDER_STATUS_LABEL[e.from]} → {ORDER_STATUS_LABEL[e.to]}
+                </span>
+                <span title={e.by}>
+                  {formatMoment(e.at)} · <span className="font-mono">{e.by.slice(0, 8)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {statusMessage && <p className="mt-2 text-sm text-body">{statusMessage}</p>}
+      </Card>
+
       {/* ── შემადგენლობა ── */}
       <Card title="შემადგენლობა">
         <ul className="space-y-2">
@@ -277,13 +650,66 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
           <Line label="ნივთების ჯამი" value={formatGel(order.subtotal)} />
           <Line
             label="მიწოდება"
-            value={order.deliveryFeePending ? "დასაზუსტებელი" : formatGel(order.deliveryFee)}
+            value={
+              feeDraft === null ? (
+                <span className="inline-flex items-center gap-2">
+                  {order.deliveryFeePending ? "დასაზუსტებელი" : formatGel(order.deliveryFee)}
+                  {/*
+                    ⚠ დახურულ შეკვეთაზე ღილაკი არ ჩანს — სერვერიც უარს
+                    იტყვის (`lib/edit-order.ts`), აქ უბრალოდ იმას არ
+                    ვთავაზობთ, რაც არ შეიძლება.
+                  */}
+                  {!orderIsFinal && (
+                    <button
+                      onClick={() => setFeeDraft(order.deliveryFeePending ? "" : String(order.deliveryFee))}
+                      className="text-xs text-accent hover:underline"
+                    >
+                      შეცვლა
+                    </button>
+                  )}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={0}
+                    max={MAX_DELIVERY_FEE}
+                    step="0.01"
+                    value={feeDraft}
+                    autoFocus
+                    onChange={(e) => setFeeDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") saveFee();
+                      if (e.key === "Escape") setFeeDraft(null);
+                    }}
+                    className="w-24 rounded border border-border bg-surface px-2 py-1 text-right text-sm text-ink outline-none focus:border-accent"
+                  />
+                  <button
+                    onClick={saveFee}
+                    disabled={savingField !== null}
+                    className="rounded bg-accent px-2 py-1 text-xs font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    შენახვა
+                  </button>
+                  <button
+                    onClick={() => setFeeDraft(null)}
+                    className="text-xs text-muted hover:text-ink"
+                  >
+                    გაუქმება
+                  </button>
+                </span>
+              )
+            }
           />
           <div className="flex justify-between pt-1 text-base font-semibold text-ink">
             <span>ჯამი</span>
             <span>{formatGel(order.total)}</span>
           </div>
         </div>
+
+        {editMessage?.field === "deliveryFee" && (
+          <p className="mt-2 text-sm text-body">{editMessage.text}</p>
+        )}
 
         {order.deliveryFeePending && (
           <p className="mt-2 text-xs text-warning">
@@ -382,6 +808,20 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         </dl>
 
         {/*
+          ⚠ ეს ხაზი იმიტომ არსებობს, რომ „ბანკს განაცხადი არ მიუღია"
+          მენეჯერისთვის თავისთავად გასაგები არ არის. ის უნდა ხვდებოდეს,
+          რომ ლოდინს აზრი არ აქვს: ბანკის მხარეს განსახილველი არაფერია
+          და დრო თავისით ვერაფერს შეცვლის.
+        */}
+        {noBankRecord && (
+          <p className="mt-3 rounded border border-border bg-surface-alt p-2 text-xs text-body">
+            ბანკის სტატუსის API ამ კოდზე ჩანაწერს ვერ პოულობს — კლიენტმა გადამისამართების
+            ბმული ან არ გახსნა, ან თანხმობის ეკრანს არ გაცდა. ლოდინი უშედეგოა: დაურეკე
+            მყიდველს.
+          </p>
+        )}
+
+        {/*
           ⚠ თანხის შეუსაბამობაზე ბლოკი **თავიდანვე ღიაა**: სწორედ მაშინ
           სჭირდება ადამიანს ბანკის კოდი და ბოლო შემოწმების დრო.
         */}
@@ -399,6 +839,17 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
               value={payment.feeRate ? `${(payment.feeRate * 100).toFixed(1)}%` : "—"}
             />
             <Line label="ბოლო შემოწმება" value={formatMoment(payment.checkedAt ?? 0)} />
+            {order.conflictAck && (
+              <Line
+                label="შეუსაბამობა დახურულია"
+                value={
+                  <span title={order.conflictAck.by}>
+                    {formatMoment(order.conflictAck.at)} ·{" "}
+                    <span className="font-mono">{order.conflictAck.by.slice(0, 8)}</span>
+                  </span>
+                }
+              />
+            )}
             <Line
               label="შემდეგი შემოწმება"
               value={payment.pollNextAt ? formatMoment(payment.pollNextAt) : "აღარ მოწმდება"}
@@ -456,6 +907,48 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         {message && <p className="mt-2 text-sm text-body">{message}</p>}
       </Card>
 
+      {/* ── მენეჯერის შენიშვნა ── */}
+      {/*
+        ⚠ დახურულ შეკვეთაზეც იწერება და განზრახ: სწორედ მაშინაა ყველაზე
+        საჭირო („გაუქმდა, რადგან კლიენტმა გადაიფიქრა"). ეს ერთადერთი ველია
+        პანელში, რომელსაც მდგომარეობა არ ზღუდავს.
+      */}
+      <Card title="მენეჯერის შენიშვნა">
+        <textarea
+          value={noteDraft ?? order.adminNote ?? ""}
+          onChange={(e) => setNoteDraft(e.target.value)}
+          rows={3}
+          maxLength={MAX_ADMIN_NOTE}
+          placeholder="დავურეკე, ხვალ 14:00-ზე მოვა · მიწოდება შევათანხმეთ 20 ₾-ზე"
+          className="w-full resize-y rounded border border-border bg-surface p-2 text-sm text-ink outline-none transition-colors focus:border-accent"
+        />
+
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => void saveEdit({ adminNote: noteDraft ?? "" })}
+            disabled={savingField !== null || noteDraft === null}
+            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
+          >
+            {savingField === "adminNote" ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Check className="h-4 w-4" />
+            )}
+            შენახვა
+          </button>
+
+          {noteDraft !== null && (
+            <button onClick={() => setNoteDraft(null)} className="text-sm text-muted hover:text-ink">
+              გაუქმება
+            </button>
+          )}
+
+          {editMessage?.field === "adminNote" && (
+            <span className="text-sm text-body">{editMessage.text}</span>
+          )}
+        </div>
+      </Card>
+
       {/* ── მცდელობები ── */}
       {/*
         ⚠ მცდელობები და ჟურნალი განზრახ **დაკეცილია**: ისინი აუდიტისთვისაა
@@ -491,8 +984,20 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
             {[...events].reverse().map((event, i) => (
               <li key={`${event.at}-${i}`} className="border-l-2 border-border pl-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="text-ink">{PAYMENT_STATUS_LABEL[event.status]}</span>
-                  <span className="text-xs text-muted">{formatMoment(event.at)}</span>
+                  <span className="text-ink">
+                    {paymentStatusLabel(event.status, payment.method, event.providerStatus)}
+                  </span>
+                  {/*
+                    ⚠ ერთფეროვანი პასუხები ერთ ხაზად იკუმშება (`appendEvent`):
+                    `at` პირველი პასუხია, `lastAt` — ბოლო. ასე 32 იდენტური
+                    შემოწმება ჟურნალს აღარ ავსებს და პირველ მტკიცებულებას
+                    ზღვრიდან აღარ ყრის.
+                  */}
+                  <span className="text-xs text-muted">
+                    {formatMoment(event.at)}
+                    {(event.repeats ?? 1) > 1 &&
+                      ` → ${formatMoment(event.lastAt ?? event.at)} · ${event.repeats} შემოწმება`}
+                  </span>
                   <span className="rounded bg-surface-alt px-1.5 py-0.5 text-xs text-muted">
                     {event.source}
                   </span>
@@ -516,6 +1021,25 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
           </ul>
         )}
       </CollapsibleCard>
+
+      {/* ── რედაქტირების ჟურნალი ── */}
+      {edits.length > 0 && (
+        <CollapsibleCard title={`ხელით ცვლილებები (${edits.length})`}>
+          <ul className="space-y-1.5 text-sm">
+            {[...edits].reverse().map((e, i) => (
+              <li key={`${e.at}-${i}`} className="flex flex-wrap justify-between gap-2">
+                <span className="text-body">
+                  {EDIT_FIELD_LABEL[e.field]}: <span className="text-muted">{e.from}</span> →{" "}
+                  {e.to}
+                </span>
+                <span className="text-xs text-muted" title={e.by}>
+                  {formatMoment(e.at)} · <span className="font-mono">{e.by.slice(0, 8)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </CollapsibleCard>
+      )}
     </div>
   );
 }

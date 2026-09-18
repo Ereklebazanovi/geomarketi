@@ -1,5 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { MAX_PAYMENT_EVENTS, type PaymentEvent } from "../types/index.ts";
+import {
+  MAX_EDIT_VALUE,
+  MAX_ORDER_EDITS,
+  MAX_ORDER_STATUS_EVENTS,
+  MAX_PAYMENT_EVENTS,
+  type OrderEdit,
+  type OrderStatusEvent,
+  type PaymentEvent,
+} from "../types/index.ts";
 
 /**
  * შეკვეთის იდენტიფიკატორები — **Firestore-ის გარეშე**.
@@ -62,17 +70,93 @@ export function isBankSafeCode(code: string): boolean {
 export const MAX_EVENT_RAW = 2000;
 
 /**
- * გადახდის ისტორიაში ახალი ჩანაწერი.
+ * ჟურნალის ბოლოში ჩამატება ზღვრით.
  *
  * ⚠ ისტორია ბოლოდან იჭრება: ძველი ჩანაწერი ნაკლებად საჭიროა, ბოლო პასუხი
  * კი სწორედ ისაა, რაზეც გამართვა მიდის.
+ *
+ * ⚠ ზღვარი თავად Firestore-ის დოკუმენტს იცავს — მისი ლიმიტი 1 MB-ია და
+ * უსასრულო მასივი შეკვეთას ერთ დღესაც წერადობის გარეშე დატოვებდა.
+ */
+function capped<T>(list: T[], item: T, max: number): T[] {
+  return [...list, item].slice(-max);
+}
+
+/**
+ * ორი პასუხი **ბაიტამდე** ერთი და იგივეა თუ არა.
+ *
+ * ⚠ `raw`-იც შედარებაშია განზრახ. მარტო სტატუსებზე შედარება უფრო მეტს
+ * შეკუმშავდა, მაგრამ თუ ბანკი ოდესმე იმავე სტატუსით სხვა ტექსტს
+ * დააბრუნებს (მაგალითად შეცდომის დეტალს), ის ჩუმად დაიკარგებოდა. ასე
+ * ჩავარდნის მიმართულება უსაფრთხოა: უარეს შემთხვევაში შეკუმშვა არ
+ * მოხდება და ჟურნალი ისეთივე დარჩება, როგორიც დღესაა.
+ */
+function sameAnswer(a: PaymentEvent, b: PaymentEvent): boolean {
+  return (
+    a.status === b.status &&
+    a.providerStatus === b.providerStatus &&
+    a.source === b.source &&
+    a.note === b.note &&
+    a.raw === b.raw
+  );
+}
+
+/**
+ * გადახდის ისტორიაში ახალი ჩანაწერი.
+ *
+ * ⚠ იდენტური პასუხი **ახალ ჩანაწერს არ ქმნის** — ბოლოს მრიცხველი
+ * ემატება. ანუ 32 ერთნაირი შემოწმება ერთ ხაზად ჩანს: „ასე იყო 17:45-დან
+ * 17:00-მდე, 32-ჯერ". არაფერი იკარგება და ზღვარიც აღარ იჭმევა.
+ *
+ * ⚠ `source` შედარებაშია: ადამიანის ხელით შემოწმება ცალკე ჩანაწერად
+ * რჩება მაშინაც, როცა პასუხი იგივეა — ის ხომ იმის მტკიცებულებაა, რომ
+ * კონკრეტულ დროს კონკრეტულმა ადამიანმა იკითხა.
  */
 export function appendEvent(events: PaymentEvent[], event: PaymentEvent): PaymentEvent[] {
   const trimmed: PaymentEvent = event.raw
     ? { ...event, raw: event.raw.slice(0, MAX_EVENT_RAW) }
     : event;
 
-  return [...events, trimmed].slice(-MAX_PAYMENT_EVENTS);
+  const last = events[events.length - 1];
+
+  if (last && sameAnswer(last, trimmed)) {
+    const merged: PaymentEvent = {
+      ...last,
+      repeats: (last.repeats ?? 1) + 1,
+      lastAt: trimmed.at,
+    };
+    return [...events.slice(0, -1), merged];
+  }
+
+  return capped(events, trimmed, MAX_PAYMENT_EVENTS);
+}
+
+/**
+ * მდგომარეობის ხელით შეცვლის ჟურნალში ახალი ჩანაწერი.
+ *
+ * ⚠ ნედლი ტექსტი აქ არ არის, ანუ მოსაჭრელიც არაფერია: ჩანაწერი ოთხი
+ * მოკლე ველია და მისი ზომა წინასწარ ცნობილია.
+ */
+export function appendStatusEvent(
+  events: OrderStatusEvent[],
+  event: OrderStatusEvent,
+): OrderStatusEvent[] {
+  return capped(events, event, MAX_ORDER_STATUS_EVENTS);
+}
+
+/**
+ * რედაქტირების ჟურნალში ახალი ჩანაწერი.
+ *
+ * ⚠ მნიშვნელობები აქვე იჭრება — იხ. `OrderEdit`.
+ */
+export function appendEdit(edits: OrderEdit[], edit: OrderEdit): OrderEdit[] {
+  const trimmed: OrderEdit = {
+    ...edit,
+    from: edit.from.slice(0, MAX_EDIT_VALUE),
+    to: edit.to.slice(0, MAX_EDIT_VALUE),
+  };
+
+  return capped(edits, trimmed, MAX_ORDER_EDITS);
 }
 
 /**

@@ -6,12 +6,14 @@ import CredoLogo from "@/components/payments/CredoLogo";
 import { formatGeorgianPhone } from "@/lib/phone";
 import { formatPrice, isLocale, t } from "@/lib/i18n";
 import { getOrderByPublicToken } from "@/lib/order-data";
+import { bankHasNoRecord } from "@/lib/order-status";
 import { strings } from "@/lib/ui-strings";
 import {
   DEFAULT_LOCALE,
   TERMINAL_PAYMENT_STATUSES,
   type Locale,
   type OrderStatus,
+  type PaymentMethod,
   type PaymentStatus,
 } from "@/types";
 
@@ -54,8 +56,21 @@ function formatMoment(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function paymentLabel(status: PaymentStatus, locale: Locale): string {
+/**
+ * ⚠ `bankHasNoRecord` აქაც მოწმდება და არა მხოლოდ პანელში: `pending`
+ * ორ სრულიად სხვადასხვა რამეს ნიშნავს, და მყიდველისთვის განსხვავება
+ * უფრო მნიშვნელოვანია, ვიდრე ჩვენთვის — მას უნდა იცოდეს, რომ ბანკში
+ * განაცხადი ჯერ არ შექმნილა და გაგრძელება მასზეა.
+ */
+function paymentLabel(
+  status: PaymentStatus,
+  method: PaymentMethod,
+  providerStatus: string | number | null,
+  locale: Locale,
+): string {
   const s = strings(locale).order;
+
+  if (bankHasNoRecord(method, status, providerStatus)) return s.payNotReceived;
   const map: Record<PaymentStatus, string> = {
     pending: s.payPending,
     action_required: s.payActionRequired,
@@ -112,7 +127,12 @@ export default async function OrderPage({ params }: PageProps<"/[locale]/orders/
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <Box
           label={s.order.paymentStatus}
-          value={paymentLabel(order.payment.status, locale)}
+          value={paymentLabel(
+            order.payment.status,
+            order.payment.method,
+            order.payment.providerStatus,
+            locale,
+          )}
           /*
             ⚠ ბანკის ლოგო მხოლოდ განვადებაზე. მყიდველი ამ გვერდს სწორედ
             იმისთვის ხსნის, რომ გაიგოს, სად დგას მისი განაცხადი — ლოგო
@@ -179,8 +199,18 @@ export default async function OrderPage({ params }: PageProps<"/[locale]/orders/
           </div>
         </div>
 
-        {order.deliveryFeePending && (
+        {order.deliveryFeePending ? (
           <p className="mt-1.5 text-sm text-muted">{s.order.deliveryPendingNote}</p>
+        ) : (
+          /*
+            ⚠ მხოლოდ მაშინ, როცა გადასახდელი სხვაობა მართლა არსებობს:
+            კურიერთან გადახდაზე ყველაფერი ერთად მოდის, უფასო მიწოდებაზე
+            კი გასაფრთხილებელი არაფერია.
+          */
+          order.payment.method !== "cash_on_delivery" &&
+          order.deliveryFee > 0 && (
+            <p className="mt-1.5 text-sm text-muted">{s.order.deliverySeparateNote}</p>
+          )
         )}
       </section>
 

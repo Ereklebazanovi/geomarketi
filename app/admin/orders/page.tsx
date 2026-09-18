@@ -11,8 +11,9 @@ import {
   query,
   where,
 } from "firebase/firestore";
-import { Inbox, Loader2, PackageCheck, Search, X } from "lucide-react";
+import { AlertTriangle, Inbox, Loader2, PackageCheck, Search, X } from "lucide-react";
 import { db } from "@/lib/firebase";
+import { hasPaymentConflict } from "@/lib/order-status";
 import { formatGeorgianPhone, toStoredPhone } from "@/lib/phone";
 import {
   formatMoment,
@@ -21,7 +22,7 @@ import {
   ORDER_STATUS_LABEL,
   paymentTone,
   PAYMENT_METHOD_LABEL,
-  PAYMENT_STATUS_LABEL,
+  paymentStatusLabel,
 } from "@/lib/admin-labels";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/types";
 
@@ -47,6 +48,16 @@ type Row = {
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  /**
+   * რომელ გადახდის სტატუსზე დაიხურა შეუსაბამობის ბანერი.
+   *
+   * ⚠ სიაშიც საჭიროა და არა მხოლოდ შეკვეთის ბარათში: დახურული
+   * შეუსაბამობა აქაც არ უნდა ჩანდეს, თორემ მრიცხველი მუდმივად წითლად
+   * იდგებოდა და ყურადღებას სწრაფად დაკარგავდა.
+   */
+  ackedPaymentStatus: PaymentStatus | null;
+  /** ბანკის ნედლი კოდი; `null` = ბანკს ჩანაწერი არ აქვს (იხ. `bankHasNoRecord`) */
+  providerStatus: string | number | null;
   createdAt: number;
 };
 
@@ -68,6 +79,14 @@ function toRow(id: string, data: Record<string, unknown>): Row {
     paymentMethod: (typeof payment.method === "string"
       ? payment.method
       : "cash_on_delivery") as PaymentMethod,
+    providerStatus:
+      typeof payment.providerStatus === "string" || typeof payment.providerStatus === "number"
+        ? payment.providerStatus
+        : null,
+    ackedPaymentStatus:
+      typeof (data.conflictAck as Record<string, unknown> | undefined)?.paymentStatus === "string"
+        ? (((data.conflictAck as Record<string, unknown>).paymentStatus as PaymentStatus) ?? null)
+        : null,
     createdAt:
       typeof data.createdAt === "number"
         ? data.createdAt
@@ -79,7 +98,7 @@ function formatGel(value: number): string {
   return `${value.toLocaleString("ka-GE", { maximumFractionDigits: 2 })} ₾`;
 }
 
-type Tab = "dispatch" | "all" | OrderStatus;
+type Tab = "dispatch" | "conflict" | "all" | OrderStatus;
 
 export default function AdminOrdersPage() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -104,12 +123,28 @@ export default function AdminOrdersPage() {
 
   const dispatchCount = rows.filter((r) => needsDispatch(r.paymentStatus, r.orderStatus)).length;
 
+  /*
+    ⚠ ფული შემოვიდა, შეკვეთა კი დახურულია — იხ. `hasPaymentConflict`.
+    ეს ერთადერთი მდგომარეობაა სიაში, სადაც ზარალი უკვე დგება და არა
+    მხოლოდ ემუქრება, ამიტომ ჩანართი პირველია და წითელი.
+
+    ⚠ როგორც ყველა სხვა მრიცხველი, ესეც **ჩატვირთულ 30-ს** ეხება და არა
+    მთელ ბაზას (კვოტა, იხ. ზემოთ). ამ მოცულობაზე ეს საკმარისია: ასეთი
+    შეკვეთა დღეებში ჩნდება და არა თვეებში.
+  */
+  const conflictRows = useMemo(
+    () =>
+      rows.filter((r) => hasPaymentConflict(r.paymentStatus, r.orderStatus, r.ackedPaymentStatus)),
+    [rows],
+  );
+
   const visible = useMemo(() => {
     if (found) return found;
     if (tab === "all") return rows;
+    if (tab === "conflict") return conflictRows;
     if (tab === "dispatch") return rows.filter((r) => needsDispatch(r.paymentStatus, r.orderStatus));
     return rows.filter((r) => r.orderStatus === tab);
-  }, [rows, tab, found]);
+  }, [rows, tab, found, conflictRows]);
 
   async function runSearch(raw: string) {
     const value = raw.trim();
@@ -181,7 +216,16 @@ export default function AdminOrdersPage() {
   */
   const byStatus = (status: OrderStatus) => rows.filter((r) => r.orderStatus === status).length;
 
-  const tabs: Array<{ key: Tab; label: string; count: number }> = [
+  const tabs: Array<{ key: Tab; label: string; count: number; danger?: boolean }> = [
+    /*
+      ⚠ ჩანართი მხოლოდ მაშინ ჩნდება, როცა ნამდვილად არის რამე — მუდმივად
+      მდგარი წითელი ნული ზუსტად ისევე კარგავს ყურადღებას, როგორც ცრუ
+      განგაში. არჩეული რომ დარჩეს, ის ღია ჩანართზეც ჩანს, თორემ სია
+      ცარიელდებოდა და მიზეზი აღარსად ეწერებოდა.
+    */
+    ...(conflictRows.length > 0 || tab === "conflict"
+      ? [{ key: "conflict" as Tab, label: "შეუსაბამობა", count: conflictRows.length, danger: true }]
+      : []),
     { key: "dispatch", label: "გასაგზავნი", count: dispatchCount },
     { key: "new", label: ORDER_STATUS_LABEL.new, count: byStatus("new") },
     { key: "confirmed", label: ORDER_STATUS_LABEL.confirmed, count: byStatus("confirmed") },
@@ -251,8 +295,12 @@ export default function AdminOrdersPage() {
               onClick={() => setTab(t.key)}
               className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 tab === t.key
-                  ? "bg-accent-soft text-accent"
-                  : "text-body hover:bg-surface-alt hover:text-ink"
+                  ? t.danger
+                    ? "bg-danger-soft text-danger"
+                    : "bg-accent-soft text-accent"
+                  : t.danger
+                    ? "text-danger hover:bg-danger-soft"
+                    : "text-body hover:bg-surface-alt hover:text-ink"
               }`}
             >
               {t.label}
@@ -278,9 +326,11 @@ export default function AdminOrdersPage() {
           <p className="mt-3 text-sm text-body">
             {found
               ? "ამ ნომრით ან ტელეფონით შეკვეთა ვერ მოიძებნა."
-              : tab === "dispatch"
-                ? "გასაგზავნი შეკვეთა არ არის."
-                : "შეკვეთა არ არის."}
+              : tab === "conflict"
+                ? "შეუსაბამობა არ არის."
+                : tab === "dispatch"
+                  ? "გასაგზავნი შეკვეთა არ არის."
+                  : "შეკვეთა არ არის."}
           </p>
         </div>
       ) : (
@@ -301,6 +351,16 @@ export default function AdminOrdersPage() {
                         <span className="flex items-center gap-1 rounded bg-success-soft px-1.5 py-0.5 text-xs font-medium text-success">
                           <PackageCheck className="h-3 w-3" />
                           გასაგზავნი
+                        </span>
+                      )}
+                      {hasPaymentConflict(
+                        row.paymentStatus,
+                        row.orderStatus,
+                        row.ackedPaymentStatus,
+                      ) && (
+                        <span className="flex items-center gap-1 rounded bg-danger-soft px-1.5 py-0.5 text-xs font-medium text-danger">
+                          <AlertTriangle className="h-3 w-3" />
+                          შეუსაბამობა
                         </span>
                       )}
                     </div>
@@ -330,7 +390,7 @@ export default function AdminOrdersPage() {
                   <span
                     className={`rounded px-2 py-0.5 text-xs font-medium ${paymentTone(row.paymentStatus)}`}
                   >
-                    {PAYMENT_STATUS_LABEL[row.paymentStatus]}
+                    {paymentStatusLabel(row.paymentStatus, row.paymentMethod, row.providerStatus)}
                   </span>
                 </div>
               </Link>

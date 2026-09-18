@@ -268,9 +268,29 @@ export type UiStrings = {
     delivery: string;
     total: string;
     deliveryPendingNote: string;
+    /**
+     * მიწოდება ბანკის გადახდაში არ შედის.
+     *
+     * ⚠ ბანკს **მხოლოდ `subtotal` მიაქვს** (`lib/start-payment.ts` →
+     * `const amount = order.subtotal`) — ეს ყველა გარე გადახდას ეხება და
+     * არა მარტო განვადებას. მიწოდება მოგვიანებით დგინდება და კურიერთან
+     * ცალკე იხდება. მენეჯერმა ფასი რომ ჩაწერა, მყიდველი თავის გვერდზე
+     * გაზრდილ ჯამს ხედავს და უნდა ესმოდეს, რომ ეს სხვაობა ბანკში არ
+     * მიდის.
+     */
+    deliverySeparateNote: string;
     /** ბანკში დაუსრულებელ განაცხადზე დაბრუნება */
     continuePayment: string;
     payPending: string;
+    /**
+     * ბანკს განაცხადი ჯერ არ მიუღია.
+     *
+     * ⚠ ეს `pending`-ის მეორე, სრულიად სხვა მნიშვნელობაა — იხ.
+     * `lib/order-status.ts` → `bankHasNoRecord`. მყიდველს ერთი დღე-ღამე
+     * ეწერა „მიმდინარეობს განხილვა" მაშინ, როცა ბანკს განსახილველი
+     * არაფერი ჰქონდა (`GM26090001`, 2026-09-17/18).
+     */
+    payNotReceived: string;
     payActionRequired: string;
     payApproved: string;
     payCommitted: string;
@@ -548,8 +568,11 @@ const UI: Record<Locale, UiStrings> = {
       delivery: "მიწოდება",
       total: "ჯამი",
       deliveryPendingNote: "მიწოდების ღირებულება ჯამში არ შედის და ცალკე დაზუსტდება.",
+      deliverySeparateNote:
+        "მიწოდების ღირებულება ბანკის გადახდაში არ შედის — ის კურიერთან ცალკე იხდება.",
       continuePayment: "გადახდის გაგრძელება",
       payPending: "მიმდინარეობს განხილვა",
+      payNotReceived: "განაცხადი ბანკში ჯერ არ დაფიქსირებულა",
       payActionRequired: "საჭიროა თქვენი მოქმედება",
       payApproved: "დამტკიცებულია",
       payCommitted: "დადასტურებულია, ვამზადებთ გასაგზავნად",
@@ -827,8 +850,11 @@ const UI: Record<Locale, UiStrings> = {
       delivery: "Delivery",
       total: "Total",
       deliveryPendingNote: "Delivery cost is not included in the total and will be confirmed separately.",
+      deliverySeparateNote:
+        "The delivery cost is not part of the bank payment — it is paid to the courier separately.",
       continuePayment: "Continue payment",
       payPending: "Under review",
+      payNotReceived: "The application has not reached the bank yet",
       payActionRequired: "Action required from you",
       payApproved: "Approved",
       payCommitted: "Confirmed, preparing for dispatch",
@@ -1107,8 +1133,11 @@ const UI: Record<Locale, UiStrings> = {
       delivery: "Доставка",
       total: "Итого",
       deliveryPendingNote: "Стоимость доставки не входит в сумму и уточняется отдельно.",
+      deliverySeparateNote:
+        "Стоимость доставки не входит в банковский платёж — она оплачивается курьеру отдельно.",
       continuePayment: "Продолжить оплату",
       payPending: "На рассмотрении",
+      payNotReceived: "Заявка ещё не поступила в банк",
       payActionRequired: "Требуется ваше действие",
       payApproved: "Одобрено",
       payCommitted: "Подтверждено, готовим к отправке",

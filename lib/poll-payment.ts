@@ -4,10 +4,13 @@ import { appendEvent } from "./orders.ts";
 import { TERMINAL_PAYMENT_STATUSES } from "../types/index.ts";
 import type {
   Order,
+  OrderItem,
+  OrderStockState,
   PaymentEvent,
   PaymentEventSource,
   PaymentStatus,
   ProviderStatusResult,
+  StockReleaseReason,
 } from "../types/index.ts";
 import type { ProviderPicker } from "./start-payment.ts";
 
@@ -51,6 +54,82 @@ function readOrder(snap: FirebaseFirestore.DocumentSnapshot): Order | null {
   return { id: snap.id, ...(snap.data() as Omit<Order, "id">) } as Order;
 }
 
+/**
+ * ტრანზაქციაში წაკითხული პროდუქტები, რომლებსაც მარაგი უნდა დაუბრუნდეს.
+ *
+ * ⚠ რატომ ორი ფუნქცია და არა ერთი: Firestore-ის ტრანზაქცია ყველა წაკითხვას
+ * ჩაწერამდე ითხოვს. ერთი ფუნქცია, რომელიც კითხულობს და მერე წერს,
+ * გამომძახებელს ამ წესის დარღვევაში ჩააგდებდა — მას ხომ შუაში კიდევ
+ * აქვს ჩასაწერი. ამიტომ ფაზები ცხადადაა გაყოფილი.
+ */
+export type StockRelease = {
+  refs: FirebaseFirestore.DocumentReference[];
+  snaps: FirebaseFirestore.DocumentSnapshot[];
+  items: OrderItem[];
+};
+
+/**
+ * მარაგის დასაბრუნებელი პროდუქტების წაკითხვა — **ტრანზაქციის წაკითხვის ფაზა**.
+ *
+ * @param from რომელი მდგომარეობიდან ითვლება მარაგი დასაბრუნებლად.
+ *
+ * ⚠ პარამეტრი იმიტომ არსებობს, რომ ორ გზას სხვადასხვა პასუხი აქვს:
+ *
+ * • ავტომატიკა (`applyStatus`) მხოლოდ `reserved`-ს ეხება — ბანკის უარი
+ *   ჩამოჭრილ მარაგს არ უნდა ეხებოდეს, თორემ ერთი და იგივე ნივთი ორჯერ
+ *   დაბრუნდებოდა;
+ * • ხელით გაუქმება (`lib/change-order-status.ts`) `committed`-საც ითვლის:
+ *   კურიერთან გადახდაზე მარაგი **შექმნისთანავე** ჩამოიჭრება
+ *   (`lib/create-order.ts`), ანუ `reserved` მდგომარეობა იქ საერთოდ არ
+ *   არსებობს. მხოლოდ `reserved`-ზე დაყრდნობა ასეთ შეკვეთაზე მარაგს
+ *   ჩუმად დაკარგავდა.
+ *
+ * @returns `null`, თუ დასაბრუნებელი არაფერია
+ */
+export async function readStockForRelease(
+  t: FirebaseFirestore.Transaction,
+  db: Firestore,
+  order: Order,
+  from: readonly OrderStockState[],
+): Promise<StockRelease | null> {
+  if (!order.stock?.state || !from.includes(order.stock.state)) return null;
+
+  const items = Array.isArray(order.items) ? order.items : [];
+  const refs = items.map((i) => db.collection("products").doc(i.productId));
+  const snaps = refs.length > 0 ? await t.getAll(...refs) : [];
+
+  return { refs, snaps, items };
+}
+
+/**
+ * მარაგის დაბრუნება — **ტრანზაქციის ჩაწერის ფაზა**.
+ *
+ * ⚠ `stockQty`-ს არმქონე პროდუქტი ჩუმად გამოტოვებულია: ველი
+ * არასავალდებულოა (`Product.stockQty`) და მისი არარსებობა „მარაგს არ
+ * ვაკონტროლებთ"-ს ნიშნავს და არა ნულს. `undefined + qty` აქ `NaN`-ს
+ * ჩაწერდა და პროდუქტი კატალოგიდან სამუდამოდ გაქრებოდა.
+ *
+ * @param update შეკვეთის დოკუმენტის განახლება, რომელსაც მარაგის ველები დაემატება
+ */
+export function applyStockRelease(
+  t: FirebaseFirestore.Transaction,
+  release: StockRelease,
+  update: Record<string, unknown>,
+  reason: StockReleaseReason,
+  now: number,
+): void {
+  for (const [index, item] of release.items.entries()) {
+    const data = release.snaps[index]?.data();
+    if (typeof data?.stockQty !== "number") continue;
+    t.update(release.refs[index], { stockQty: Math.trunc(data.stockQty) + item.qty });
+  }
+
+  update["stock.state"] = "released";
+  update["stock.reservedUntil"] = null;
+  update["stock.changedAt"] = now;
+  update["stock.releaseReason"] = reason;
+}
+
 export type PollOutcome =
   | { kind: "updated"; from: PaymentStatus; to: PaymentStatus; providerStatus: string | number | null }
   | { kind: "unchanged"; status: PaymentStatus }
@@ -76,7 +155,21 @@ export async function pollOrder(
   if (order.payment.method === "cash_on_delivery") {
     return { kind: "skipped", reason: "გარე გადახდა არ არსებობს" };
   }
-  if (isTerminal(order.payment.status)) {
+  /*
+    ⚠ დასრულებულ გადახდას ავტომატიკა აღარ ამოწმებს, **ადამიანი კი — კი**.
+
+    2026-09-18-მდე აქ პირობა უპირობო იყო და შედეგად ვადაგასულ შეკვეთაზე
+    ბანკს ვერავინ ეკითხებოდა: არც cron (`pollNextAt: null`) და არც
+    პანელის ღილაკი — ის „გამოტოვებულია: გადახდა უკვე დასრულებულია"-ს
+    აბრუნებდა. ეს ბრმა წერტილი იყო: ჩვენი 24-საათიანი ვადა **ჩვენი**
+    გამოგონებაა და არა ბანკის. თუ კლიენტი ძველ ბმულს გახსნის (SMS-ში ან
+    ბრაუზერის ისტორიაში აქვს) და განვადებას დაასრულებს, თანხა შემოვა —
+    მარაგი კი უკვე დაბრუნებულია და შეკვეთა დახურული.
+
+    ⚠ ეს კვოტას არ ემუქრება: ერთი ზარი ერთ ცხად ადამიანურ ქმედებაზე.
+    ავტომატური გზა უცვლელია.
+  */
+  if (isTerminal(order.payment.status) && source !== "admin") {
     return { kind: "skipped", reason: "გადახდა უკვე დასრულებულია" };
   }
   if (!order.payment.externalOrderCode) {
@@ -119,19 +212,30 @@ export async function applyStatus(
     if (!order) return { kind: "skipped" as const, reason: "შეკვეთა ვერ მოიძებნა" };
 
     const from = order.payment.status;
-    const to = result.status;
+
+    /*
+      ⚠ **„ბანკს ჩანაწერი არ აქვს" სტატუსს უკან ვერ წევს.**
+
+      `404 no data` ჩვენს კოდში `pending`-ად ითარგმნება — ეს ჩვენი
+      ნაგულისხმევია და არა ბანკის პასუხი (იხ. `lib/payments/credo/index.ts`).
+      ჩვეულებრივ ეს უვნებელია, რადგან ასეთი შეკვეთა ისედაც `pending`-ია.
+      მაგრამ როცა ადამიანი **ვადაგასულ** შეკვეთას ამოწმებს, იგივე პასუხი
+      `expired`-ს `pending`-ად გადააქცევდა: მკვდარი შეკვეთა გაცოცხლდებოდა,
+      პოლინგი თავიდან დაიწყებდა და მყიდველის გვერდზეც ისევ „მიმდინარეობს
+      განხილვა" გამოჩნდებოდა.
+
+      ⚠ სინთეზური „ვადა გავიდა" (`releaseExpiredReservations`) ამ პირობაში
+      არ ხვდება: მისი `status` `expired`-ია და არა `pending`.
+    */
+    const noBankRecord = result.providerStatus === null && result.status === "pending";
+    const to = noBankRecord ? from : result.status;
 
     /*
       ⚠ პროდუქტების წაკითხვა ჩაწერამდე — Firestore-ის ტრანზაქციის მკაცრი
       წესი. ამიტომ გადაწყვეტილება „ვაბრუნებთ თუ არა მარაგს" აქამდე უნდა
       იყოს მიღებული და არა შემდეგ.
     */
-    const willRestore = releasesStock(to) && order.stock?.state === "reserved";
-    const items = Array.isArray(order.items) ? order.items : [];
-    const productRefs = willRestore
-      ? items.map((i) => db.collection("products").doc(i.productId))
-      : [];
-    const productSnaps = productRefs.length > 0 ? await t.getAll(...productRefs) : [];
+    const release = releasesStock(to) ? await readStockForRelease(t, db, order, ["reserved"]) : null;
 
     /*
       ⚠ თანხის შედარება ბანკის ციფრთან.
@@ -206,18 +310,14 @@ export async function applyStatus(
 
     update["payment.pollNextAt"] = isTerminal(to) ? null : now + POLL_INTERVAL_MS;
 
-    if (willRestore) {
-      for (const [index, item] of items.entries()) {
-        const data = productSnaps[index]?.data();
-        if (typeof data?.stockQty !== "number") continue;
-        t.update(productRefs[index], { stockQty: Math.trunc(data.stockQty) + item.qty });
-      }
-
-      update["stock.state"] = "released";
-      update["stock.reservedUntil"] = null;
-      update["stock.changedAt"] = now;
-      update["stock.releaseReason"] =
-        to === "declined" ? "declined" : to === "expired" ? "expired" : "cancelled";
+    if (release) {
+      applyStockRelease(
+        t,
+        release,
+        update,
+        to === "declined" ? "declined" : to === "expired" ? "expired" : "cancelled",
+        now,
+      );
 
       /*
         უარყოფილი ან გაუქმებული გადახდა შეკვეთასაც ხურავს — მენეჯერს ცალკე

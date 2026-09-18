@@ -1,3 +1,4 @@
+import { bankHasNoRecord } from "@/lib/order-status";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/types";
 
 /**
@@ -30,6 +31,25 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   abandoned: "მიტოვებული",
 };
 
+/**
+ * ღილაკის წარწერა — **მოქმედება** და არა მდგომარეობა.
+ *
+ * ⚠ ცალკე რუკაა იმიტომ, რომ „დადასტურებული" ნიშნულზე სწორია და ღილაკზე
+ * არა: ღილაკი იმას უნდა ამბობდეს, რა მოხდება დაჭერის შემდეგ.
+ *
+ * ⚠ `new` და `abandoned` გადასვლის სამიზნე ვერასოდეს იქნება
+ * (`lib/order-status.ts`), მაგრამ `Record` სრულ სიას ითხოვს — და ეს
+ * კარგია: ახალი მდგომარეობის დამატებისას TypeScript თარგმანს შეგახსენებს.
+ */
+export const ORDER_STATUS_ACTION: Record<OrderStatus, string> = {
+  new: "ახალზე დაბრუნება",
+  confirmed: "დადასტურება",
+  shipped: "გაგზავნილად მონიშვნა",
+  completed: "დასრულებულად მონიშვნა",
+  cancelled: "გაუქმება",
+  abandoned: "მიტოვებულად მონიშვნა",
+};
+
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   pending: "მიმდინარეობს განხილვა",
   action_required: "კლიენტის მოქმედებას ელოდება",
@@ -41,6 +61,22 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   expired: "ვადა ამოიწურა",
   refunded: "თანხა დაბრუნებულია",
 };
+
+/**
+ * გადახდის წარწერა პანელისთვის — **ბანკის ჩანაწერის გათვალისწინებით**.
+ *
+ * ⚠ `PAYMENT_STATUS_LABEL`-ს პირდაპირ ნუ გამოიყენებ იქ, სადაც შეკვეთის
+ * კონტექსტი გაქვს: `pending` ორ სხვადასხვა რამეს ნიშნავს — „ბანკი
+ * იხილავს" და „ბანკს განაცხადი არ მიუღია". იხ. `bankHasNoRecord`.
+ */
+export function paymentStatusLabel(
+  status: PaymentStatus,
+  method: PaymentMethod,
+  providerStatus?: string | number | null,
+): string {
+  if (bankHasNoRecord(method, status, providerStatus)) return "ბანკს განაცხადი არ მიუღია";
+  return PAYMENT_STATUS_LABEL[status];
+}
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   card: "ბარათით ონლაინ",
