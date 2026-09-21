@@ -3,7 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CreditCard, ImageOff, MapPin, User, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CreditCard,
+  ImageOff,
+  MapPin,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { REGION_NAMES } from "@/content/regions";
 import CredoLogo from "@/components/payments/CredoLogo";
 import { useCart } from "@/lib/cart-context";
@@ -34,6 +43,34 @@ import {
  */
 
 type FieldErrors = Partial<Record<"name" | "phone" | "region" | "city" | "address" | "consent", string>>;
+
+/**
+ * სათაურის გვერდით მდგარი ნიშნული განვადების რეჟიმში.
+ *
+ * ⚠ ცალკე კომპონენტია, რადგან **ორ ადგილას ხატება**: ლოდინის ეკრანზეც
+ * და სრულ ფორმაზეც. მისი ასლი იმას ნიშნავდა, რომ ჰიდრატაციის შემდეგ
+ * სათაური შეიცვლებოდა და გვერდი ხტუნავდა.
+ */
+function InstallmentBadge({ term, bank }: { term: string; bank: string }) {
+  return (
+    <span className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5">
+      {/*
+        ⚠ ლოგო ბანკის სახელს ცვლის და არ ემატება — იგივე წესი, რაც
+        გადახდის მეთოდების სიაშია. `alt` ეკრანის წამკითხველისთვის
+        ერთადერთი წყაროა.
+      */}
+      <CredoLogo height={14} alt={bank} />
+      {term && (
+        <>
+          <span aria-hidden className="text-border-strong">
+            ·
+          </span>
+          <span className="text-xs font-medium text-body">{term}</span>
+        </>
+      )}
+    </span>
+  );
+}
 
 export default function CheckoutClient({
   locale,
@@ -75,6 +112,17 @@ export default function CheckoutClient({
     [direct, directProductId, cartLines],
   );
 
+  /*
+    ⚠ ვადა აქ ითვლება — **ადრეული return-ების ზემოთ**. ის ლოდინის
+    ეკრანსაც სჭირდება, ქვემოთ გამოცხადებული `const` კი მანამდე
+    ხელმისაწვდომი არ არის (TDZ) და ReferenceError-ს აგდებდა.
+  */
+  const installmentTerm = installment
+    ? s.checkout.installmentTerm
+        .replace("{from}", String(installment.monthsFrom))
+        .replace("{to}", String(installment.monthsTo))
+    : "";
+
   const [cart, setCart] = useState<CartValidation | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -84,9 +132,14 @@ export default function CheckoutClient({
   const [address, setAddress] = useState("");
   const [comment, setComment] = useState("");
   /*
-    ⚠ `preselect` „განვადებით ყიდვა" ღილაკიდან მოდის და უკვე გადამოწმებულია
-    სერვერზე — გამორთული არხი აქამდე ვერ მოაღწევს. მისი არარსებობისას
-    პირველი ჩართული მეთოდი რჩება, როგორც აქამდე.
+    ⚠ არჩევანს **სერვერი** განსაზღვრავს (`app/[locale]/checkout/page.tsx`):
+    ან მისამართის პარამეტრი („განვადებით ყიდვა"), ან კურიერთან გადახდა
+    როგორც ნაგულისხმევი. ორივე უკვე გადამოწმებულია ჩართულობაზე.
+
+    ⚠ `methods[0]` მხოლოდ უკიდურესი გამოსავალია — მაშინ, როცა კურიერთან
+    გადახდაც გამორთულია. მასზე დაყრდნობა ნაგულისხმევად სწორედ ის
+    ქცევა იყო, რომელიც 2026-09-22-ს გასწორდა: სია განვადებით იწყება და
+    ადამიანი საკრედიტო განაცხადის გზაზე თავისით აღმოჩნდებოდა.
   */
   const [method, setMethod] = useState<PaymentMethod | "">(preselect || methods[0] || "");
   const [agreed, setAgreed] = useState(false);
@@ -292,9 +345,31 @@ export default function CheckoutClient({
     );
   }
 
+  /*
+    ⚠ სათაური ლოდინის ეკრანზეც ადაპტურია.
+
+    კალათა localStorage-შია, ანუ პირველი დახატვა ყოველთვის ეს ეკრანია.
+    თუ აქ ჩვეულებრივი სათაური ეწერა, „განვადებით ყიდვაზე" მისული
+    ადამიანი ჯერ „შეკვეთის გაფორმებას" დაინახავდა და ჰიდრატაციის
+    შემდეგ სათაური თვალწინ შეეცვლებოდა — ზუსტად ის ციმციმი, რომელსაც
+    ნიშნული ვერ ამართლებს.
+
+    ⚠ აქ `installmentBlock` განზრახ არ მოწმდება: ჯამი ჯერ უცნობია
+    (`subtotal === 0`), ანუ ის ისედაც ცარიელია. მეთოდი კი უკვე
+    სერვერზე გადამოწმებულია.
+  */
   if (!ready) {
+    const pending = method === "installment";
+
     return (
-      <Shell title={s.checkout.title}>
+      <Shell
+        title={pending ? s.checkout.installmentTitle : s.checkout.title}
+        badge={
+          pending ? (
+            <InstallmentBadge term={installmentTerm} bank={s.checkout.installmentBank} />
+          ) : null
+        }
+      >
         <p className="text-base text-muted">{s.common.loading}</p>
       </Shell>
     );
@@ -364,9 +439,29 @@ export default function CheckoutClient({
     cash_on_delivery: s.checkout.methodCash,
   };
 
+  /*
+    ── ადაპტური ეკრანი ──
+
+    ⚠ პირობა `method`-ის **მდგომარეობაზეა** და არა მისამართის
+    პარამეტრზე: რადიოთი „კურიერთან გადახდაზე" გადართვისას სათაურიც,
+    მინიშნებაც და ღილაკიც იმავე წამს ბრუნდება ჩვეულებრივზე. თუ
+    `?method=installment`-ს დავეყრდნობოდით, ეკრანი განვადებაზე
+    დარჩებოდა მაშინაც, როცა ადამიანმა უკვე სხვა მეთოდი აირჩია — და
+    ღილაკი „განვადების გაფორმება" კურიერის შეკვეთას შექმნიდა.
+
+    ⚠ `installmentBlock` აქაც ითვლება: თუ თანხა ზღვრებს გარეთაა, მეთოდი
+    დაბლოკილია და ეკრანმაც არ უნდა დაჰპირდეს განვადებას.
+  */
+  const installmentMode = method === "installment" && !installmentBlock;
+
   return (
     <Shell
-      title={s.checkout.title}
+      title={installmentMode ? s.checkout.installmentTitle : s.checkout.title}
+      badge={
+        installmentMode ? (
+          <InstallmentBadge term={installmentTerm} bank={s.checkout.installmentBank} />
+        ) : null
+      }
       steps={
         <Steps
           cart={s.checkout.stepCart}
@@ -375,6 +470,20 @@ export default function CheckoutClient({
         />
       }
     >
+      {/*
+        ⚠ გაფრთხილება **ბანკში გადასვლამდე** და არა მის შემდეგ.
+
+        კრედოს გვერდზე ადამიანს პირადი ნომერი და BOG/TBC-ით
+        იდენტიფიკაცია ხვდება. ვინც ამას არ ელოდა, სწორედ იქ ტოვებს
+        პროცესს — და ჩვენთან შეკვეთა უკვე შექმნილია და მარაგსაც იჭერს.
+        ერთი წინადადება აქ იაფია, მიტოვებული განაცხადი — არა.
+      */}
+      {installmentMode && (
+        <p className="mb-5 rounded-md border border-border bg-surface-alt px-3 py-2.5 text-sm text-body">
+          {s.checkout.installmentHint}
+        </p>
+      )}
+
       {/*
         ⚠ დათქმა მხოლოდ მაშინ, როცა კალათაში **სხვა ნივთებიც დევს**.
         პირდაპირ ყიდვაზე შეკვეთაში ერთი ნივთია და ცარიელ კალათაზე ამის
@@ -729,13 +838,33 @@ export default function CheckoutClient({
             </p>
           )}
 
+          {/*
+            ⚠ ღილაკი იმას ამბობს, რაც **მართლა მოხდება**: განვადებაზე ეს
+            შეკვეთის დადასტურება კი არა, ბანკში გადასვლაა. „შეკვეთის
+            დადასტურება" ადამიანს აფიქრებინებდა, რომ პროცესი მთავრდება —
+            სინამდვილეში კი იქიდან კრედოს ფორმა იწყება.
+
+            ⚠ ისარი `aria-hidden`-ია: ეკრანის წამკითხველს „→" არაფერს
+            ეუბნება, გადასვლას კი ქვედა ხაზი ხსნის სიტყვებით.
+          */}
           <button
             type="submit"
             disabled={sending}
-            className="w-full rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
           >
-            {sending ? s.checkout.submitting : s.checkout.submit}
+            {sending
+              ? s.checkout.submitting
+              : installmentMode
+                ? s.checkout.submitInstallment
+                : s.checkout.submit}
+            {!sending && installmentMode && <ArrowRight aria-hidden className="h-4 w-4" />}
           </button>
+
+          {installmentMode && !sending && (
+            <p className="-mt-1 text-center text-xs text-muted">
+              {s.checkout.submitInstallmentNote}
+            </p>
+          )}
 
           <Link
             href={`/${locale}/cart`}
@@ -763,17 +892,29 @@ function inputClass(error?: string): string {
 
 function Shell({
   title,
+  badge,
   steps,
   children,
 }: {
   title: string;
+  /**
+   * სათაურის გვერდით მდგარი ნიშნული — დღეს მხოლოდ განვადების რეჟიმში.
+   *
+   * ⚠ სათაურის **გვერდით** და არა ქვეშ: ადამიანმა ერთი შეხედვით უნდა
+   * გაიგოს, რომელ გზაზეა. ქვედა ხაზი სქროლის შემდეგ ქრება, სათაური კი
+   * ეკრანის პირველივე რამაა.
+   */
+  badge?: React.ReactNode;
   /** ნაბიჯების ზოლი — მხოლოდ სრულ ფორმაზე, შუალედურ ეკრანებზე არა */
   steps?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="font-display mb-4 text-2xl text-ink lg:text-3xl">{title}</h1>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="font-display text-2xl text-ink lg:text-3xl">{title}</h1>
+        {badge}
+      </div>
       {steps}
       {children}
     </div>

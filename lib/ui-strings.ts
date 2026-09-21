@@ -247,6 +247,28 @@ export type UiStrings = {
     installmentSchedule: string;
     /** „{from}-{to} თვე“ */
     installmentTerm: string;
+    /**
+     * ── ადაპტური checkout: განვადების რეჟიმი ──
+     *
+     * ⚠ რატომ არსებობს (2026-09-21). პროდუქტის გვერდიდან ორი ღილაკი
+     * ერთსა და იმავე მისამართზე მოდის და სხვაგვარად **არც შეიძლება**:
+     * კრედოს ბმული მხოლოდ შეკვეთის შექმნის შემდეგ იბადება
+     * (`lib/start-payment.ts`), ანუ ფორმამდე ბანკისკენ გასაგზავნი
+     * არაფერია. მაგრამ თუ ეკრანი ორივე გზაზე იდენტურია, „განვადებით
+     * ყიდვა" ყალბ ღილაკად იგრძნობა — ადამიანმა არჩევანი გააკეთა და
+     * შედეგი ვერ დაინახა.
+     *
+     * ⚠ ეს ტექსტები `method`-ის **მდგომარეობას** მიჰყვება და არა
+     * მისამართის პარამეტრს: რადიოთი გადართვისას სათაურიც და ღილაკიც
+     * მაშინვე ბრუნდება ჩვეულებრივზე.
+     */
+    installmentTitle: string;
+    /** მეგობრული გაფრთხილება: რა დახვდება ბანკის გვერდზე */
+    installmentHint: string;
+    /** მთავარი ღილაკი განვადების რეჟიმში */
+    submitInstallment: string;
+    /** ღილაკის ქვეშ: სად გადადის ადამიანი */
+    submitInstallmentNote: string;
     /** მიწოდების ხაზი ჯამში */
     deliveryFee: string;
     deliveryFree: string;
@@ -565,6 +587,10 @@ const UI: Record<Locale, UiStrings> = {
       installmentBank: "კრედო ბანკი",
       installmentSchedule: "ზუსტ გრაფიკსა და თვიურ შენატანს ბანკი განსაზღვრავს განაცხადის განხილვისას.",
       installmentTerm: "{from}-{to} თვე",
+      installmentTitle: "განვადებით შეკვეთა",
+      installmentHint: "ბანკის გვერდზე დაგჭირდებათ პირადი ნომერი და ბანკით იდენტიფიკაცია",
+      submitInstallment: "განვადების გაფორმება",
+      submitInstallmentNote: "გადახვალთ კრედო ბანკის გვერდზე",
       deliveryFee: "მიწოდება",
       deliveryFree: "უფასო",
       deliveryUnknown: "დასაზუსტებელი",
@@ -854,6 +880,10 @@ const UI: Record<Locale, UiStrings> = {
       installmentSchedule:
         "The exact schedule and monthly instalment are set by the bank when your application is reviewed.",
       installmentTerm: "{from}-{to} months",
+      installmentTitle: "Instalment order",
+      installmentHint: "On the bank page you will need your ID number and bank identification",
+      submitInstallment: "Continue to instalment",
+      submitInstallmentNote: "You will be taken to the Credo Bank page",
       deliveryFee: "Delivery",
       deliveryFree: "Free",
       deliveryUnknown: "To be confirmed",
@@ -1144,6 +1174,10 @@ const UI: Record<Locale, UiStrings> = {
       installmentSchedule:
         "Точный график и ежемесячный платёж определяет банк при рассмотрении заявки.",
       installmentTerm: "{from}-{to} месяцев",
+      installmentTitle: "Заказ в рассрочку",
+      installmentHint: "На странице банка понадобится личный номер и идентификация через банк",
+      submitInstallment: "Оформить рассрочку",
+      submitInstallmentNote: "Вы перейдёте на страницу Credo Bank",
       deliveryFee: "Доставка",
       deliveryFree: "Бесплатно",
       deliveryUnknown: "Уточняется",

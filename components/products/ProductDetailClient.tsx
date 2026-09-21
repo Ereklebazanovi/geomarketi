@@ -412,7 +412,14 @@ export default function ProductDetailClient({
                 {installmentOffer && (
                   <Link
                     href={installmentHref}
-                    className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 transition-colors hover:border-accent hover:bg-accent-soft"
+                    /*
+                      ⚠ hover რბილია განზრახ: ეს მეორე გზაა და არა მეორე
+                      მთავარი ღილაკი. ნარინჯისფერი შევსება მას „ყიდვასთან"
+                      თანაბარ წონას მისცემდა და არჩევანი ისევ ორაზროვანი
+                      გახდებოდა — ჩარჩოს გამუქება და ისრის მსუბუქი წაწევა
+                      საკმარისი მინიშნებაა, რომ ბლოკი დასაჭერია.
+                    */
+                    className="group flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 transition-colors hover:border-accent"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-sm font-semibold text-ink">
@@ -428,7 +435,7 @@ export default function ProductDetailClient({
                         <span className="text-xs text-muted">{installmentTerm}</span>
                       </span>
                     </span>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+                    <ChevronRight className="h-5 w-5 shrink-0 text-muted transition-[transform,color] group-hover:translate-x-0.5 group-hover:text-accent" />
                   </Link>
                 )}
 
