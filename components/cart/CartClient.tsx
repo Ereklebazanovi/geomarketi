@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ImageOff, Minus, Plus, Trash2, Truck } from "lucide-react";
@@ -21,11 +21,11 @@ import type { CartIssue, CartLineView, CartValidation, Locale } from "@/types";
 
 type Notice = { productId: string; issue: CartIssue };
 
-const EMPTY_VIEW: CartValidation = { lines: [], removed: [], subtotal: 0 };
+const EMPTY_VIEW: CartValidation = { lines: [], removed: [], subtotal: 0, hasBulky: false };
 
 export default function CartClient({ locale }: { locale: Locale }) {
   const s = strings(locale);
-  const { lines, ready, setQty, remove, clear } = useCart();
+  const { lines, ready, setQty, remove, clear, applyValidation } = useCart();
 
   const [data, setData] = useState<CartValidation | null>(null);
   const [failed, setFailed] = useState(false);
@@ -40,21 +40,14 @@ export default function CartClient({ locale }: { locale: Locale }) {
   const seenPrices = useRef(new Map<string, number>());
 
   /*
-    ავტომატური შესწორებები, რომლებიც პასუხმა მოითხოვა. ისინი `useCart`-ს
-    ეფექტიდან ეუბნებიან რაღაცას, ანუ ვალიდაციის ახალ რაუნდს იწვევენ —
-    ციკლი ერთ ბრუნზე ჩერდება, რადგან შესწორებული კალათა იმავე პასუხს
-    მეორედ აღარ იღებს.
-  */
-  const applyServerFixes = useCallback(
-    (result: CartValidation) => {
-      for (const { productId } of result.removed) remove(productId);
-      for (const line of result.lines) {
-        if (line.issues.includes("qty_reduced")) setQty(line.productId, line.qty);
-      }
-    },
-    [remove, setQty],
-  );
+    ავტომატური შესწორებები, რომლებიც პასუხმა მოითხოვა.
 
+    ⚠ ლოგიკა `lib/cart-context.tsx`-შია და აქ აღარ მეორდება: ზუსტად
+    იგივე შესწორება მინი-პანელსა და checkout-საც სჭირდება (2026-09-21).
+    სანამ ის მხოლოდ ამ გვერდზე იდგა, ამ გვერდის ავლით მოსული მყიდველი
+    ჩარჩენილ ხაზს ვერსად ხედავდა — ვერც ნიშნულში, ვერც შეკვეთის
+    გაფორმებისას.
+  */
   useEffect(() => {
     /*
       ცარიელი კალათა სერვერს არ ეკითხება და `data`-საც არ ცვლის: ცარიელი
@@ -101,7 +94,7 @@ export default function CartClient({ locale }: { locale: Locale }) {
           ];
           if (fresh.length > 0) setNotices(fresh);
 
-          applyServerFixes(result);
+          applyValidation(result);
         })
         .catch((err) => {
           if (err instanceof DOMException && err.name === "AbortError") return;
@@ -113,7 +106,7 @@ export default function CartClient({ locale }: { locale: Locale }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [lines, ready, applyServerFixes]);
+  }, [lines, ready, applyValidation]);
 
   const issueText: Record<CartIssue, string> = {
     not_found: s.cart.issueNotFound,
@@ -152,7 +145,7 @@ export default function CartClient({ locale }: { locale: Locale }) {
     უფრო ცუდია, ვიდრე 300 მილიწამიანი დაყოვნება.
   */
   const view: CartValidation =
-    lines.length === 0 ? { lines: [], removed: [], subtotal: 0 } : (data ?? EMPTY_VIEW);
+    lines.length === 0 ? EMPTY_VIEW : (data ?? EMPTY_VIEW);
 
   return (
     <Shell title={s.cart.title}>

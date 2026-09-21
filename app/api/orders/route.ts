@@ -9,7 +9,7 @@ import { getOrderById } from "@/lib/order-data";
 import { sendOrderEmails } from "@/lib/order-email";
 import { isValidIdempotencyKey, str } from "@/lib/orders";
 import { isValidGeorgianMobile, toStoredPhone } from "@/lib/phone";
-import { pickProvider } from "@/lib/payments/registry";
+import { pickProvider, providerFeeRate } from "@/lib/payments/registry";
 import { clientIp, rateLimiter } from "@/lib/rate-limit";
 import { consumeQuota } from "@/lib/rate-limit-store";
 import { getSiteSettings } from "@/lib/server-data";
@@ -219,6 +219,7 @@ export async function POST(request: Request) {
       outcome.orderId,
       (order) => pickProvider(order.payment.method, order.subtotal, settings),
       now,
+      { feeRateFor: (id) => providerFeeRate(settings, id) },
     );
 
     if (outcome.kind === "created") {

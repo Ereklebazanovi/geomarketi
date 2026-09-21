@@ -51,5 +51,21 @@ export function pickProvider(
   return null;
 }
 
+/**
+ * პროვაიდერის საკომისიო `settings/payments`-იდან.
+ *
+ * ⚠ ციფრი კოდში არ იწერება (იგივე პრინციპი, რაც `ProviderSettings`-ს აქვს):
+ * კრედოსთან ის 3%-ია, მაგრამ ხელშეკრულებით იცვლება და დეპლოის ლოდინი
+ * ამას არ უნდა სჭირდებოდეს.
+ *
+ * ⚠ არარსებობაზე `0` ბრუნდება და არა ვარაუდი: ჩაწერილი 0 ნიშნავს
+ * „საკომისიო ამ შეკვეთაზე არ ვიცით", გამოგონილი 0.03 კი ბუღალტერიას
+ * მცდარ ციფრს მისცემდა.
+ */
+export function providerFeeRate(settings: PaymentSettings, id: PaymentProviderId): number {
+  const rate = settings.providers[id]?.feeRate;
+  return typeof rate === "number" && Number.isFinite(rate) && rate > 0 ? rate : 0;
+}
+
 /** დიაგნოსტიკისთვის: რომელი პროვაიდერები არსებობს კოდში. */
 export const REGISTERED_PROVIDER_IDS: readonly PaymentProviderId[] = PROVIDERS.map((p) => p.id);

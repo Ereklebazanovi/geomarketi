@@ -7,6 +7,7 @@ import {
   evaluateLine,
   isCartUnchanged,
   parseCartInput,
+  reconcileCart,
   type DocRecord,
 } from "../lib/cart-rules.ts";
 
@@ -258,4 +259,116 @@ test("isCartUnchanged იცავს შეკვეთის შექმნ�
 
   const dropped = buildValidation([{ productId: "p1", qty: 1 }], [product(null)], CART);
   assert.equal(isCartUnchanged(dropped), false);
+});
+
+// ── reconcileCart ──
+
+test("reconcileCart: ამოგდებული ხაზი ქრება ბრაუზერის კალათიდან", () => {
+  /*
+    სწორედ ეს იყო ცოცხალი ბაგი (2026-09-21): ხატულაზე „1" ეწერა, პანელში
+    კი არაფერი — რადგან ამოგდებული ხაზი მხოლოდ სერვერის პასუხიდან
+    ქრებოდა და არა localStorage-იდან.
+  */
+  const lines = [
+    { productId: "p1", qty: 1 },
+    { productId: "ghost", qty: 1 },
+  ];
+  const result = buildValidation(
+    [
+      { productId: "p1", qty: 1 },
+      { productId: "ghost", qty: 1 },
+    ],
+    [product(GOOD), product(null, "ghost")],
+    CART,
+  );
+
+  assert.deepEqual(reconcileCart(lines, result), [{ productId: "p1", qty: 1 }]);
+});
+
+test("reconcileCart: შემცირებული რაოდენობა სწორდება", () => {
+  const lines = [{ productId: "p1", qty: 5 }];
+  const result = buildValidation(
+    [{ productId: "p1", qty: 5 }],
+    [product({ ...GOOD, stockQty: 2 })],
+    CART,
+  );
+
+  assert.deepEqual(reconcileCart(lines, result), [{ productId: "p1", qty: 2 }]);
+});
+
+test("reconcileCart: სუფთა კალათაზე `null` — ჩაწერა არ სჭირდება", () => {
+  /*
+    ⚠ ეს მარყუჟის დაცვაა და არა ოპტიმიზაცია: ყოველი ჩაწერა ვალიდაციის
+    ახალ რაუნდს იწვევს, ანუ უპირობო პასუხი აღარასოდეს გაჩერდებოდა.
+  */
+  const lines = [{ productId: "p1", qty: 1 }];
+  const result = buildValidation([{ productId: "p1", qty: 1 }], [product(GOOD)], CART);
+
+  assert.equal(reconcileCart(lines, result), null);
+});
+
+test("reconcileCart: ყველა ხაზის ამოვარდნა ცარიელ კალათას იძლევა", () => {
+  const lines = [{ productId: "p1", qty: 2 }];
+  const result = buildValidation([{ productId: "p1", qty: 2 }], [product(null)], CART);
+
+  assert.deepEqual(reconcileCart(lines, result), []);
+});
+
+// ── hasBulky ──
+
+test("hasBulky: მსხვილგაბარიტიანი კატეგორიის ნივთი ნიშანს რთავს", () => {
+  const result = buildValidation(
+    [{ productId: "p1", qty: 1 }],
+    [product(GOOD)],
+    CART,
+    [],
+    new Set(["teknika"]),
+  );
+
+  assert.equal(result.hasBulky, true);
+});
+
+test("hasBulky: ნაგულისხმევად გამორთულია", () => {
+  const result = buildValidation([{ productId: "p1", qty: 1 }], [product(GOOD)], CART);
+  assert.equal(result.hasBulky, false, "სია არ გადმოგვეცა — ვარაუდით არ ვრთავთ");
+});
+
+test("hasBulky: ამოვარდნილი ხაზი ნიშანს არ რთავს", () => {
+  /*
+    ⚠ წაშლილი მაცივარი შეკვეთაში არ მიდის, ანუ მიწოდებასაც არ
+    განსაზღვრავს — თორემ ერთხელ ამოვარდნილი ნივთი მთელ კალათას
+    სამუდამოდ „დასაზუსტებელზე" დატოვებდა.
+  */
+  const result = buildValidation(
+    [
+      { productId: "p1", qty: 1 },
+      { productId: "gone", qty: 1 },
+    ],
+    [product({ ...GOOD, categoryId: "avejis" }, "p1"), product(null, "gone")],
+    new Set(["avejis"]),
+    [],
+    new Set(["teknika"]),
+  );
+
+  assert.equal(result.hasBulky, false);
+  assert.equal(result.removed.length, 1);
+});
+
+test("hasBulky: ერთი მსხვილგაბარიტიანი ნივთიც საკმარისია", () => {
+  const result = buildValidation(
+    [
+      { productId: "p1", qty: 1 },
+      { productId: "p2", qty: 1 },
+    ],
+    [
+      product({ ...GOOD, categoryId: "teknika" }, "p1"),
+      product({ ...GOOD, categoryId: "aveji" }, "p2"),
+    ],
+    new Set(["teknika", "aveji"]),
+    [],
+    new Set(["aveji"]),
+  );
+
+  assert.equal(result.hasBulky, true);
+  assert.equal(result.lines.length, 2);
 });

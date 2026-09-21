@@ -8,6 +8,7 @@ import type {
   PaymentEvent,
   PaymentEventSource,
   PaymentProvider,
+  PaymentProviderId,
   PaymentStatus,
 } from "../types/index.ts";
 
@@ -71,6 +72,22 @@ export type StartPaymentOptions = {
   force?: boolean;
   /** ისტორიის ჩანაწერის წყარო; ნაგულისხმევად `checkout` */
   source?: PaymentEventSource;
+  /**
+   * არჩეული პროვაიდერის საკომისიო — snapshot ბუღალტერიისთვის.
+   *
+   * ⚠ **აქ იწერება და არა შეკვეთის შექმნისას.** შექმნის მომენტში
+   * პროვაიდერი ჯერ არჩეული არ არის (`payment.providerId: null`) — მას
+   * რეესტრი თანხის მიხედვით ირჩევს სწორედ ამ ფუნქციაში. შექმნისას
+   * ჩაწერილი ციფრი იმ არხის საკომისიო იქნებოდა, რომელიც შეიძლება
+   * საერთოდ არ გამოეყენებინათ.
+   *
+   * ⚠ ფუნქციაა და არა რიცხვი: გამომძახებელმა არჩევანამდე არ იცის,
+   * რომელი პროვაიდერი გაიმარჯვებს.
+   *
+   * ⚠ არარსებობაზე `0` რჩება — ზუსტად ის, რაც `lib/create-order.ts`-მა
+   * ჩაწერა. `cash_on_delivery`-ს საკომისიო არც აქვს.
+   */
+  feeRateFor?: (providerId: PaymentProviderId) => number;
 };
 
 /**
@@ -169,6 +186,12 @@ export async function startPayment(
 
       t.update(ref, {
         "payment.providerId": provider.id,
+        /*
+          ⚠ საკომისიოს snapshot: შეკვეთა უნდა ინახავდეს იმ პირობას,
+          რომლითაც ის **მაშინ** გაიგზავნა. თუ ბანკი ხვალ 3%-ს 2.5%-ად
+          შეცვლის, ძველი შეკვეთების ბუღალტერია არ უნდა გადაიწეროს.
+        */
+        "payment.feeRate": options.feeRateFor?.(provider.id) ?? 0,
         "payment.externalOrderCode": code,
         "payment.redirectUrl": result.redirectUrl,
         "payment.status": "pending",

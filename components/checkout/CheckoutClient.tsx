@@ -55,7 +55,7 @@ export default function CheckoutClient({
 }) {
   const s = strings(locale);
   const router = useRouter();
-  const { lines, ready, clear } = useCart();
+  const { lines, ready, clear, applyValidation } = useCart();
 
   const [cart, setCart] = useState<CartValidation | null>(null);
   const [name, setName] = useState("");
@@ -93,14 +93,26 @@ export default function CheckoutClient({
       body: JSON.stringify({ lines }),
     })
       .then((res) => (res.ok ? (res.json() as Promise<CartValidation>) : Promise.reject(res)))
-      .then(setCart)
+      .then((result) => {
+        setCart(result);
+
+        /*
+          ⚠ **შეკვეთის გაფორმებამდე და არა მის შემდეგ.** `/api/orders`-ს
+          `lines` მიდის localStorage-იდან — ანუ ისიც, რაც სერვერმა უკვე
+          ამოაგდო. ასეთ კალათას შექმნა 409-ით უარყოფს
+          (`isCartUnchanged`), მყიდველი კი „კალათა შეიცვალა"-ს ხედავს
+          ისე, რომ ეკრანზე არაფერი შეცვლილა — და ყოველი ხელახალი მცდელობა
+          ზუსტად იმავე შედეგს იძლევა. ჩარჩენილი ხაზი აქვე უნდა მოიხსნას.
+        */
+        applyValidation(result);
+      })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setFormError(s.checkout.errorGeneric);
       });
 
     return () => controller.abort();
-  }, [lines, ready, s.checkout.errorGeneric]);
+  }, [lines, ready, applyValidation, s.checkout.errorGeneric]);
 
   function validate(): boolean {
     const next: FieldErrors = {};
@@ -167,7 +179,17 @@ export default function CheckoutClient({
           სანამ არ ნახავს, რა შეიცვალა.
         */
         if (data?.validation) {
-          setCart(data.validation as CartValidation);
+          const validation = data.validation as CartValidation;
+          setCart(validation);
+
+          /*
+            ⚠ პასუხის გამოყენება **სავალდებულოა და არა სასურველი**: თუ
+            კალათა უცვლელი დარჩა, მეორე მცდელობა იმავე 409-ს მიიღებს,
+            მესამეც და ასე უსასრულოდ. სწორედ ამიტომ ხდება აქ იგივე, რაც
+            კალათის გვერდზე — ამოვარდნილი ხაზი ქრება და შემდეგი
+            დაწკაპუნება უკვე ნამდვილ შეკვეთას ქმნის.
+          */
+          applyValidation(validation);
           setFormError(s.checkout.errorCartChanged);
         } else {
           setFormError(s.checkout.errorNoMethod);
@@ -273,7 +295,13 @@ export default function CheckoutClient({
     ⚠ რეგიონის არჩევისთანავე ითვლება — ანუ ჯამი ცოცხლად იცვლება და
     მყიდველი საბოლოო თანხას შეკვეთამდე ხედავს.
   */
-  const deliveryQuote = quoteDelivery(region, subtotal);
+  /*
+    ⚠ `hasBulky` სერვერიდან მოდის (`CartValidation`) და ბრაუზერში არ
+    ითვლება: ნიშანი კატეგორიის დოკუმენტშია, კალათა კი მხოლოდ
+    `productId`-ს ინახავს. სანამ პასუხი არ მოსულა, `false` სწორი
+    ნაგულისხმევია — ციფრი ისედაც ჯერ არ ჩანს.
+  */
+  const deliveryQuote = quoteDelivery(region, subtotal, cart?.hasBulky === true);
   const total = subtotal + deliveryQuote.fee;
 
   /* განვადებაზე მიწოდება ბანკის გარეთ რჩება — ეს ცხადად უნდა ეწეროს */

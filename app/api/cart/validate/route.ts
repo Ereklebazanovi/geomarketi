@@ -1,6 +1,7 @@
 import {
   buildValidation,
   categoryAllowsCart,
+  categoryIsBulky,
   collectCategoryIds,
   parseCartInput,
   type DocRecord,
@@ -28,7 +29,7 @@ import type { CartValidation } from "@/types";
 /* ერთი ბრაუზერიდან წუთში 30 გადამოწმება — რაოდენობის ისრებს ეს ჰყოფნით. */
 const limiter = rateLimiter("cart-validate", 60_000, 30);
 
-const EMPTY: CartValidation = { lines: [], removed: [], subtotal: 0 };
+const EMPTY: CartValidation = { lines: [], removed: [], subtotal: 0, hasBulky: false };
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
@@ -69,17 +70,25 @@ export async function POST(request: Request) {
     const categoryIds = collectCategoryIds(products);
     const cartAllowed = new Set<string>();
 
+    /*
+      ⚠ მსხვილგაბარიტიანობა **იმავე** დოკუმენტებიდან იკითხება და ახალ
+      მოთხოვნას არ ხარჯავს: კატეგორიები ისედაც წამოღებულია.
+    */
+    const bulky = new Set<string>();
+
     if (categoryIds.length > 0) {
       const categorySnaps = await db.getAll(
         ...categoryIds.map((id) => db.collection("categories").doc(id)),
       );
       for (const doc of categorySnaps) {
-        if (categoryAllowsCart(doc.exists ? doc.data() : null)) cartAllowed.add(doc.id);
+        const data = doc.exists ? doc.data() : null;
+        if (categoryAllowsCart(data)) cartAllowed.add(doc.id);
+        if (categoryIsBulky(data)) bulky.add(doc.id);
       }
     }
 
     limiter.record(ip);
-    return Response.json(buildValidation(input, products, cartAllowed, invalid));
+    return Response.json(buildValidation(input, products, cartAllowed, invalid, bulky));
   } catch (err) {
     console.error("[cart] გადამოწმება ჩავარდა", err);
     return Response.json({ error: "კალათა ვერ შემოწმდა" }, { status: 500 });

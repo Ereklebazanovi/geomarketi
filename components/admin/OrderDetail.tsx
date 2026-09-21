@@ -18,7 +18,6 @@ import { REGION_NAMES } from "@/content/regions";
 import {
   CREDO_CABINET_URL,
   formatMoment,
-  needsDispatch,
   orderTone,
   ORDER_STATUS_ACTION,
   ORDER_STATUS_LABEL,
@@ -31,6 +30,7 @@ import {
   bankHasNoRecord,
   hasPaymentConflict,
   isFinalStatus,
+  needsDispatch,
 } from "@/lib/order-status";
 import CredoLogo from "@/components/payments/CredoLogo";
 import { useAuth } from "@/lib/auth-context";

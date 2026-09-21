@@ -23,6 +23,17 @@ type SeedCategory = {
   en: string;
   ru: string;
   purchaseMode: PurchaseMode;
+  /**
+   * მსხვილგაბარიტიანი — მიწოდებას ოპერატორი ათანხმებს თბილისშიც.
+   *
+   * ⚠ აქ მხოლოდ **საწყისი** მნიშვნელობაა და ის `--force`-ზე არ ახლდება
+   * (იხ. ქვემოთ): ნიშანი პანელის ჩამრთველია და ადამიანის არჩევანი
+   * სკრიპტის ნაგულისხმევს არ უნდა დაემსხვრიოს.
+   *
+   * სია `content/legal.ts` §1-იდან მოდის: მაცივარი, სარეცხი მანქანა,
+   * ავეჯი, აუზი.
+   */
+  isBulky?: boolean;
 };
 
 const CATEGORIES: SeedCategory[] = [
@@ -30,11 +41,11 @@ const CATEGORIES: SeedCategory[] = [
   { ka: "მობილური ტელეფონები", en: "Mobile phones", ru: "Мобильные телефоны", purchaseMode: "cart" },
   { ka: "კომპიუტერები", en: "Computers", ru: "Компьютеры", purchaseMode: "cart" },
   { ka: "ტელევიზორები", en: "TVs", ru: "Телевизоры", purchaseMode: "cart" },
-  { ka: "სარეცხი მანქანები", en: "Washing machines", ru: "Стиральные машины", purchaseMode: "cart" },
-  { ka: "გათბობა და გაგრილება", en: "Heating and cooling", ru: "Отопление и охлаждение", purchaseMode: "cart" },
+  { ka: "სარეცხი მანქანები", en: "Washing machines", ru: "Стиральные машины", purchaseMode: "cart", isBulky: true },
+  { ka: "გათბობა და გაგრილება", en: "Heating and cooling", ru: "Отопление и охлаждение", purchaseMode: "cart", isBulky: true },
   { ka: "წვრილი ტექნიკა", en: "Small appliances", ru: "Мелкая техника", purchaseMode: "cart" },
   { ka: "სამზარეულოს ტექნიკა", en: "Kitchen appliances", ru: "Кухонная техника", purchaseMode: "cart" },
-  { ka: "საყოფაცხოვრებო", en: "Household appliances", ru: "Бытовая техника", purchaseMode: "cart" },
+  { ka: "საყოფაცხოვრებო", en: "Household appliances", ru: "Бытовая техника", purchaseMode: "cart", isBulky: true },
   { ka: "ბაღი და ეზოს ინვენტარი", en: "Garden and yard", ru: "Сад и двор", purchaseMode: "cart" },
   { ka: "საბავშვო", en: "Kids", ru: "Детские товары", purchaseMode: "cart" },
   { ka: "შენი ავტო", en: "Car accessories", ru: "Автотовары", purchaseMode: "cart" },
@@ -43,11 +54,11 @@ const CATEGORIES: SeedCategory[] = [
   { ka: "სხვადასხვა", en: "Other", ru: "Разное", purchaseMode: "cart" },
 
   // ── შეთავაზების მოთხოვნა ──
-  { ka: "კოტეჯები", en: "Cottages", ru: "Коттеджи", purchaseMode: "quote" },
-  { ka: "აუზები", en: "Swimming pools", ru: "Бассейны", purchaseMode: "quote" },
-  { ka: "ინდუსტრიული დანადგარები", en: "Industrial equipment", ru: "Промышленное оборудование", purchaseMode: "quote" },
-  { ka: "ავეჯი", en: "Furniture", ru: "Мебель", purchaseMode: "quote" },
-  { ka: "აგრო ტექნიკა", en: "Agricultural machinery", ru: "Сельхозтехника", purchaseMode: "quote" },
+  { ka: "კოტეჯები", en: "Cottages", ru: "Коттеджи", purchaseMode: "quote", isBulky: true },
+  { ka: "აუზები", en: "Swimming pools", ru: "Бассейны", purchaseMode: "quote", isBulky: true },
+  { ka: "ინდუსტრიული დანადგარები", en: "Industrial equipment", ru: "Промышленное оборудование", purchaseMode: "quote", isBulky: true },
+  { ka: "ავეჯი", en: "Furniture", ru: "Мебель", purchaseMode: "quote", isBulky: true },
+  { ka: "აგრო ტექნიკა", en: "Agricultural machinery", ru: "Сельхозтехника", purchaseMode: "quote", isBulky: true },
 ];
 
 function initAdmin() {
@@ -98,10 +109,18 @@ async function main() {
       priority: (index + 1) * 10,
       purchaseMode: cat.purchaseMode,
       isActive: true,
+      isBulky: cat.isBulky === true,
     };
 
     if (snap.exists) {
-      // ხელით შევსებულ ფოტოსა და აღწერას არ ვშლით — მხოლოდ სტრუქტურას ვაახლებთ
+      /*
+        ხელით შევსებულ ფოტოსა და აღწერას არ ვშლით — მხოლოდ სტრუქტურას ვაახლებთ.
+
+        ⚠ `isBulky` აქ განზრახ **არ არის**: ის პანელის ჩამრთველია და
+        ჩვენი ნაგულისხმევი ადამიანის არჩევანს არ უნდა გადააწეროს.
+        ახალი დოკუმენტი მას ზემოთ იღებს, არსებული კი ისე რჩება,
+        როგორც ადმინმა დატოვა.
+      */
       await ref.set(
         {
           slug: data.slug,

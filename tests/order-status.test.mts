@@ -19,6 +19,7 @@ import {
   hasPaymentConflict,
   isFinalStatus,
   isOrderStatus,
+  needsDispatch,
 } from "../lib/order-status.ts";
 import type { OrderStatus, PaymentStatus } from "../types/index.ts";
 
@@ -201,4 +202,49 @@ test("დახურული მდგომარეობა ცხრილ
   for (const status of ["new", "confirmed", "shipped"] as const) {
     assert.equal(isFinalStatus(status), false, status);
   }
+});
+
+// ── needsDispatch ──
+
+test("needsDispatch: ხელმოწერილ შეკვეთაზე ნივთი უნდა გაიგზავნოს", () => {
+  assert.equal(needsDispatch("committed", "new"), true);
+  assert.equal(needsDispatch("committed", "confirmed"), true);
+});
+
+test("needsDispatch: `settled`-იც ითვლება — ფული უკვე შემოვიდა", () => {
+  /*
+    ⚠ ეს ხვრელი 2026-09-21-მდე ღია იყო. ავტოდელივერი ხელმოწერისთანავე
+    რთავს გადარიცხვას, პოლინგი კი ყოველ 30 წუთში კითხულობს — ანუ
+    სტატუსმა 12-ს შეიძლება გვერდი აუაროს და პირდაპირ 5 დაგვხვდეს.
+    მაშინ შეკვეთა „გასაგზავნში" საერთოდ არ ჩნდებოდა: ფული შემოსული,
+    ნივთი კი არავის გაუგზავნია.
+  */
+  assert.equal(needsDispatch("settled", "new"), true);
+  assert.equal(needsDispatch("settled", "confirmed"), true);
+});
+
+test("needsDispatch: გაგზავნილი შეკვეთა ჩანართიდან გადის", () => {
+  assert.equal(needsDispatch("committed", "shipped"), false);
+  assert.equal(needsDispatch("settled", "shipped"), false);
+  assert.equal(needsDispatch("committed", "completed"), false);
+});
+
+test("needsDispatch: ფულის გარეშე არაფერი იგზავნება", () => {
+  /*
+    ⚠ `approved` ბანკის დამტკიცებაა და არა ხელმოწერა — ამ წერტილში
+    კლიენტს ჯერ არაფერზე მოუწერია ხელი და ფულიც არ მოსულა.
+  */
+  assert.equal(needsDispatch("approved", "new"), false);
+  assert.equal(needsDispatch("pending", "new"), false);
+  assert.equal(needsDispatch("action_required", "new"), false);
+  assert.equal(needsDispatch("declined", "new"), false);
+});
+
+test("needsDispatch: გაუქმებული შეკვეთა ჩანართში არ ხვდება — ის წითელი ბანერია", () => {
+  /*
+    ⚠ ფულიანი გაუქმებული შეკვეთა `hasPaymentConflict`-ის საქმეა და არა
+    „გასაგზავნის": იქ ჯერ ადამიანმა უნდა გადაწყვიტოს, რა მოხდეს.
+  */
+  assert.equal(needsDispatch("settled", "cancelled"), false);
+  assert.equal(hasPaymentConflict("settled", "cancelled"), true);
 });

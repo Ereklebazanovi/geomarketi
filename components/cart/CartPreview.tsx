@@ -39,7 +39,7 @@ export default function CartPreview({
   onClose: () => void;
 }) {
   const s = strings(locale);
-  const { lines } = useCart();
+  const { lines, applyValidation } = useCart();
 
   const [data, setData] = useState<CartValidation | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,14 +65,28 @@ export default function CartPreview({
       body: JSON.stringify({ lines }),
     })
       .then((res) => (res.ok ? (res.json() as Promise<CartValidation>) : Promise.reject(res)))
-      .then(setData)
+      .then((result) => {
+        setData(result);
+
+        /*
+          ⚠ **ნიშნულის გასწორება.** `count` localStorage-ს ითვლის და არა ამ
+          სიას. სერვერის მიერ ამოგდებული ხაზი (წაშლილი პროდუქტი, `quote`
+          კატეგორია, ამოწურული მარაგი) აქ უხილავია, ხატულაზე კი ისევ
+          ითვლება — ზუსტად ასე გამოჩნდა ცარიელ კალათაზე „1" (2026-09-21).
+
+          ⚠ აქ ჩუმად ვასწორებთ და შეტყობინებას არ ვაჩვენებთ: პანელი
+          ნივთის ნახვის ადგილია და არა გადაწყვეტილების. ვინც მიზეზს
+          ეძებს, კალათის გვერდზე ხედავს, რომელი ხაზი და რატომ ამოვარდა.
+        */
+        applyValidation(result);
+      })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setFailed(true);
       });
 
     return () => controller.abort();
-  }, [lines]);
+  }, [lines, applyValidation]);
 
   /* Escape და გარეთ დაწკაპუნება — ორივე ჩვეული გზაა პანელის დასახურად. */
   useEffect(() => {

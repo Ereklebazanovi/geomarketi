@@ -5,6 +5,7 @@ import {
   MAX_CART_LINES,
   MAX_CART_QTY,
   type CartIssue,
+  type CartLine,
   type CartLineView,
   type CartValidation,
   type CartValidationInput,
@@ -101,6 +102,18 @@ export function parseCartInput(value: unknown): ParsedCartInput {
 export function categoryAllowsCart(data: Record<string, unknown> | null | undefined): boolean {
   if (!data) return false;
   return data.purchaseMode !== "quote" && data.isActive !== false;
+}
+
+/**
+ * კატეგორია მსხვილგაბარიტიანია თუ არა.
+ *
+ * ⚠ ნაგულისხმევი `false`-ია და ეს განზრახაა: ველის არარსებობა („ჯერ
+ * არავის მოუნიშნავს") ჩვეულებრივ ტექნიკას ნიშნავს. საპირისპირო
+ * ნაგულისხმევი ყველა კატეგორიას ერთ ღამეში „დასაზუსტებელზე"
+ * გადაიყვანდა და თბილისის უფასო მიწოდება გაქრებოდა.
+ */
+export function categoryIsBulky(data: Record<string, unknown> | null | undefined): boolean {
+  return data?.isBulky === true;
 }
 
 /** კატეგორიების უნიკალური და ვალიდური იდენტიფიკატორები პროდუქტებიდან. */
@@ -204,6 +217,17 @@ export function buildValidation(
   products: DocRecord[],
   cartAllowed: ReadonlySet<string>,
   invalid: string[] = [],
+  /**
+   * მსხვილგაბარიტიანი კატეგორიების იდენტიფიკატორები.
+   *
+   * ⚠ ცალკე სიმრავლეა და არა `cartAllowed`-ის ნაწილი: ეს ორი სხვადასხვა
+   * კითხვაა („იყიდება თუ არა ონლაინ" და „როგორ მიდის"). გაერთიანება
+   * იმას ნიშნავდა, რომ მსხვილგაბარიტიანი ნივთის ყიდვა აეკრძალა.
+   *
+   * ⚠ ნაგულისხმევად ცარიელია — გამომძახებელი, რომელიც მიწოდებას არ
+   * ითვლის (მაგ. ტესტი), არაფერს კარგავს.
+   */
+  bulkyCategories: ReadonlySet<string> = new Set(),
 ): CartValidation {
   const removed: CartValidation["removed"] = invalid.map((productId) => ({
     productId,
@@ -212,6 +236,7 @@ export function buildValidation(
 
   const lines: CartLineView[] = [];
   let subtotal = 0;
+  let hasBulky = false;
 
   for (const [index, requested] of input.entries()) {
     const product = products[index] ?? { id: requested.productId, data: null };
@@ -224,9 +249,16 @@ export function buildValidation(
 
     lines.push(verdict.line);
     subtotal += verdict.line.lineTotal;
+
+    /*
+      ⚠ მხოლოდ დარჩენილი ხაზები ითვლება. ამოვარდნილი მაცივარი შეკვეთაში
+      არ მიდის, ანუ მიწოდებასაც არ განსაზღვრავს — თორემ ერთხელ
+      წაშლილი ნივთი მთელ კალათას სამუდამოდ „დასაზუსტებელზე" დატოვებდა.
+    */
+    if (bulkyCategories.has(verdict.line.categoryId)) hasBulky = true;
   }
 
-  return { lines, removed, subtotal: roundGel(subtotal) };
+  return { lines, removed, subtotal: roundGel(subtotal), hasBulky };
 }
 
 /**
@@ -238,4 +270,47 @@ export function buildValidation(
  */
 export function isCartUnchanged(result: CartValidation): boolean {
   return result.removed.length === 0 && result.lines.every((l) => l.issues.length === 0);
+}
+
+/**
+ * ბრაუზერის კალათის მოყვანა სერვერის ვერდიქტთან.
+ *
+ * ⚠ **რატომ არსებობს.** ნიშნული ნავიგაციაში localStorage-ს ითვლის, ხილული
+ * სია კი სერვერის პასუხს. ამოგდებული ხაზი (წაშლილი პროდუქტი, `quote`
+ * კატეგორია, ამოწურული მარაგი) პასუხში აღარ არის, localStorage-ში კი
+ * რჩება — და ეს ორი ციფრი სამუდამოდ შორდება: ხატულაზე „1" ეწერება,
+ * პანელში კი არაფერი (2026-09-21, ცოცხალი საიტი).
+ *
+ * ⚠ ეს **კოსმეტიკა არ არის**. `/api/orders`-ს იგივე localStorage მიდის და
+ * ჩარჩენილი ხაზი შეკვეთას 409-ით აგდებინებს (`isCartUnchanged`). სანამ
+ * კალათა არ გასწორდება, ყოველი ხელახალი მცდელობა ზუსტად იმავე შედეგს
+ * იძლევა — ანუ მყიდველი checkout-იდან ვერასოდეს გადის.
+ *
+ * ⚠ რატომ სუფთა ფუნქცია და არა hook-ის შიგნით: React-ის შიგნით დაწერილს
+ * `node --test` ვერ ამოწმებს. აქ კი ზუსტად იმ წესების გვერდით დგას,
+ * რომელთა პასუხსაც ასწორებს.
+ *
+ * @returns ახალი სია, ან `null` — თუ შესასწორებელი არაფერია
+ */
+export function reconcileCart(lines: CartLine[], result: CartValidation): CartLine[] | null {
+  const removed = new Set(result.removed.map((r) => r.productId));
+
+  const reduced = new Map(
+    result.lines.filter((l) => l.issues.includes("qty_reduced")).map((l) => [l.productId, l.qty]),
+  );
+
+  /*
+    ⚠ `null` და არა იგივე სია: გამომძახებელი ამით იგებს, რომ ჩაწერა არ
+    სჭირდება. უპირობო ჩაწერა მსმენელებს ისვრის, ისინი ვალიდაციის ახალ
+    რაუნდს იწვევენ და მარყუჟი აღარასოდეს ჩერდება.
+  */
+  if (removed.size === 0 && reduced.size === 0) return null;
+
+  return lines
+    .filter((l) => !removed.has(l.productId))
+    .map((l) => {
+      const qty = reduced.get(l.productId);
+      if (qty === undefined) return l;
+      return { ...l, qty: Math.min(MAX_CART_QTY, Math.max(1, Math.trunc(qty))) };
+    });
 }

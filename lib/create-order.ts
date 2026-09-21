@@ -2,6 +2,7 @@ import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import {
   buildValidation,
   categoryAllowsCart,
+  categoryIsBulky,
   collectCategoryIds,
   isCartUnchanged,
   type DocRecord,
@@ -110,12 +111,18 @@ export async function createOrder(
 
     const categoryIds = collectCategoryIds(products);
     const cartAllowed = new Set<string>();
+
+    /* მსხვილგაბარიტიანი — მიწოდებას ოპერატორი ათანხმებს, იხ. `quoteDelivery` */
+    const bulky = new Set<string>();
+
     if (categoryIds.length > 0) {
       const categorySnaps = await t.getAll(
         ...categoryIds.map((id) => db.collection("categories").doc(id)),
       );
       for (const doc of categorySnaps) {
-        if (categoryAllowsCart(doc.exists ? doc.data() : null)) cartAllowed.add(doc.id);
+        const data = doc.exists ? doc.data() : null;
+        if (categoryAllowsCart(data)) cartAllowed.add(doc.id);
+        if (categoryIsBulky(data)) bulky.add(doc.id);
       }
     }
 
@@ -125,7 +132,7 @@ export async function createOrder(
       ეკრანზე ნახა — ფასი, მარაგი, კატეგორიის რეჟიმი — შეკვეთა **არ
       იქმნება**. ადამიანმა ჯერ უნდა დაინახოს, რა შეიცვალა.
     */
-    const validation = buildValidation(lines, products, cartAllowed);
+    const validation = buildValidation(lines, products, cartAllowed, [], bulky);
     if (!isCartUnchanged(validation)) {
       return { kind: "conflict" as const, validation };
     }
@@ -136,7 +143,7 @@ export async function createOrder(
       ბრაუზერმა თქვა. სხვაგვარად localStorage-ის შეცვლით უფასო
       მიწოდების მიღება იქნებოდა შესაძლებელი.
     */
-    const deliveryQuote = quoteDelivery(delivery.region, validation.subtotal);
+    const deliveryQuote = quoteDelivery(delivery.region, validation.subtotal, validation.hasBulky);
 
     // ── აქედან ჩაწერები ──
 
@@ -193,6 +200,13 @@ export async function createOrder(
         providerStatus: null,
         providerAmount: null,
         redirectUrl: null,
+        /*
+          ⚠ საკომისიო აქ 0-ია და ეს ხარვეზი არ არის: პროვაიდერი ჯერ
+          არჩეული არ არის (`providerId: null`), ანუ არც მისი პირობა
+          ვიცით. ნამდვილ ციფრს `lib/start-payment.ts` წერს
+          გადამისამართების მომენტში, `settings/payments`-იდან.
+          `cash_on_delivery` 0-ზე რჩება — მას საკომისიო არ აქვს.
+        */
         feeRate: 0,
         checkedAt: null,
         pollNextAt: null,

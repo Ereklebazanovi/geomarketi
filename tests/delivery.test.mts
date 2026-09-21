@@ -71,3 +71,29 @@ test("განვადება: მიწოდება ცალკე ი�
   assert.equal(deliveryPaidSeparately("cash_on_delivery", quoteDelivery("kakheti", 865)), false);
   assert.equal(deliveryPaidSeparately("card", quoteDelivery("tbilisi", 100)), false);
 });
+
+test("მსხვილგაბარიტიანი: თბილისშიც ოპერატორი ათანხმებს", () => {
+  /*
+    ⚠ `content/legal.ts` §1 — „მაცივრის, სარეცხი მანქანის, ავეჯისა და
+    აუზის მიწოდების პირობები ინდივიდუალურად თანხმდება", რეგიონისგან
+    დამოუკიდებლად. 2026-09-21-მდე ასეთი შეკვეთა თბილისში სტანდარტულ
+    ტარიფში ხვდებოდა და სხვაობა მაღაზიას რჩებოდა.
+  */
+  const big = quoteDelivery("tbilisi", 865, true);
+  assert.equal(big.pending, true, "უფასოს ზღვარი მსხვილგაბარიტიანს არ ეხება");
+  assert.equal(big.fee, 0, "`fee: 0` აქ „ჯერ არ ვიცით“-ია და არა „უფასო“");
+
+  const small = quoteDelivery("tbilisi", 100, true);
+  assert.equal(small.pending, true, "5-ლარიანი ტარიფიც არ ეხება");
+  assert.equal(small.fee, 0);
+});
+
+test("მსხვილგაბარიტიანი: ნაგულისხმევი ჩვეულებრივ ტექნიკას არაფერს უცვლის", () => {
+  assert.deepEqual(quoteDelivery("tbilisi", 865, false), quoteDelivery("tbilisi", 865));
+  assert.deepEqual(quoteDelivery("tbilisi", 100, false), quoteDelivery("tbilisi", 100));
+});
+
+test("მსხვილგაბარიტიანი: განვადებაზე მიწოდება ცალკე რჩება თბილისშიც", () => {
+  // მაცივარი 865 ₾-ად: ბანკს მხოლოდ საქონელი მიდის, მიწოდება დასაზუსტებელია
+  assert.equal(deliveryPaidSeparately("installment", quoteDelivery("tbilisi", 865, true)), true);
+});

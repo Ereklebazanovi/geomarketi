@@ -1,7 +1,7 @@
 import { verifyAdmin } from "@/lib/admin-auth";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { mapPaymentSettings } from "@/lib/mappers";
-import { pickProvider } from "@/lib/payments/registry";
+import { pickProvider, providerFeeRate } from "@/lib/payments/registry";
 import { startPayment } from "@/lib/start-payment";
 
 /**
@@ -46,7 +46,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/order
       id,
       (order) => pickProvider(order.payment.method, order.subtotal, settings),
       Date.now(),
-      { force: true, source: "admin" },
+      { force: true, source: "admin", feeRateFor: (id) => providerFeeRate(settings, id) },
     );
 
     return Response.json(result);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { MAX_CART_LINES, MAX_CART_QTY, type CartLine } from "@/types";
+import { reconcileCart } from "@/lib/cart-rules";
+import { MAX_CART_LINES, MAX_CART_QTY, type CartLine, type CartValidation } from "@/types";
 
 /**
  * კალათა ბრაუზერში.
@@ -174,6 +175,27 @@ export type UseCart = {
   setQty: (productId: string, qty: number) => void;
   remove: (productId: string) => void;
   clear: () => void;
+  /**
+   * სერვერის ვერდიქტის მოყვანა კალათაზე — ამოვარდნილი ხაზები ქრება,
+   * შემცირებული რაოდენობა სწორდება.
+   *
+   * ⚠ **ეს არ არის მოხერხებულობა, ეს გამოსწორებაა.** ნიშნული (`count`)
+   * localStorage-ს ითვლის, ხილული სია კი — სერვერის პასუხს. თუ კალათაში
+   * ისეთი ნივთი დარჩა, რომელსაც სერვერი აგდებს (წაიშალა, დაიმალა,
+   * კატეგორია `quote`-ზე გადავიდა, მარაგი ამოიწურა), ეს ორი ციფრი
+   * სამუდამოდ დაშორდებოდა: ხატულაზე „1" ეწერებოდა, პანელში კი არაფერი.
+   * უარესი — `/api/orders` ასეთ კალათას **409-ით აბრუნებს**
+   * (`isCartUnchanged`), ანუ მყიდველი შეკვეთას ვერასოდეს გააფორმებდა
+   * და ვერც მიზეზს დაინახავდა.
+   *
+   * ⚠ ერთი `commit` და არა ხაზზე თითო: ყოველი ჩაწერა მსმენელებს ისვრის,
+   * ანუ N ამოვარდნილი ხაზი N ხელახალ დახატვას და ვალიდაციის N რაუნდს
+   * ნიშნავდა.
+   *
+   * ⚠ ციკლი ერთ ბრუნზე ჩერდება: გასწორებული კალათა იმავე პასუხს მეორედ
+   * აღარ იღებს, ანუ შემდეგი ვალიდაცია უკვე სუფთაა.
+   */
+  applyValidation: (result: CartValidation) => void;
 };
 
 export function useCart(): UseCart {
@@ -222,6 +244,11 @@ export function useCart(): UseCart {
 
   const clear = useCallback(() => commit(EMPTY), []);
 
+  const applyValidation = useCallback((result: CartValidation) => {
+    const next = reconcileCart(snapshot(), result);
+    if (next !== null) commit(next);
+  }, []);
+
   return {
     lines,
     count: lines.reduce((sum, l) => sum + l.qty, 0),
@@ -230,6 +257,7 @@ export function useCart(): UseCart {
     setQty,
     remove,
     clear,
+    applyValidation,
   };
 }
 

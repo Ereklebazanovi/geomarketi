@@ -92,6 +92,8 @@ function mapCategory(doc: Doc): Category {
     priority: typeof d.priority === "number" ? d.priority : 0,
     purchaseMode: d.purchaseMode === "quote" ? "quote" : "cart",
     isActive: d.isActive !== false,
+    // ველის არარსებობა ჩვეულებრივ ტექნიკას ნიშნავს — იხ. `categoryIsBulky`
+    isBulky: d.isBulky === true,
   };
 }
 

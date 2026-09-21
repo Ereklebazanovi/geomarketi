@@ -13,11 +13,10 @@ import {
 } from "firebase/firestore";
 import { AlertTriangle, Inbox, Loader2, PackageCheck, Search, X } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { hasPaymentConflict } from "@/lib/order-status";
+import { hasPaymentConflict, needsDispatch } from "@/lib/order-status";
 import { formatGeorgianPhone, toStoredPhone } from "@/lib/phone";
 import {
   formatMoment,
-  needsDispatch,
   orderTone,
   ORDER_STATUS_LABEL,
   paymentTone,

@@ -105,6 +105,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
             priority: d.data().priority ?? 0,
             purchaseMode: d.data().purchaseMode === "quote" ? "quote" : "cart",
             isActive: d.data().isActive !== false,
+            isBulky: d.data().isBulky === true,
           })),
         ),
       )

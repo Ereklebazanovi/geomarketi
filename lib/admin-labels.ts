@@ -101,21 +101,13 @@ export function orderTone(status: OrderStatus): string {
   return "bg-surface-alt text-muted";
 }
 
-/**
- * საქონლის გაგზავნა შეიძლება თუ არა.
- *
- * ⚠ კრედოში ხელშეკრულების ხელმოწერა (`DOCUMENT_ASSIGNED` → `committed`)
- * ნიშნავს, რომ მაღაზიამ ნივთი უნდა გააგზავნოს. სწორედ ეს ერთადერთი
- * მდგომარეობაა, სადაც დაგვიანება პირდაპირ გაყიდვას აზარალებს — ამიტომ
- * სიის პირველი ჩანართიც ამაზეა აწყობილი.
- *
- * ⚠ თანხის ჩარიცხვა ავტომატურია: ბანკმა დაადასტურა (2026-09-17), რომ
- * ავტოდელივერი ჩართულია და კაბინეტში ხელით მონიშვნა საჭირო არ არის.
- */
-export function needsDispatch(paymentStatus: PaymentStatus, orderStatus: OrderStatus): boolean {
-  if (paymentStatus !== "committed") return false;
-  return orderStatus === "new" || orderStatus === "confirmed";
-}
+/*
+  ⚠ `needsDispatch` 2026-09-21-ს `lib/order-status.ts`-ში გადავიდა, რადგან
+  `node --test` ამ ფაილს ვერ ჩატვირთავს (`@/` მინიშნებას Node ვერ ხსნის).
+  სწორედ ამ ფუნქციაში აღმოჩნდა `settled`-ის ხვრელი, რომელიც ტესტს
+  უნდა დაეჭირა — და მისი დაწყვილებული წესი (`hasPaymentConflict`) იქ
+  უკვე იდგა, დაფარული.
+*/
 
 /**
  * თარიღი პანელში — `17.09.2026, 17:45`.

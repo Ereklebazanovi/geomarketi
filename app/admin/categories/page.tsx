@@ -26,6 +26,7 @@ import {
   Plus,
   ShoppingCart,
   Trash2,
+  Truck,
   X,
 } from "lucide-react";
 import { db } from "@/lib/firebase";
@@ -47,6 +48,7 @@ type FormState = {
   imageUrl: string;
   purchaseMode: PurchaseMode;
   isActive: boolean;
+  isBulky: boolean;
   priority: number;
 };
 
@@ -68,6 +70,8 @@ const BLANK_FORM: FormState = {
   imageUrl: "",
   purchaseMode: "quote",
   isActive: true,
+  /* მსხვილგაბარიტიანი — მიწოდებას ოპერატორი ათანხმებს. ნაგულისხმევად ჩვეულებრივი ტექნიკაა */
+  isBulky: false,
   priority: 0,
 };
 
@@ -81,6 +85,7 @@ function fromDoc(id: string, data: Record<string, unknown>): Category {
     priority: typeof data.priority === "number" ? data.priority : 0,
     purchaseMode: data.purchaseMode === "quote" ? "quote" : "cart",
     isActive: data.isActive !== false,
+    isBulky: data.isBulky === true,
   };
 }
 
@@ -123,6 +128,7 @@ export default function AdminCategoriesPage() {
       imageUrl: cat.imageUrl,
       purchaseMode: cat.purchaseMode,
       isActive: cat.isActive,
+      isBulky: cat.isBulky,
       priority: cat.priority,
     });
   }
@@ -146,6 +152,7 @@ export default function AdminCategoriesPage() {
         imageUrl: form.imageUrl,
         purchaseMode: form.purchaseMode,
         isActive: form.isActive,
+        isBulky: form.isBulky,
         priority: form.priority,
       };
 
@@ -304,6 +311,14 @@ export default function AdminCategoriesPage() {
                       ონლაინ ყიდვა
                     </span>
                   )}
+
+                  {/* იგივე წესი: ნიშნული მხოლოდ განსხვავებულზე — მსხვილგაბარიტიანი გამონაკლისია */}
+                  {cat.isBulky && (
+                    <span className="flex shrink-0 items-center gap-1 rounded bg-surface-alt px-1.5 py-0.5 text-xs font-medium text-body">
+                      <Truck className="h-3 w-3" />
+                      მსხვილგაბარიტიანი
+                    </span>
+                  )}
                 </div>
                 <p className="truncate text-xs text-muted">/{cat.slug}</p>
               </div>
@@ -448,6 +463,27 @@ export default function AdminCategoriesPage() {
                 className="h-4 w-4 accent-accent"
               />
               <span className="text-sm text-ink">საიტზე ჩანს</span>
+            </label>
+
+            {/*
+              ⚠ ნიშანი კატეგორიაზეა და არა პროდუქტზე: მაცივარი ვერასოდეს
+              გახდება წვრილი ტექნიკა, 19 კატეგორიის მონიშვნა კი ერთჯერადი
+              სამუშაოა — 77 პროდუქტისა მუდმივი.
+            */}
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={form.isBulky}
+                onChange={(e) => setForm({ ...form, isBulky: e.target.checked })}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+              />
+              <span>
+                <span className="block text-sm text-ink">მსხვილგაბარიტიანი</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  მაცივარი, სარეცხი მანქანა, ავეჯი, აუზი. მიწოდების ღირებულებას თბილისშიც
+                  ოპერატორი ათანხმებს — საიტი ფიქსირებულ ტარიფს აღარ დაპირდება.
+                </span>
+              </span>
             </label>
 
             {form.id && (
