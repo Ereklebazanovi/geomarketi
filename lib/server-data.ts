@@ -2,11 +2,12 @@ import "server-only";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { isValidDocId } from "@/lib/firestore-ids";
 import { toLocalizedString } from "@/lib/i18n";
-import { millis } from "@/lib/mappers";
+import { mapPaymentSettings, millis } from "@/lib/mappers";
 import type {
   BlogPost,
   Category,
   HomeSettings,
+  InstallmentTerms,
   Product,
   ProductSpec,
   SiteSettings,
@@ -211,6 +212,48 @@ const DEFAULT_SETTINGS: SiteSettings = {
  */
 export async function getSiteSettings(): Promise<SiteSettings> {
   return memo("settings:general", loadSiteSettings);
+}
+
+/**
+ * განვადების პირობები საჯარო გვერდებისთვის.
+ *
+ * ⚠ **fail-closed**: `null` ნიშნავს „განვადება არ ჩანს". ასე ბრუნდება
+ * მაშინაც, როცა მეთოდი გამორთულია, პროვაიდერი გამორთულია, ან დოკუმენტი
+ * საერთოდ ვერ წაიკითხა. საპირისპირო ქცევა პროდუქტის გვერდზე განვადებას
+ * დააპირებდა, checkout კი მას ვერ შესთავაზებდა — მყიდველი მიზეზს ვერ
+ * მიხვდებოდა.
+ *
+ * ⚠ ორივე ჩამრთველი ერთდროულად ითვლება: `methods.installment` არხია,
+ * `providers.credo.enabled` კი კონკრეტული ბანკი. მხოლოდ ერთის შემოწმება
+ * იმას ნიშნავდა, რომ ბანკის გათიშვის შემდეგაც გვეწერა „განვადებით".
+ *
+ * ⚠ წაკითხვა დამახსოვრებულია: პროდუქტის გვერდი ISR-ზეა და ეს ციფრები
+ * ყოველ ვიზიტზე არ სჭირდება. პანელში შეცვლა `/api/admin/revalidate`-ით
+ * ჩამოირეცხება, როგორც დანარჩენი პარამეტრები.
+ */
+export async function getInstallmentTerms(): Promise<InstallmentTerms | null> {
+  return memo("settings:installment", async () => {
+    try {
+      const settings = mapPaymentSettings(
+        await getAdminDb().collection("settings").doc("payments").get(),
+      );
+
+      if (!settings.methods.installment) return null;
+
+      const credo = settings.providers.credo;
+      if (!credo?.enabled) return null;
+
+      return {
+        minAmount: credo.minAmount,
+        maxAmount: credo.maxAmount,
+        monthsFrom: credo.monthsFrom,
+        monthsTo: credo.monthsTo,
+      };
+    } catch (err) {
+      console.error("[products] settings/payments ვერ წაიკითხა", err);
+      return null;
+    }
+  });
 }
 
 async function loadSiteSettings(): Promise<SiteSettings> {

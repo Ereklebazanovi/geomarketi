@@ -7,6 +7,7 @@ import { isLocale, t, truncateForMeta } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
 import {
   getCategoryBySlug,
+  getInstallmentTerms,
   getProductBySlug,
   getProducts,
   getSiteSettings,
@@ -155,9 +156,16 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const [category, settings] = await Promise.all([
+  /*
+    ⚠ განვადების პირობები აქვე იკითხება და არა კლიენტში: გვერდი ISR-ზეა
+    (`revalidate = 1800`) და წაკითხვა დამახსოვრებულია, ანუ ეს ციფრები
+    ვიზიტორს დამატებით ზარს არ უჯდება. checkout-ზე იგივე მონაცემი
+    ცალკე იკითხება, რადგან იქ გვერდი დინამიურია.
+  */
+  const [category, settings, installment] = await Promise.all([
     getCategoryBySlug(product.categoryId),
     getSiteSettings(),
+    getInstallmentTerms(),
   ]);
 
   const similar = await getSimilarProducts(product);
@@ -246,6 +254,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/produ
         locale={locale}
         purchaseMode={category?.purchaseMode ?? "quote"}
         settings={settings}
+        installment={installment}
       />
 
       {description && (

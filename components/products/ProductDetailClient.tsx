@@ -20,11 +20,18 @@ import { useCart } from "@/lib/cart-context";
 import { MAX_CART_QTY } from "@/types";
 import { displayCase, formatPrice, t } from "@/lib/i18n";
 import { strings } from "@/lib/ui-strings";
+import CredoLogo from "@/components/payments/CredoLogo";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
 import SpecSheet from "@/components/products/SpecSheet";
 import { ViberIcon } from "@/components/icons/SocialIcons";
 import { videoEmbed } from "@/lib/video-embed";
-import type { Locale, Product, PurchaseMode, SiteSettings } from "@/types";
+import type {
+  InstallmentTerms,
+  Locale,
+  Product,
+  PurchaseMode,
+  SiteSettings,
+} from "@/types";
 
 /**
  * პროდუქტის ინტერაქციული ნაწილი: გალერეა და CTA.
@@ -43,11 +50,19 @@ export default function ProductDetailClient({
   locale,
   purchaseMode,
   settings,
+  installment,
 }: {
   product: Product;
   locale: Locale;
   purchaseMode: PurchaseMode;
   settings: SiteSettings;
+  /**
+   * განვადების პირობები `settings/payments`-იდან; `null` — გამორთულია.
+   *
+   * ⚠ სერვერიდან მოდის და აქ არ ითვლება: ზღვრები პანელში იცვლება და
+   * კოდში ჩაწერილი ციფრი ბანკის პირობას ჩუმად გააცრუებდა.
+   */
+  installment: InstallmentTerms | null;
 }) {
   const s = strings(locale);
   const video = videoEmbed(product.videoUrl);
@@ -85,7 +100,7 @@ export default function ProductDetailClient({
     თორემ `/api/cart/validate` მას მაშინვე ამოაგდებდა და მომხმარებელი
     ვერ მიხვდებოდა, რატომ.
   */
-  const canAddToCart =
+  const canBuy =
     purchaseMode === "cart" &&
     product.price !== null &&
     !product.isNegotiable &&
@@ -94,6 +109,41 @@ export default function ProductDetailClient({
   function handleAddToCart() {
     add(product.id, 1);
   }
+
+  /*
+    ── პირდაპირი ყიდვა ──
+
+    ⚠ `?buy=` კალათას **არ ეხება**: checkout ამ ერთ ნივთს ვალიდაციაში
+    ცალკე გაატარებს და შეკვეთის შემდეგაც კალათა ხელუხლებელი რჩება.
+    ალტერნატივა („ჩავდოთ კალათაში და გადავამისამართოთ") იმას ნიშნავდა,
+    რომ მიტოვებული ყიდვა კალათას აჭუჭყიანებდა.
+
+    ⚠ ბმული და არა `router.push`: მარჯვენა ღილაკით გახსნა, შუა
+    დაწკაპუნება და prefetch — სამივე უფასოდ მოდის.
+  */
+  const buyHref = `/${locale}/checkout?buy=${encodeURIComponent(product.id)}`;
+  const installmentHref = `${buyHref}&method=installment`;
+
+  /*
+    განვადების ბლოკი ჩნდება მხოლოდ მაშინ, როცა ფასი ბანკის ზღვრებში ჯდება.
+    იგივე შემოწმებაა checkout-ზე (`installmentBlock`) და სერვერზე
+    (`credoProvider.supports`) — აქ იმისთვისაა, რომ ადამიანი ბანკის
+    გვერდზე უარისთვის არ გაიგზავნოს.
+
+    ⚠ `qty` აქ ყოველთვის 1-ია, ანუ შედარება ფასთანაა და არა ჯამთან.
+  */
+  const installmentOffer =
+    canBuy &&
+    installment !== null &&
+    product.price !== null &&
+    (installment.minAmount <= 0 || product.price >= installment.minAmount) &&
+    (installment.maxAmount <= 0 || product.price <= installment.maxAmount);
+
+  const installmentTerm = installment
+    ? s.product.installmentTerm
+        .replace("{from}", String(installment.monthsFrom))
+        .replace("{to}", String(installment.monthsTo))
+    : "";
 
   const hasDiscount =
     product.price !== null &&
@@ -276,132 +326,212 @@ export default function ProductDetailClient({
             )}
           </div>
 
-          {/* ── CTA ── */}
-          <div className="mt-6 space-y-2.5">
+          {/* ── ყიდვის ბლოკი ── */}
+          <div className="mt-6 space-y-3">
             {/*
-              ⚠ ეს არის კალათის **ერთადერთი შესასვლელი** მთელ საიტზე.
+              ⚠ **ორი ქმედება, ორი წონა** (2026-09-21, ფაუნდერის მოთხოვნა).
 
-              2026-09-17-მდე აქ ორივე რეჟიმზე ლიდ-ფორმა იხსნებოდა და
-              `cart`-ზე მხოლოდ ხატულა ემატებოდა — ანუ კალათა, checkout და
-              შეკვეთები აშენებული იყო, მაგრამ ნივთის ჩადება შეუძლებელი.
+              აქამდე მთავარი ღილაკი „კალათაში დამატება" იყო და შემდეგ
+              „კალათის ნახვა" — ანუ ყიდვამდე სამი დაწკაპუნება: დამატება →
+              კალათა → შეკვეთის გაფორმება. ტექნიკის მაღაზიაში კი ადამიანი
+              ერთ ნივთს ყიდულობს და არა „აშოპინგებს": ტანსაცმლის ლოგიკა აქ
+              ზედმეტ ნაბიჯად იქცა.
+
+              ახლა მთავარი გზა პირდაპირია (`?buy=` → checkout), კალათა კი
+              გვერდით დგას ხატულად — ვინც რამდენიმე ნივთს აგროვებს, არაფერს
+              კარგავს.
 
               ⚠ პირობები სერვერის წესებს იმეორებს (`lib/cart-rules.ts`):
               კატეგორია `cart` რეჟიმში, ფასი არსებობს, „შეთანხმებით" არ
               არის და მარაგშია. თუ რომელიმე არ სრულდება, ლიდ-ფორმა რჩება —
-              თორემ ღილაკი ისეთ ნივთს დაამატებდა, რომელსაც სერვერი მაშინვე
-              ამოაგდებდა.
+              თორემ ღილაკი ისეთ შეკვეთაზე წაიყვანდა, რომელსაც სერვერი
+              მაშინვე უარყოფდა.
             */}
-            {canAddToCart ? (
+            {canBuy ? (
               <>
-                {inCart === 0 ? (
-                  <button
-                    onClick={handleAddToCart}
-                    className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                <div className="flex gap-2">
+                  <Link
+                    href={buyHref}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-6 py-4 text-base font-semibold text-accent-ink shadow-card transition-colors hover:bg-accent-hover"
                   >
-                    <ShoppingCart className="h-5 w-5" />
-                    {s.product.addToCart}
-                  </button>
-                ) : (
-                  <>
-                    {/*
-                      ⚠ როცა ნივთი უკვე კალათაშია, „დამატების" ღილაკი
-                      **აღარ არსებობს** — მის ადგილს მრიცხველი იკავებს.
-                      სწორედ ეს ღილაკი იწვევდა შემთხვევით დუბლირებას:
-                      მყიდველი კალათიდან ბრუნდებოდა, იმავე წარწერას
-                      ხედავდა და მეორედ აჭერდა.
-                    */}
-                    <div className="flex items-center justify-between gap-3 rounded-md border border-success bg-success-soft px-3 py-2.5">
-                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
-                        <Check className="h-4 w-4 shrink-0 text-success-strong" />
-                        {s.product.inCartQty.replace("{n}", String(inCart))}
-                      </span>
+                    {s.product.buyNow}
+                  </Link>
 
-                      <span className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-surface">
-                        <button
-                          type="button"
-                          aria-label={`${s.cart.qty} −`}
-                          onClick={() => setQty(product.id, inCart - 1)}
-                          className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent"
-                        >
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <span className="min-w-9 px-1 text-center text-sm font-semibold text-ink">
-                          {inCart}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`${s.cart.qty} +`}
-                          disabled={inCart >= maxQty}
-                          onClick={() => setQty(product.id, inCart + 1)}
-                          className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </span>
-                    </div>
-
-                    <Link
-                      href={`/${locale}/cart`}
-                      className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                  {/*
+                    ⚠ როცა ნივთი უკვე კალათაშია, ეს **ბმულია და არა
+                    დამატების ღილაკი**. სწორედ დამატების ღილაკი იწვევდა
+                    შემთხვევით დუბლირებას: მყიდველი კალათიდან ბრუნდებოდა,
+                    იმავე ხატულას ხედავდა და მეორედ აჭერდა (2026-09-17).
+                  */}
+                  {inCart === 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      aria-label={s.product.addToCartShort}
+                      title={s.product.addToCartShort}
+                      className="flex w-14 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-body transition-colors hover:border-accent hover:text-accent"
                     >
                       <ShoppingCart className="h-5 w-5" />
-                      {s.product.goToCart}
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/${locale}/cart`}
+                      aria-label={`${s.product.goToCart} — ${inCart}`}
+                      title={s.product.goToCart}
+                      className="relative flex w-14 shrink-0 items-center justify-center rounded-lg border border-success bg-success-soft text-success-strong transition-colors hover:border-success-strong"
+                    >
+                      <ShoppingCart className="h-5 w-5" />
+                      <span
+                        aria-hidden
+                        className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-success-strong px-1 text-[11px] font-bold leading-none text-white ring-2 ring-surface"
+                      >
+                        {inCart}
+                      </span>
                     </Link>
-                  </>
+                  )}
+                </div>
+
+                {/*
+                  ── განვადება ცალკე გზად ──
+
+                  ⚠ ფაუნდერის ფორმულირება: „განვადებით ყიდვა სხვა არის".
+                  ჩვეულებრივი ყიდვისგან მას სხვა ნაბიჯები აქვს (ბანკის
+                  ფორმა, იდენტიფიკაცია, ხელმოწერა), ამიტომ ცალკე შესასვლელი
+                  აქვს და არა checkout-ში დამალული რადიო-ღილაკი.
+
+                  ⚠ ბლოკი ჩნდება მხოლოდ მაშინ, როცა ფასი ბანკის ზღვრებში
+                  ჯდება (`settings/payments`). სხვაგვარად ადამიანი ბანკის
+                  გვერდზე უარისთვის გაიგზავნებოდა.
+
+                  ⚠ **თვიური თანხა განზრახ არ წერია** — იგივე გადაწყვეტილება,
+                  რაც checkout-ზეა (`CheckoutClient`, 2026-09-17): ჯამი ÷ ვადა
+                  პროცენტს ვერ ითვალისწინებს და ეკრანზე დაწერილი ციფრი
+                  ბანკის გრაფიკს ვერასოდეს დაემთხვეოდა. რჩება ის, რაც
+                  ნამდვილად ვიცით — ვადის დიაპაზონი.
+                */}
+                {installmentOffer && (
+                  <Link
+                    href={installmentHref}
+                    className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 transition-colors hover:border-accent hover:bg-accent-soft"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="text-sm font-semibold text-ink">
+                        {s.product.buyInstallment}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {/*
+                          ⚠ ლოგო ბანკის სახელს ცვლის და არ ემატება — იგივე
+                          წესი, რაც checkout-ზე. `alt` ეკრანის წამკითხველისთვის
+                          ერთადერთი წყაროა.
+                        */}
+                        <CredoLogo height={14} alt={s.checkout.installmentBank} />
+                        <span className="text-xs text-muted">{installmentTerm}</span>
+                      </span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+                  </Link>
                 )}
 
                 {/*
-                  შეთავაზების ფორმა `cart` რეჟიმზეც რჩება, მეორეხარისხოვნად:
-                  ფასიან ნივთზეც ჩნდება კითხვები და ზარის ან ფორმის გზა
-                  ყოველთვის უნდა იყოს ღია.
+                  ⚠ მრიცხველი მთავარი ღილაკების **ქვეშ** დგას და არა მათ
+                  შორის: ის მეორეხარისხოვანი ქმედებაა და ყიდვის გზას არ
+                  უნდა კვეთდეს.
                 */}
-                <button
-                  onClick={() => setLeadOpen(true)}
-                  className="w-full rounded-md border border-border bg-surface px-6 py-3 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent"
-                >
-                  {s.product.requestQuote}
-                </button>
+                {inCart > 0 && (
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-alt px-3 py-2">
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-body">
+                      <Check className="h-3.5 w-3.5 shrink-0 text-success-strong" />
+                      {s.product.inCartQty.replace("{n}", String(inCart))}
+                    </span>
+
+                    <span className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-surface">
+                      <button
+                        type="button"
+                        aria-label={`${s.cart.qty} −`}
+                        onClick={() => setQty(product.id, inCart - 1)}
+                        className="flex h-8 w-8 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="min-w-7 px-1 text-center text-sm font-semibold text-ink">
+                        {inCart}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${s.cart.qty} +`}
+                        disabled={inCart >= maxQty}
+                        onClick={() => setQty(product.id, inCart + 1)}
+                        className="flex h-8 w-8 items-center justify-center text-muted transition-colors hover:bg-surface-alt hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  </div>
+                )}
               </>
             ) : (
               <button
                 onClick={() => setLeadOpen(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-accent px-6 py-3.5 text-base font-medium text-accent-ink transition-colors hover:bg-accent-hover"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-4 text-base font-semibold text-accent-ink shadow-card transition-colors hover:bg-accent-hover"
               >
                 {s.product.requestQuote}
               </button>
             )}
 
             {/*
-              სამი არხი ერთ რიგში ვიწრო ეკრანზე არ ეტევა, ამიტომ `flex-wrap`
-              და `basis` — ღილაკი ტექსტს არ ჭრის, საჭიროებისას ახალ ხაზზე გადადის.
+              ── კონტაქტი ერთ ხაზად ──
+
+              ⚠ აქამდე აქ სამი სრულსიგანიანი ღილაკი იდგა (დარეკვა,
+              WhatsApp, Viber) და ყიდვის ღილაკებთან ერთად ეკრანზე ხუთ-ექვს
+              თანაბარ ბლოკს ვხატავდით — მყიდველი ვერ ხვდებოდა, რომელია
+              მთავარი. ზარი და მესენჯერი დამხმარე გზაა და არა ყიდვის
+              ალტერნატივა, ამიტომ ახლა პატარა ტექსტური ხაზია.
+
+              ⚠ ლიდ-ფორმა `cart` რეჟიმში აქვე რჩება: ფასიან ნივთზეც ჩნდება
+              კითხვები. `quote` რეჟიმში ის უკვე მთავარი ღილაკია და აქ
+              მეორედ აღარ მეორდება.
             */}
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm">
+              <span className="text-muted">{s.product.haveQuestion}</span>
+
+              {canBuy && (
+                <button
+                  type="button"
+                  onClick={() => setLeadOpen(true)}
+                  className="font-medium text-body underline-offset-4 transition-colors hover:text-accent hover:underline"
+                >
+                  {s.product.requestQuote}
+                </button>
+              )}
+
               {settings.phonePrimary && (
                 <a
                   href={`tel:${settings.phonePrimary}`}
-                  className="flex flex-1 basis-28 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-3 text-sm font-medium text-body transition-colors hover:border-accent hover:text-accent"
+                  className="flex items-center gap-1.5 font-medium text-body underline-offset-4 transition-colors hover:text-accent hover:underline"
                 >
-                  <Phone className="h-4 w-4 shrink-0" />
+                  <Phone className="h-3.5 w-3.5 shrink-0" />
                   {s.product.call}
                 </a>
               )}
+
               {whatsappHref && (
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-1 basis-28 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-3 text-sm font-medium text-body transition-colors hover:border-success hover:text-success"
+                  className="flex items-center gap-1.5 font-medium text-body underline-offset-4 transition-colors hover:text-success hover:underline"
                 >
-                  <MessageCircle className="h-4 w-4 shrink-0" />
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                   WhatsApp
                 </a>
               )}
+
               {viberHref && (
                 <a
                   href={viberHref}
-                  className="flex flex-1 basis-28 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-3 text-sm font-medium text-body transition-colors hover:border-viber hover:text-viber"
+                  className="flex items-center gap-1.5 font-medium text-body underline-offset-4 transition-colors hover:text-viber hover:underline"
                 >
-                  <ViberIcon className="h-4 w-4 shrink-0" />
+                  <ViberIcon className="h-3.5 w-3.5 shrink-0" />
                   Viber
                 </a>
               )}

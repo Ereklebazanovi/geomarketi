@@ -782,6 +782,24 @@ export type ProviderSettings = {
   feeRate: number;
 };
 
+/**
+ * განვადების პირობები **ვიზიტორისთვის** — `ProviderSettings`-ის ღია ნაწილი.
+ *
+ * ⚠ ცალკე ტიპია და არა `ProviderSettings`: `feeRate` და `enabled` შიდა
+ * ინფორმაციაა და ბრაუზერში არ უნდა გავიდეს. აქ მხოლოდ ის რჩება, რაც
+ * მყიდველს ეხება — ზღვრები და ვადა.
+ *
+ * ⚠ ორ ეკრანს სჭირდება: checkout-ს (რომელი მეთოდი ჩანს) და პროდუქტის
+ * გვერდს (განვადების ბლოკი ჩნდება თუ არა ამ ფასზე). ამიტომ დგას აქ და
+ * არა რომელიმე კომპონენტში.
+ */
+export type InstallmentTerms = {
+  minAmount: number;
+  maxAmount: number;
+  monthsFrom: number;
+  monthsTo: number;
+};
+
 export type PaymentSettings = {
   methods: Record<PaymentMethod, boolean>;
   providers: Partial<Record<PaymentProviderId, ProviderSettings>>;

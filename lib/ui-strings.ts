@@ -32,6 +32,22 @@ export type UiStrings = {
     sku: string;
     requestQuote: string;
     addToCart: string;
+    /**
+     * მთავარი ღილაკი — პირდაპირ შეკვეთაზე, კალათის გარეშე.
+     *
+     * ⚠ ეს ფაუნდერის მოთხოვნაა (2026-09-21): ტექნიკის მაღაზიაში ადამიანი
+     * ერთ ნივთს ყიდულობს და არა „აშოპინგებს". კალათა რჩება მათთვის, ვინც
+     * რამდენიმე ნივთს აგროვებს — მაგრამ მთავარ გზას აღარ კეტავს.
+     */
+    buyNow: string;
+    /** განვადების ღილაკი პროდუქტის გვერდზე — checkout-ზე მეთოდი წინასწარ აირჩევა */
+    buyInstallment: string;
+    /** „4-24 თვე" — ვადის დიაპაზონი. თვიური თანხა განზრახ არ იწერება */
+    installmentTerm: string;
+    /** კონტაქტების ხაზის დასაწყისი: „კითხვა გაქვს?" */
+    haveQuestion: string;
+    /** კალათის ხატულის ღილაკი — მხოლოდ ეკრანის წამკითხველისთვის */
+    addToCartShort: string;
     /** ბმული კალათაზე დამატების შემდეგ */
     goToCart: string;
     /**
@@ -173,6 +189,16 @@ export type UiStrings = {
   };
   checkout: {
     title: string;
+    /**
+     * პირდაპირი ყიდვის დათქმა — შეკვეთაში მხოლოდ ერთი ნივთია.
+     *
+     * ⚠ ჩნდება მხოლოდ მაშინ, როცა კალათაში სხვა ნივთებიც დევს: რისკი
+     * ისაა, რომ ადამიანმა „ყიდვა“ დააჭირა და ვერ მიხვდეს, რატომ არ
+     * არის შეკვეთაში კალათაში დაგროვილი ნივთები.
+     */
+    directNotice: string;
+    /** ბმული კალათაზე იმავე დათქმიდან: „კალათა ({n})“ */
+    directCartLink: string;
     /** ნაბიჯების ზოლი: კალათა → მონაცემები → გადახდა */
     stepCart: string;
     stepDetails: string;
@@ -410,6 +436,11 @@ const UI: Record<Locale, UiStrings> = {
       sku: "არტიკული",
       requestQuote: "მოითხოვე შეთავაზება",
       addToCart: "კალათაში დამატება",
+      buyNow: "ყიდვა",
+      buyInstallment: "განვადებით ყიდვა",
+      installmentTerm: "{from}-{to} თვე",
+      haveQuestion: "კითხვა გაქვს?",
+      addToCartShort: "კალათაში დამატება",
       goToCart: "კალათის ნახვა",
       inCartQty: "კალათაშია {n} ცალი",
       specs: "მახასიათებლები",
@@ -502,6 +533,8 @@ const UI: Record<Locale, UiStrings> = {
     },
     checkout: {
       title: "შეკვეთის გაფორმება",
+      directNotice: "ყიდულობთ მხოლოდ ამ ნივთს. კალათა ხელუხლებელი რჩება.",
+      directCartLink: "კალათა ({n})",
       stepCart: "კალათა",
       stepDetails: "მონაცემები",
       stepPayment: "გადახდა",
@@ -691,6 +724,11 @@ const UI: Record<Locale, UiStrings> = {
       sku: "SKU",
       requestQuote: "Request a quote",
       addToCart: "Add to cart",
+      buyNow: "Buy now",
+      buyInstallment: "Buy in instalments",
+      installmentTerm: "{from}-{to} months",
+      haveQuestion: "Have a question?",
+      addToCartShort: "Add to cart",
       goToCart: "View cart",
       inCartQty: "In cart: {n}",
       specs: "Specifications",
@@ -783,6 +821,8 @@ const UI: Record<Locale, UiStrings> = {
     },
     checkout: {
       title: "Checkout",
+      directNotice: "You are buying only this item. Your cart stays untouched.",
+      directCartLink: "Cart ({n})",
       stepCart: "Cart",
       stepDetails: "Details",
       stepPayment: "Payment",
@@ -973,6 +1013,11 @@ const UI: Record<Locale, UiStrings> = {
       sku: "Артикул",
       requestQuote: "Запросить предложение",
       addToCart: "В корзину",
+      buyNow: "Купить",
+      buyInstallment: "Купить в рассрочку",
+      installmentTerm: "{from}-{to} мес.",
+      haveQuestion: "Есть вопрос?",
+      addToCartShort: "В корзину",
       goToCart: "Посмотреть корзину",
       inCartQty: "В корзине: {n}",
       specs: "Характеристики",
@@ -1066,6 +1111,8 @@ const UI: Record<Locale, UiStrings> = {
     },
     checkout: {
       title: "Оформление заказа",
+      directNotice: "Вы покупаете только этот товар. Корзина остаётся без изменений.",
+      directCartLink: "Корзина ({n})",
       stepCart: "Корзина",
       stepDetails: "Данные",
       stepPayment: "Оплата",

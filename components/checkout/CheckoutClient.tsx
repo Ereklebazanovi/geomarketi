@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, CreditCard, ImageOff, MapPin, User, type LucideIcon } from "lucide-react";
@@ -15,6 +15,7 @@ import { strings } from "@/lib/ui-strings";
 import {
   REGION_IDS,
   type CartValidation,
+  type InstallmentTerms,
   type Locale,
   type PaymentMethod,
   type RegionId,
@@ -34,28 +35,45 @@ import {
 
 type FieldErrors = Partial<Record<"name" | "phone" | "region" | "city" | "address" | "consent", string>>;
 
-/** განვადების პირობები `settings/payments`-იდან. */
-export type InstallmentTerms = {
-  minAmount: number;
-  maxAmount: number;
-  monthsFrom: number;
-  monthsTo: number;
-};
-
 export default function CheckoutClient({
   locale,
   methods,
   installment,
+  directProductId,
+  preselect,
 }: {
   locale: Locale;
   /** `settings/payments`-ში ჩართული მეთოდები, სერვერიდან */
   methods: PaymentMethod[];
   /** `null` — განვადების პროვაიდერი გამორთულია */
   installment: InstallmentTerms | null;
+  /**
+   * პირდაპირი ყიდვა პროდუქტის გვერდიდან (`?buy=`); ცარიელი — ჩვეულებრივი
+   * კალათა.
+   *
+   * ⚠ ამ რეჟიმში კალათა **საერთოდ არ მონაწილეობს**: არც შეკვეთაში ხვდება,
+   * არც სწორდება და არც სუფთავდება. ვინც ორ ნივთს კალათაში შეინახა და
+   * მესამე პირდაპირ იყიდა, თავის ორ ნივთს უცვლელად დახვდება.
+   */
+  directProductId: string;
+  /** „განვადებით ყიდვა" ღილაკიდან; ცარიელი — ნაგულისხმევი რჩება */
+  preselect: PaymentMethod | "";
 }) {
   const s = strings(locale);
   const router = useRouter();
-  const { lines, ready, clear, applyValidation } = useCart();
+  const { lines: cartLines, ready, clear, applyValidation } = useCart();
+
+  const direct = directProductId !== "";
+
+  /*
+    ⚠ `useMemo` აუცილებელია და არა მოხერხებულობა: `lines` ვალიდაციის
+    ეფექტის დამოკიდებულებაა და ყოველ რენდერზე ახალი მასივი უსასრულო
+    მოთხოვნებს გამოიწვევდა.
+  */
+  const lines = useMemo(
+    () => (direct ? [{ productId: directProductId, qty: 1 }] : cartLines),
+    [direct, directProductId, cartLines],
+  );
 
   const [cart, setCart] = useState<CartValidation | null>(null);
   const [name, setName] = useState("");
@@ -65,7 +83,12 @@ export default function CheckoutClient({
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
   const [comment, setComment] = useState("");
-  const [method, setMethod] = useState<PaymentMethod | "">(methods[0] ?? "");
+  /*
+    ⚠ `preselect` „განვადებით ყიდვა" ღილაკიდან მოდის და უკვე გადამოწმებულია
+    სერვერზე — გამორთული არხი აქამდე ვერ მოაღწევს. მისი არარსებობისას
+    პირველი ჩართული მეთოდი რჩება, როგორც აქამდე.
+  */
+  const [method, setMethod] = useState<PaymentMethod | "">(preselect || methods[0] || "");
   const [agreed, setAgreed] = useState(false);
 
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -103,8 +126,12 @@ export default function CheckoutClient({
           (`isCartUnchanged`), მყიდველი კი „კალათა შეიცვალა"-ს ხედავს
           ისე, რომ ეკრანზე არაფერი შეცვლილა — და ყოველი ხელახალი მცდელობა
           ზუსტად იმავე შედეგს იძლევა. ჩარჩენილი ხაზი აქვე უნდა მოიხსნას.
+
+          ⚠ პირდაპირ ყიდვაზე ეს **არ ეხება**: შემოწმებული ხაზი კალათიდან
+          არ მოსულა და მისი პასუხით კალათის გასწორება სხვისი ნივთების
+          წაშლა იქნებოდა.
         */
-        applyValidation(result);
+        if (!direct) applyValidation(result);
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -112,7 +139,7 @@ export default function CheckoutClient({
       });
 
     return () => controller.abort();
-  }, [lines, ready, applyValidation, s.checkout.errorGeneric]);
+  }, [lines, ready, direct, applyValidation, s.checkout.errorGeneric]);
 
   function validate(): boolean {
     const next: FieldErrors = {};
@@ -189,7 +216,7 @@ export default function CheckoutClient({
             კალათის გვერდზე — ამოვარდნილი ხაზი ქრება და შემდეგი
             დაწკაპუნება უკვე ნამდვილ შეკვეთას ქმნის.
           */
-          applyValidation(validation);
+          if (!direct) applyValidation(validation);
           setFormError(s.checkout.errorCartChanged);
         } else {
           setFormError(s.checkout.errorNoMethod);
@@ -206,8 +233,12 @@ export default function CheckoutClient({
         ⚠ კალათა იცლება შეკვეთის შექმნისთანავე და არა გადახდის შემდეგ:
         შეკვეთა უკვე ბაზაშია და მარაგიც დარეზერვებულია. თუ არ გავასუფთავებთ,
         ბანკიდან დაბრუნებული მომხმარებელი იმავე ნივთებს მეორედ შეუკვეთავდა.
+
+        ⚠ პირდაპირ ყიდვაზე კალათა **ხელუხლებელი რჩება**: შეკვეთაში მისი
+        ნივთები არ მონაწილეობდა და მათი წაშლა მყიდველის შენახულ არჩევანს
+        გაანადგურებდა.
       */
-      clear();
+      if (!direct) clear();
 
       if (typeof data.redirectUrl === "string" && data.redirectUrl) {
         setCreated(true);
@@ -344,6 +375,27 @@ export default function CheckoutClient({
         />
       }
     >
+      {/*
+        ⚠ დათქმა მხოლოდ მაშინ, როცა კალათაში **სხვა ნივთებიც დევს**.
+        პირდაპირ ყიდვაზე შეკვეთაში ერთი ნივთია და ცარიელ კალათაზე ამის
+        ხსენება უაზრო ხმაური იქნებოდა — მაგრამ თუ ადამიანს ორი ნივთი
+        შენახული აქვს, მას უნდა ესმოდეს, რატომ არ არიან ისინი ჯამში.
+      */}
+      {direct && cartLines.length > 0 && (
+        <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border bg-surface-alt px-3 py-2.5 text-sm text-body">
+          <span>{s.checkout.directNotice}</span>
+          <Link
+            href={`/${locale}/cart`}
+            className="font-medium text-accent underline-offset-4 hover:underline"
+          >
+            {s.checkout.directCartLink.replace(
+              "{n}",
+              String(cartLines.reduce((sum, l) => sum + l.qty, 0)),
+            )}
+          </Link>
+        </p>
+      )}
+
       {/*
         ⚠ `items-start` sticky-სთვისაა: grid-ში ელემენტი ნაგულისხმევად
         მთელ სიმაღლეზე იჭიმება და `sticky` ასეთ ბლოკზე არაფერს აკეთებს.

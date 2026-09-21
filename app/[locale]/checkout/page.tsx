@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { isValidDocId } from "@/lib/firestore-ids";
 import { isLocale } from "@/lib/i18n";
 import { mapPaymentSettings } from "@/lib/mappers";
 import { strings } from "@/lib/ui-strings";
-import CheckoutClient, { type InstallmentTerms } from "@/components/checkout/CheckoutClient";
-import { DEFAULT_LOCALE, type PaymentMethod } from "@/types";
+import CheckoutClient from "@/components/checkout/CheckoutClient";
+import { DEFAULT_LOCALE, type InstallmentTerms, type PaymentMethod } from "@/types";
 
 /**
  * შეკვეთის გაფორმება.
@@ -33,9 +34,46 @@ export async function generateMetadata({
   };
 }
 
-export default async function CheckoutPage({ params }: PageProps<"/[locale]/checkout">) {
+/**
+ * „ყიდვა" პროდუქტის გვერდიდან — `?buy=<productId>&method=installment`.
+ *
+ * ⚠ პარამეტრი **იდენტიფიკატორია და არა ფასი ან დასახელება**: შიგთავსს
+ * სერვერი ისედაც ხელახლა კითხულობს (`/api/cart/validate` და
+ * `/api/orders`), ანუ მისამართის ხელით შეცვლა მხოლოდ სხვა ნივთს
+ * აირჩევს და ვერაფერს გააყალბებს.
+ *
+ * ⚠ რატომ მისამართში და არა კალათაში: „ჩავდოთ კალათაში და გადავიყვანოთ"
+ * ნიშნავდა, რომ მიტოვებული ყიდვა მყიდველის კალათაში დარჩებოდა — და
+ * იმ ნივთებს შეერეოდა, რომლებიც მან შეგნებულად შეინახა.
+ */
+function readDirect(value: string | string[] | undefined): string {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== "string") return "";
+
+  /*
+    ⚠ ვალიდაცია აქვეა: არასწორი იდენტიფიკატორი Firestore-ს ქსელამდე
+    ააგდებინებს შეცდომას, ანუ checkout ცარიელ ეკრანს აჩვენებდა მიზეზის
+    გარეშე. ასეთ პარამეტრს უბრალოდ ვაიგნორებთ და კალათა მუშაობს.
+  */
+  return isValidDocId(raw) ? raw : "";
+}
+
+export default async function CheckoutPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/checkout">) {
   const { locale: raw } = await params;
   const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+
+  const query = await searchParams;
+  const directProductId = readDirect(query.buy);
+
+  /*
+    წინასწარ არჩეული მეთოდი — „განვადებით ყიდვა" ღილაკიდან. მისი
+    ჩართულობა ქვემოთ მაინც მოწმდება: თუ არხი გამორთულია, არჩევანი
+    უბრალოდ იგნორირდება და ნაგულისხმევი რჩება.
+  */
+  const requestedMethod = Array.isArray(query.method) ? query.method[0] : query.method;
 
   /*
     ⚠ თუ პარამეტრები ვერ წაიკითხა, ყველა მეთოდი გამორთულად ითვლება და არა
@@ -74,5 +112,20 @@ export default async function CheckoutPage({ params }: PageProps<"/[locale]/chec
     console.error("[checkout] settings/payments ვერ წაიკითხა", err);
   }
 
-  return <CheckoutClient locale={locale} methods={methods} installment={installment} />;
+  /*
+    ⚠ მეთოდი მხოლოდ მაშინ გადაეცემა, როცა ის **ნამდვილად ჩართულია**.
+    სხვაგვარად მისამართის ხელით შეცვლა გამორთულ არხს აირჩევდა და
+    შეკვეთა 409-ით ჩავარდებოდა.
+  */
+  const preselect = methods.find((m) => m === requestedMethod) ?? "";
+
+  return (
+    <CheckoutClient
+      locale={locale}
+      methods={methods}
+      installment={installment}
+      directProductId={directProductId}
+      preselect={preselect}
+    />
+  );
 }
