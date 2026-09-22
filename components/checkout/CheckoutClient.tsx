@@ -804,9 +804,32 @@ export default function CheckoutClient({
             */}
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="text-muted">{s.checkout.deliveryFee}</span>
-              <span className={deliveryQuote.pending ? "text-muted" : "text-body"}>
+              {/*
+                ⚠ სამის ნაცვლად ოთხი მდგომარეობა (2026-09-22): „უფასო",
+                ციფრი, „{amount}-დან" და „დასაზუსტებელი".
+
+                მესამე იმიტომ დაემატა, რომ რეგიონის არჩევისას ეკრანი
+                მხოლოდ „დასაზუსტებელს" წერდა — 399-ლარიან ტელეფონზეც.
+                მყიდველი ჯამს ვერ ხედავდა და გვერდს ტოვებდა.
+
+                ⚠ ციფრი `text-body`-ითაა და არა `text-muted`: ის ნამდვილი
+                მინიშნებაა და არა გამქრალი ადგილის შემვსები. თანხა ჯამში
+                მაინც არ შედის — ქვემოთ მდგარი დათქმა ამას ამბობს.
+              */}
+              <span
+                className={
+                  deliveryQuote.pending && deliveryQuote.from === undefined
+                    ? "text-muted"
+                    : "text-body"
+                }
+              >
                 {deliveryQuote.pending
-                  ? s.checkout.deliveryUnknown
+                  ? deliveryQuote.from !== undefined
+                    ? s.checkout.deliveryFrom.replace(
+                        "{amount}",
+                        formatPrice(deliveryQuote.from, locale),
+                      )
+                    : s.checkout.deliveryUnknown
                   : deliveryQuote.fee === 0
                     ? s.checkout.deliveryFree
                     : formatPrice(deliveryQuote.fee, locale)}

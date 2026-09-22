@@ -32,10 +32,14 @@ test("თბილისი: ზღვრის ქვემოთ სტან�
   assert.equal(q.pending, false);
 });
 
-test("რეგიონები: ყოველთვის დასაზუსტებელი, ნულოვანი თანხით", () => {
+test("რეგიონები: ოპერატორი ათანხმებს, მაგრამ ქვედა ზღვარი ჩანს", () => {
   /*
     ⚠ `pending` არ ნიშნავს „უფასოს": `content/legal.ts` §3-ით რეგიონზე
     ღირებულება წონა-გაბარიტით დგინდება და ოპერატორი ათანხმებს.
+
+    ⚠ `from` კი ეკრანის მინიშნებაა — „10 ₾-დან" (2026-09-22). მანამდე
+    რეგიონში მხოლოდ „დასაზუსტებელი" ეწერებოდა და მყიდველი ჯამს
+    საერთოდ ვერ ხედავდა.
   */
   for (const region of REGION_IDS) {
     if (region === "tbilisi") continue;
@@ -44,15 +48,34 @@ test("რეგიონები: ყოველთვის დასაზ�
     const small = quoteDelivery(region, 10);
 
     assert.equal(big.pending, true, `${region}: დიდი შეკვეთაც დასაზუსტებელია`);
-    assert.equal(big.fee, 0, `${region}: თანხა ჯერ არ ვიცით`);
+    assert.equal(big.fee, 0, `${region}: თანხა ჯამში არ შედის`);
+    assert.equal(big.from, DELIVERY_FACTS.regionFrom, `${region}: ქვედა ზღვარი ჩანს`);
     assert.equal(small.pending, true, `${region}: პატარა შეკვეთაც`);
+    assert.equal(small.from, DELIVERY_FACTS.regionFrom);
   }
 });
 
-test("რეგიონი არჩეული არ არის — დასაზუსტებელი", () => {
+test("რეგიონი არჩეული არ არის — ციფრიც არ ჩანს", () => {
+  /*
+    ⚠ ეს **რეგიონისგან განსხვავებული** მდგომარეობაა და 2026-09-22-მდე
+    ერთსა და იმავე ტოტში ჯდებოდა. ადამიანი შეიძლება თბილისში იყოს,
+    სადაც 5 ₾-ია ან საერთოდ უფასო — ანუ „10 ₾-დან" აქ ტყუილი იქნებოდა.
+  */
   const q = quoteDelivery("", 865);
   assert.equal(q.pending, true);
   assert.equal(q.fee, 0);
+  assert.equal(q.from, undefined, "მინიშნებას ვერაფერზე დავაყრდნობთ");
+});
+
+test("მსხვილგაბარიტიანი რეგიონში: ციფრი არ ჩნდება", () => {
+  /*
+    ⚠ `isBulky` სწორედ ის შემთხვევაა, როცა წონა-გაბარიტი ფასს ცვლის.
+    „10 ₾-დან" მაცივარზე ბათუმში აშკარად ცრუ მინიშნება იქნებოდა.
+  */
+  const q = quoteDelivery("adjara", 865, true);
+  assert.equal(q.pending, true);
+  assert.equal(q.fee, 0);
+  assert.equal(q.from, undefined);
 });
 
 test("განვადება: მიწოდება ცალკე იხდება, როცა თანხა ნულზე მეტია ან უცნობია", () => {

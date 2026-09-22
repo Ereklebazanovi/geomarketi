@@ -291,6 +291,15 @@ export type UiStrings = {
     deliveryFree: string;
     deliveryUnknown: string;
     /**
+     * „{amount}-დან" — როცა ზუსტი თანხა უცნობია, ქვედა ზღვარი კი ვიცით.
+     *
+     * ⚠ რატომ არსებობს (2026-09-22): რეგიონის არჩევისას ეკრანი მხოლოდ
+     * „დასაზუსტებელს" წერდა — 399-ლარიან ტელეფონზეც. მყიდველი ჯამს
+     * ვერ ხედავდა და გვერდს ტოვებდა. ციფრი მინიშნებაა და არა პირობა:
+     * ქვემოთ მდგარი დათქმა (`deliveryPending`) უცვლელად რჩება.
+     */
+    deliveryFrom: string;
+    /**
      * განვადებაზე მიწოდება ცალკე იხდება.
      *
      * ⚠ ეს ტექნიკური შეზღუდვაა: თანხა ბანკს გადამისამართებამდე მიაქვს
@@ -613,6 +622,7 @@ const UI: Record<Locale, UiStrings> = {
       deliveryFee: "მიწოდება",
       deliveryFree: "უფასო",
       deliveryUnknown: "დასაზუსტებელი",
+      deliveryFrom: "{amount}-დან",
       deliveryCourierNote:
         "მიწოდების საფასურს კურიერთან გადაიხდით — განვადება მხოლოდ საქონლის ღირებულებას ფარავს.",
       installmentBelowMin: "განვადება ხელმისაწვდომია {amount}-დან",
@@ -908,6 +918,7 @@ const UI: Record<Locale, UiStrings> = {
       deliveryFee: "Delivery",
       deliveryFree: "Free",
       deliveryUnknown: "To be confirmed",
+      deliveryFrom: "from {amount}",
       deliveryCourierNote:
         "The delivery fee is paid to the courier — the instalment covers the goods only.",
       installmentBelowMin: "Installments start from {amount}",
@@ -1204,6 +1215,7 @@ const UI: Record<Locale, UiStrings> = {
       deliveryFee: "Доставка",
       deliveryFree: "Бесплатно",
       deliveryUnknown: "Уточняется",
+      deliveryFrom: "от {amount}",
       deliveryCourierNote:
         "Стоимость доставки оплачивается курьеру — рассрочка покрывает только стоимость товара.",
       installmentBelowMin: "Рассрочка доступна от {amount}",
