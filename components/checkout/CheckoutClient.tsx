@@ -158,6 +158,25 @@ export default function CheckoutClient({
     typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "",
   );
 
+  /*
+    ── „უკან" იმ ადგილას, საიდანაც ადამიანი მოვიდა ──
+
+    ⚠ ფორმის ბოლოს „← კალათა" იდგა **ორივე გზაზე** და პირდაპირ ყიდვაზე
+    ეს ტყუილი იყო: მყიდველი კალათაში არასოდეს შესულა, ღილაკი კი მას
+    ცარიელ კალათაში აგდებდა — თითქოს არჩეული ნივთი დაკარგა (2026-09-22).
+
+    ⚠ პროდუქტის დოკუმენტის იდენტიფიკატორი **არის** slug
+    (`components/admin/ProductForm.tsx` → `setDoc(doc(db, "products", slug))`),
+    ანუ ბმული ვალიდაციის ლოდინის გარეშე აიგება — „უკან" პირველივე
+    დახატვაში მუშაობს. სერვერის დაბრუნებულ slug-ს მაინც უპირატესობა
+    აქვს: თუ ოდესმე ეს წესი შეიცვლება, ბმული მაშინაც სწორი დარჩება.
+  */
+  const backHref = direct
+    ? `/${locale}/products/${cart?.lines[0]?.slug || directProductId}`
+    : `/${locale}/cart`;
+
+  const backLabel = direct ? s.checkout.backToProduct : s.cart.title;
+
   useEffect(() => {
     if (!ready || lines.length === 0) return;
 
@@ -335,11 +354,9 @@ export default function CheckoutClient({
         <p className="rounded-md border border-border bg-surface p-6 text-base text-muted">
           {s.checkout.errorNoMethod}
         </p>
-        <Link
-          href={`/${locale}/cart`}
-          className="mt-4 inline-block text-sm text-muted hover:text-accent"
-        >
-          {s.cart.title}
+        {/* იგივე წესი: „უკან" იმ ადგილას, საიდანაც ადამიანი მოვიდა */}
+        <Link href={backHref} className="mt-4 inline-block text-sm text-muted hover:text-accent">
+          {backLabel}
         </Link>
       </Shell>
     );
@@ -464,7 +481,13 @@ export default function CheckoutClient({
       }
       steps={
         <Steps
-          cart={s.checkout.stepCart}
+          /*
+            ⚠ პირველი ნაბიჯი ზოლში **გავლილად** ითვლება. პირდაპირ ყიდვაზე
+            „კალათა ✓" იმას ამბობდა, რომ კალათა გაიარა — და ადამიანს
+            აფიქრებინებდა, რომ ნივთი სადღაც კალათაში დევს. სინამდვილეში
+            მან ნივთი აირჩია და პირდაპირ აქ მოვიდა.
+          */
+          cart={direct ? s.checkout.stepProduct : s.checkout.stepCart}
           details={s.checkout.stepDetails}
           payment={s.checkout.stepPayment}
         />
@@ -867,11 +890,11 @@ export default function CheckoutClient({
           )}
 
           <Link
-            href={`/${locale}/cart`}
+            href={backHref}
             className="flex items-center justify-center gap-1.5 text-sm text-muted transition-colors hover:text-accent"
           >
             <ArrowLeft className="h-4 w-4" />
-            {s.cart.title}
+            {backLabel}
           </Link>
         </aside>
       </form>

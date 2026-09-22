@@ -199,8 +199,25 @@ export type UiStrings = {
     directNotice: string;
     /** ბმული კალათაზე იმავე დათქმიდან: „კალათა ({n})“ */
     directCartLink: string;
+    /**
+     * უკან დასაბრუნებელი ბმული **პირდაპირი ყიდვისას**.
+     *
+     * ⚠ რატომ ცალკე (2026-09-22). ფორმის ბოლოს „← კალათა" იდგა ორივე
+     * გზაზე. პირდაპირ ყიდვაზე ეს ტყუილი იყო: ადამიანი კალათაში
+     * არასოდეს შესულა და „უკან" მას **ცარიელ კალათაში** აგდებდა —
+     * თითქოს არჩეული ნივთი დაკარგა.
+     */
+    backToProduct: string;
     /** ნაბიჯების ზოლი: კალათა → მონაცემები → გადახდა */
     stepCart: string;
+    /**
+     * იგივე პირველი ნაბიჯი, პირდაპირი ყიდვისას — „ნივთი".
+     *
+     * ⚠ ზოლი პირველ ნაბიჯს **გავლილად** ნიშნავს. პირდაპირ ყიდვაზე
+     * „კალათა ✓" იმას ამბობდა, რომ კალათა გაიარა — და ადამიანს
+     * აფიქრებინებდა, რომ ნივთი სადღაც კალათაში დევს.
+     */
+    stepProduct: string;
     stepDetails: string;
     stepPayment: string;
     contactTitle: string;
@@ -557,7 +574,9 @@ const UI: Record<Locale, UiStrings> = {
       title: "შეკვეთის გაფორმება",
       directNotice: "ყიდულობთ მხოლოდ ამ ნივთს. კალათა ხელუხლებელი რჩება.",
       directCartLink: "კალათა ({n})",
+      backToProduct: "ნივთზე დაბრუნება",
       stepCart: "კალათა",
+      stepProduct: "ნივთი",
       stepDetails: "მონაცემები",
       stepPayment: "გადახდა",
       contactTitle: "საკონტაქტო მონაცემები",
@@ -849,7 +868,9 @@ const UI: Record<Locale, UiStrings> = {
       title: "Checkout",
       directNotice: "You are buying only this item. Your cart stays untouched.",
       directCartLink: "Cart ({n})",
+      backToProduct: "Back to product",
       stepCart: "Cart",
+      stepProduct: "Item",
       stepDetails: "Details",
       stepPayment: "Payment",
       contactTitle: "Contact details",
@@ -1143,7 +1164,9 @@ const UI: Record<Locale, UiStrings> = {
       title: "Оформление заказа",
       directNotice: "Вы покупаете только этот товар. Корзина остаётся без изменений.",
       directCartLink: "Корзина ({n})",
+      backToProduct: "Назад к товару",
       stepCart: "Корзина",
+      stepProduct: "Товар",
       stepDetails: "Данные",
       stepPayment: "Оплата",
       contactTitle: "Контактные данные",
