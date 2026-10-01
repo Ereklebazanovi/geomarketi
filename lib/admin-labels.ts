@@ -1,5 +1,11 @@
-import { bankHasNoRecord } from "@/lib/order-status";
-import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/types";
+/*
+  ⚠ შედარებითი იმპორტები და არა `@/`: ფაილს ექსპორტიც კითხულობს
+  (`lib/order-export.ts`), მის ტესტს კი `node --test` უშვებს, რომელიც
+  `@/` მინიშნებას ვერ ხსნის — იგივე მიზეზი, რის გამოც `needsDispatch`
+  აქედან `lib/order-status.ts`-ში გადავიდა.
+*/
+import { bankHasNoRecord } from "./order-status.ts";
+import type { OrderStatus, PaymentMethod, PaymentStatus } from "../types/index.ts";
 
 /**
  * კრედოს მერჩანტის კაბინეტი.
