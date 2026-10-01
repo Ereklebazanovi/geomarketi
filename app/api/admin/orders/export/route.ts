@@ -2,15 +2,16 @@ import { verifyAdmin } from "@/lib/admin-auth";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { mapOrder } from "@/lib/mappers";
 import {
-  buildOrdersCsv,
+  buildOrdersXlsx,
   exportFileName,
   MAX_EXPORT_ROWS,
   resolveExportRange,
 } from "@/lib/order-export";
+import { XLSX_CONTENT_TYPE } from "@/lib/xlsx";
 
 /**
- * შეკვეთების ექსპორტი CSV-ად — `?from=YYYY-MM-DD&to=YYYY-MM-DD`, ორივე
- * დღე ჩათვლით, თბილისის დროით.
+ * შეკვეთების ექსპორტი Excel-ად (XLSX) — `?from=YYYY-MM-DD&to=YYYY-MM-DD`,
+ * ორივე დღე ჩათვლით, თბილისის დროით.
  *
  * ⚠ **კვოტა.** მოთხოვნა ერთ ველზეა (`createdAt`: დიაპაზონი + დალაგება),
  * ანუ კომპოზიტური ინდექსი არ სჭირდება და მხოლოდ პერიოდის შეკვეთებს
@@ -55,13 +56,19 @@ export async function GET(request: Request) {
       );
     }
 
-    const csv = buildOrdersCsv(snap.docs.map(mapOrder));
+    const file = buildOrdersXlsx(snap.docs.map(mapOrder));
 
-    return new Response(csv, {
+    return new Response(Buffer.from(file), {
       headers: {
-        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Type": XLSX_CONTENT_TYPE,
         "Content-Disposition": `attachment; filename="${exportFileName(range)}"`,
         "Cache-Control": "no-store",
+        /*
+          ⚠ პანელი ამით იგებს, რომ პერიოდი ცარიელია, და ცარიელ ფაილს არ
+          ჩამოტვირთავს — მხოლოდ სათაურიანი ცხრილი „ექსპორტი გაფუჭდა"-ს
+          ჰგავდა (2026-10-01, 1 ოქტომბრის პერიოდი).
+        */
+        "X-Order-Count": String(snap.size),
       },
     });
   } catch (err) {
