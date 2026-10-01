@@ -173,9 +173,15 @@ export default function AdminOrdersPage() {
   /*
     ⚠ ყველა მრიცხველი **ჩატვირთულ 30-ს** ეხება და არა მთელ ბაზას. სრული
     დათვლა ყოველ გახსნაზე კოლექციის სკანირებას მოითხოვდა — სწორედ ასე
-    ამოიწურა ერთხელ Firestore-ის დღიური ლიმიტი (`docs/status.md`). ამიტომ
-    სიის ბოლოსაც წერია, რომ ბოლო 30 ჩანს.
+    ამოიწურა ერთხელ Firestore-ის დღიური ლიმიტი (`docs/status.md`).
+
+    ⚠ `hasOlder` — ლიმიტი სავსეა, ანუ ბაზაში შეიძლება უფრო ძველი შეკვეთაც
+    იყოს. მხოლოდ მაშინ ვამბობთ ამას ეკრანზე და მხოლოდ მაშინ ვეძებთ ბაზაში:
+    ნაკლებ შეკვეთაზე ყველაფერი უკვე ჩატვირთულია და „ბოლო 30-დან 1"
+    უაზრო ტექსტი იყო (2026-10-01).
   */
+  const hasOlder = rows.length >= LIST_LIMIT;
+
   const dispatchRows = useMemo(
     () => rows.filter((r) => needsDispatch(r.paymentStatus, r.orderStatus)),
     [rows],
@@ -209,6 +215,12 @@ export default function AdminOrdersPage() {
   async function searchDatabase(raw: string) {
     const value = raw.trim();
     if (!value || rows.some((r) => matches(r, value))) return;
+
+    /* ყველა შეკვეთა უკვე ჩატვირთულია — ბაზა ახალს ვერაფერს იპოვის */
+    if (!hasOlder) {
+      setFound([]);
+      return;
+    }
 
     setSearching(true);
     try {
@@ -339,9 +351,11 @@ export default function AdminOrdersPage() {
             icon={SearchX}
             title="ვერაფერი მოიძებნა"
             hint={
-              found
-                ? "ბაზაშიც ასეთი შეკვეთა არ არის. ნომერი სრულად აკრიფე: GM26090042 ან 555123456."
-                : "ბოლო 30 შეკვეთაში არ არის — დააჭირე Enter-ს და მთელ ბაზაში მოვძებნი."
+              !hasOlder
+                ? "ამ ნომრით, სახელით ან ტელეფონით შეკვეთა არ არის."
+                : found
+                  ? "ბაზაშიც ასეთი შეკვეთა არ არის. ნომერი სრულად აკრიფე: GM26090042 ან 555123456."
+                  : "სიაში არ ჩანს — დააჭირე Enter-ს და ძველ შეკვეთებშიც მოვძებნი."
             }
           />
         ) : (
@@ -371,11 +385,17 @@ export default function AdminOrdersPage() {
               ))}
             </ul>
           </div>
-          <p className="mt-3 text-center text-xs text-muted">
-            {searchActive && found
-              ? `ბაზაში ნაპოვნია ${found.length}`
-              : `ნაჩვენებია ბოლო ${LIST_LIMIT} შეკვეთიდან ${visible.length}. ძველის საპოვნელად — ძებნა და Enter.`}
-          </p>
+          {searchActive && found && hasOlder ? (
+            <p className="mt-3 text-center text-xs text-muted">ნაპოვნია ძველ შეკვეთებში</p>
+          ) : (
+            !searchActive &&
+            hasOlder && (
+              <p className="mt-3 text-center text-xs text-muted">
+                სიაში ბოლო {LIST_LIMIT} შეკვეთა ჩანს. უფრო ძველი იპოვე ძებნით — აკრიფე ნომერი ან
+                ტელეფონი და დააჭირე Enter.
+              </p>
+            )
+          )}
         </>
       )}
     </div>
