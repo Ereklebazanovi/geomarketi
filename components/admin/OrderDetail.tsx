@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { doc, onSnapshot } from "firebase/firestore";
 import {
   AlertTriangle,
@@ -12,8 +13,10 @@ import {
   Link2,
   Loader2,
   RefreshCw,
+  Trash2,
   Truck,
 } from "lucide-react";
+import { Badge, ConfirmDialog } from "@/components/admin/AdminUi";
 import { REGION_NAMES } from "@/content/regions";
 import {
   CREDO_CABINET_URL,
@@ -31,6 +34,7 @@ import {
   hasPaymentConflict,
   isFinalStatus,
   needsDispatch,
+  orderDeleteBlock,
 } from "@/lib/order-status";
 import CredoLogo from "@/components/payments/CredoLogo";
 import { useAuth } from "@/lib/auth-context";
@@ -38,7 +42,7 @@ import { db } from "@/lib/firebase";
 import { t } from "@/lib/i18n";
 import { amountsDiffer } from "@/lib/money";
 import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
-import { MAX_ADMIN_NOTE, MAX_DELIVERY_FEE } from "@/types";
+import { MAX_ADMIN_NOTE, MAX_DELIVERY_FEE, TERMINAL_PAYMENT_STATUSES } from "@/types";
 import type { Order, OrderEditField, OrderStatus } from "@/types";
 
 /**
@@ -70,6 +74,17 @@ function millis(value: unknown): number {
 
 export default function OrderDetail({ orderId }: { orderId: string }) {
   const { getIdToken } = useAuth();
+  const router = useRouter();
+
+  /*
+    ⚠ `deleted` ცალკეა: წაშლის შემდეგ `onSnapshot` მაშინვე „არ არსებობს"-ს
+    მოიტანს და გადამისამართებამდე ეკრანზე „შეკვეთა ვერ მოიძებნა"
+    გამოჩნდებოდა — თითქოს რაღაც გაფუჭდა.
+  */
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleted, setDeleted] = useState(false);
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -368,6 +383,38 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
     }
   }
 
+  async function deleteForever() {
+    setDeleting(true);
+    setDeleteError("");
+
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        setDeleteError("სესია ამოიწურა — შედი ხელახლა.");
+        return;
+      }
+
+      const res = await fetch(`/api/admin/orders/${orderId}/delete`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setDeleteError(data?.error ?? "წაშლა ვერ შესრულდა.");
+        return;
+      }
+
+      setDeleted(true);
+      setDeleteOpen(false);
+      router.replace("/admin/orders");
+    } catch {
+      setDeleteError("წაშლა ვერ შესრულდა.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -381,7 +428,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       <div className="mx-auto max-w-3xl">
         <BackLink />
         <p className="rounded-lg border border-dashed border-border-strong bg-surface p-10 text-center text-sm text-body">
-          შეკვეთა ვერ მოიძებნა.
+          {deleted ? "შეკვეთა წაიშალა. გადაგიყვანთ სიაზე…" : "შეკვეთა ვერ მოიძებნა."}
         </p>
       </div>
     );
@@ -411,6 +458,12 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
   const edits = Array.isArray(order.edits) ? order.edits : [];
   const orderIsFinal = isFinalStatus(order.orderStatus);
+  const deleteBlock = orderDeleteBlock({
+    orderStatus: order.orderStatus,
+    method: payment.method,
+    paymentStatus: payment.status,
+    stockState: stock.state,
+  });
 
   /*
     ⚠ ბანკის თანხა ჩვენსას არ ემთხვევა — ეს ყველაზე მძიმე შეუსაბამობაა,
@@ -425,19 +478,27 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
     <div className="mx-auto max-w-3xl">
       <BackLink />
 
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-mono text-xl font-semibold text-ink">{order.orderNumber}</h1>
-          <p className="mt-1 text-sm text-muted">{formatMoment(millis(order.createdAt))}</p>
+      <header className="mb-5 rounded-md border border-border bg-surface p-5 shadow-card">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-latin text-2xl font-semibold text-ink">{order.orderNumber}</h1>
+            <p className="mt-1 text-sm text-muted">
+              {formatMoment(millis(order.createdAt))} · {PAYMENT_METHOD_LABEL[payment.method]}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-2xl font-semibold text-ink">{formatGel(order.total)}</p>
+            {order.deliveryFeePending && (
+              <p className="text-xs text-muted">მიწოდება დასაზუსტებელია</p>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          <span className={`rounded px-2 py-1 text-xs font-medium ${orderTone(order.orderStatus)}`}>
-            {ORDER_STATUS_LABEL[order.orderStatus]}
-          </span>
-          <span className={`rounded px-2 py-1 text-xs font-medium ${paymentTone(payment.status)}`}>
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+          <Badge tone={orderTone(order.orderStatus)}>{ORDER_STATUS_LABEL[order.orderStatus]}</Badge>
+          <Badge tone={paymentTone(payment.status)}>
             {paymentStatusLabel(payment.status, payment.method, payment.providerStatus)}
-          </span>
+          </Badge>
         </div>
       </header>
 
@@ -870,21 +931,28 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            onClick={checkStatus}
-            disabled={checking}
-            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
-          >
-            <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
-            სტატუსის შემოწმება
-          </button>
+          {/*
+            ⚠ კურიერთან გადახდას შესამოწმებელი ბანკი არ ჰყავს — სერვერი
+            „გამოტოვებულია"-ს დააბრუნებდა. ღილაკი, რომელიც არაფერს აკეთებს,
+            მხოლოდ აბნევს (2026-10-01).
+          */}
+          {payment.method !== "cash_on_delivery" && (
+            <button
+              onClick={checkStatus}
+              disabled={checking}
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
+              სტატუსის შემოწმება
+            </button>
+          )}
 
           {/*
             ⚠ მხოლოდ განვადებაზე: კურიერთან გადახდას ბანკის ბმული არ აქვს.
-            თავად დაშვებულობას სერვერი წყვეტს — აქ უბრალოდ არ ვხატავთ იქ,
-            სადაც აზრი არ აქვს.
+            დასრულებულ გადახდაზეც არ ჩანს — სერვერი მას ისედაც უარყოფს
+            (`startPayment` → `isTerminal`).
           */}
-          {payment.method === "installment" && (
+          {payment.method === "installment" && !TERMINAL_PAYMENT_STATUSES.includes(payment.status) && (
             <button
               onClick={retryPayment}
               disabled={retrying}
@@ -1040,6 +1108,50 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
           </ul>
         </CollapsibleCard>
       )}
+
+      {/* ── წაშლა ── */}
+      {/*
+        ⚠ ყოველთვის ჩანს და არა მხოლოდ მაშინ, როცა დაშვებულია: დამალული
+        ღილაკი კითხვას ბადებს („წაშლა საერთოდ არ შეიძლება?"), გამორთული კი
+        მიზეზს ამბობს. წესი იგივეა, რაც სერვერზე — `orderDeleteBlock`.
+      */}
+      <section className="mt-6 rounded-md border border-danger/25 bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 max-w-lg">
+            <h2 className="text-sm font-semibold text-ink">შეკვეთის წაშლა</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              {deleteBlock ??
+                "სამუდამოდ წაიშლება — სიიდანაც და Excel-ის ექსპორტიდანაც. ნომერი ხელახლა არ გაიცემა."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError("");
+              setDeleteOpen(true);
+            }}
+            disabled={deleteBlock !== null}
+            className="inline-flex shrink-0 items-center gap-2 rounded-md border border-danger px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:border-border disabled:text-muted disabled:hover:bg-transparent"
+          >
+            <Trash2 className="h-4 w-4" />
+            წაშლა
+          </button>
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title={`${order.orderNumber} — სამუდამოდ წაშლა`}
+        confirmLabel="სამუდამოდ წაშლა"
+        requireText={order.orderNumber}
+        busy={deleting}
+        error={deleteError}
+        onConfirm={() => void deleteForever()}
+        onClose={() => setDeleteOpen(false)}
+      >
+        შეკვეთა მყიდველის მონაცემებით წაიშლება და მისი აღდგენა შეუძლებელი იქნება. ჟურნალში
+        დარჩება მხოლოდ ნომერი, თანხა და ვინ წაშალა.
+      </ConfirmDialog>
     </div>
   );
 }

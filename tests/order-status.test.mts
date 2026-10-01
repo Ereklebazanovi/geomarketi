@@ -20,6 +20,7 @@ import {
   isFinalStatus,
   isOrderStatus,
   needsDispatch,
+  orderDeleteBlock,
 } from "../lib/order-status.ts";
 import type { OrderStatus, PaymentStatus } from "../types/index.ts";
 
@@ -247,4 +248,62 @@ test("needsDispatch: გაუქმებული შეკვეთა ჩა
   */
   assert.equal(needsDispatch("settled", "cancelled"), false);
   assert.equal(hasPaymentConflict("settled", "cancelled"), true);
+});
+
+// ── orderDeleteBlock ──
+
+const closed = (over: Partial<Parameters<typeof orderDeleteBlock>[0]> = {}) =>
+  orderDeleteBlock({
+    orderStatus: "cancelled",
+    method: "installment",
+    paymentStatus: "declined",
+    stockState: "released",
+    ...over,
+  });
+
+test("orderDeleteBlock: უარყოფილი, ვადაგასული და გაუქმებული განაცხადი იშლება", () => {
+  assert.equal(closed(), null, "GM26090002: ბანკის უარი → გაუქმებული");
+  assert.equal(closed({ orderStatus: "abandoned", paymentStatus: "expired" }), null, "GM26090001");
+  assert.equal(closed({ paymentStatus: "cancelled" }), null);
+});
+
+test("orderDeleteBlock: გაუქმებული კურიერთან გადახდა იშლება", () => {
+  /* COD-ის გადახდა სამუდამოდ `pending` რჩება — ბანკი იქ არ არის */
+  assert.equal(closed({ method: "cash_on_delivery", paymentStatus: "pending" }), null);
+});
+
+test("orderDeleteBlock: ღია შეკვეთა ჯერ უნდა გაუქმდეს", () => {
+  for (const orderStatus of ["new", "confirmed", "shipped"] as const) {
+    assert.match(closed({ orderStatus }) ?? "", /ჯერ გააუქმე/, orderStatus);
+  }
+});
+
+test("orderDeleteBlock: დასრულებული გაყიდვა არასოდეს იშლება", () => {
+  assert.match(
+    closed({ orderStatus: "completed", method: "cash_on_delivery", paymentStatus: "pending" }) ?? "",
+    /გაყიდვაა/,
+  );
+});
+
+test("orderDeleteBlock: ფულიანი გადახდა გაუქმებულ შეკვეთაზეც არ იშლება", () => {
+  /* ეს `hasPaymentConflict`-ის შემთხვევაა — წაშლა მტკიცებულებას გააქრობდა */
+  for (const paymentStatus of ["committed", "settled", "refunded"] as const) {
+    assert.match(closed({ paymentStatus }) ?? "", /ფინანსური/, paymentStatus);
+  }
+});
+
+test("orderDeleteBlock: ცოცხალი განაცხადი ბანკში — წაშლა ელოდება", () => {
+  /*
+    ⚠ გაუქმებულ შეკვეთაზე `approved` ნიშნავს, რომ კლიენტს ჯერ კიდევ
+    შეუძლია ხელის მოწერა. წაშლის შემდეგ ამას ვეღარავინ შეამჩნევდა.
+  */
+  for (const paymentStatus of ["pending", "action_required", "approved"] as const) {
+    assert.match(closed({ paymentStatus }) ?? "", /ბანკში განაცხადი/, paymentStatus);
+  }
+});
+
+test("orderDeleteBlock: დაუბრუნებელი მარაგი წაშლას აჩერებს", () => {
+  assert.match(closed({ stockState: "reserved" }) ?? "", /მარაგი/);
+  assert.match(closed({ stockState: "committed" }) ?? "", /მარაგი/);
+  assert.equal(closed({ stockState: undefined }), null, "ძველ შეკვეთას ველი შეიძლება არ ჰქონდეს");
 });
