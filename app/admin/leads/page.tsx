@@ -13,6 +13,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { Check, ExternalLink, Inbox, Loader2, Phone, RotateCcw, Trash2 } from "lucide-react";
+import { Badge, ConfirmDialog, EmptyState, FilterTabs, PageHeader } from "@/components/admin/AdminUi";
 import { db } from "@/lib/firebase";
 import { formatMoment } from "@/lib/admin-labels";
 import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
@@ -34,6 +35,11 @@ export default function AdminLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | LeadStatus>("new");
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  /* წასაშლელი მოთხოვნა — `null`, როცა ფანჯარა დახურულია */
+  const [toDelete, setToDelete] = useState<Row | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     /*
@@ -83,46 +89,45 @@ export default function AdminLeadsPage() {
     }
   }
 
-  async function remove(row: Row) {
-    if (!confirm(`წავშალოთ მოთხოვნა: ${row.name}, ${row.phone}?`)) return;
-    setBusyId(row.id);
+  /*
+    ⚠ მოთხოვნა, შეკვეთისგან განსხვავებით, ფულის ჩანაწერი არ არის — მხოლოდ
+    სახელი და ნომერია. ამიტომ წაშლა ნებისმიერ მდგომარეობაზე დაშვებულია და
+    პირდაპირ ბრაუზერიდან ხდება (`firestore.rules`: ადმინს `delete` აქვს).
+  */
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setDeleting(true);
+    setDeleteError("");
     try {
-      await deleteDoc(doc(db, "leads", row.id));
+      await deleteDoc(doc(db, "leads", toDelete.id));
+      setToDelete(null);
+    } catch {
+      setDeleteError("წაშლა ვერ შესრულდა. სცადე თავიდან.");
     } finally {
-      setBusyId(null);
+      setDeleting(false);
     }
   }
 
-  const tabs: Array<{ key: "all" | LeadStatus; label: string; count: number }> = [
-    { key: "new", label: "ახალი", count: newCount },
-    { key: "done", label: "დამუშავებული", count: rows.length - newCount },
-    { key: "all", label: "ყველა", count: rows.length },
+  const tabs = [
+    { key: "new" as const, label: "ახალი", count: newCount },
+    { key: "done" as const, label: "დამუშავებული", count: rows.length - newCount },
+    { key: "all" as const, label: "ყველა", count: rows.length },
   ];
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <header className="mb-5">
-        <h1 className="text-xl font-semibold text-ink">მოთხოვნები</h1>
-        <p className="mt-1 text-sm text-muted">
-          „მოითხოვე შეთავაზება“ ფორმიდან შემოსული განაცხადები
-        </p>
-      </header>
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        title="მოთხოვნები"
+        description={
+          <>
+            „მოითხოვე შეთავაზება“ — პროდუქტები, რომლებიც ონლაინ არ იყიდება (მონტაჟი, ზომა,
+            ინდივიდუალური შერჩევა). მყიდველი ტოვებს ნომერს, თქვენ ურეკავთ.
+          </>
+        }
+      />
 
-      <div className="mb-4 flex gap-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setFilter(tab.key)}
-            className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              filter === tab.key
-                ? "bg-accent-soft text-accent"
-                : "text-body hover:bg-surface-alt hover:text-ink"
-            }`}
-          >
-            {tab.label}
-            <span className="text-xs text-muted">{tab.count}</span>
-          </button>
-        ))}
+      <div className="mb-4">
+        <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
       </div>
 
       {loading ? (
@@ -130,99 +135,133 @@ export default function AdminLeadsPage() {
           <Loader2 className="h-6 w-6 animate-spin text-accent" />
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-strong bg-surface p-10 text-center">
-          <Inbox className="mx-auto h-7 w-7 text-muted" />
-          <p className="mt-3 text-sm text-body">
-            {filter === "new" ? "ახალი მოთხოვნა არ არის." : "ჩანაწერი არ არის."}
-          </p>
-        </div>
+        <EmptyState
+          icon={Inbox}
+          title={filter === "new" ? "ახალი მოთხოვნა არ არის" : "ჩანაწერი არ არის"}
+          hint={filter === "new" ? "ყველა მოთხოვნა დამუშავებულია." : undefined}
+        />
       ) : (
-        <ul className="space-y-2">
-          {visible.map((row) => (
-            <li
-              key={row.id}
-              className={`rounded-lg border bg-surface p-4 ${
-                row.status === "new" ? "border-accent/40" : "border-border opacity-75"
-              }`}
-            >
-              <div className="flex flex-wrap items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-ink">{row.name}</span>
-                    {row.status === "new" && (
-                      <span className="rounded-sm bg-accent px-1.5 py-0.5 text-2xs font-medium text-accent-ink">
-                        ახალი
-                      </span>
-                    )}
-                    <span className="text-xs text-muted">{formatMoment(row.createdAt)}</span>
-                  </div>
+        <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface shadow-card">
+          {visible.map((row) => {
+            const done = row.status === "done";
+            const busy = busyId === row.id;
 
-                  <a
-                    href={toTelHref(row.phone)}
-                    className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+            return (
+              <li
+                key={row.id}
+                className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+              >
+                {/* ვინ და რა */}
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                      done ? "bg-surface-alt text-muted" : "bg-accent-soft text-accent-hover"
+                    }`}
                   >
-                    <Phone className="h-3.5 w-3.5" />
-                    {formatGeorgianPhone(row.phone)}
-                  </a>
-
-                  {row.productTitle && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
-                      {row.productTitle}
-                      {row.productId && (
-                        <Link
-                          href={`/ka/products/${row.productId}`}
-                          target="_blank"
-                          className="text-accent hover:underline"
-                          aria-label="პროდუქტის ნახვა"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                        </Link>
-                      )}
+                    {row.name.trim().charAt(0) || "?"}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={`text-sm font-semibold ${done ? "text-muted" : "text-ink"}`}>
+                        {row.name}
+                      </span>
+                      <Badge tone={done ? "muted" : "accent"}>{done ? "დამუშავებული" : "ახალი"}</Badge>
+                    </div>
+                    {row.productTitle ? (
+                      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-body">
+                        <span className="truncate">{row.productTitle}</span>
+                        {row.productId && (
+                          <Link
+                            href={`/ka/products/${row.productId}`}
+                            target="_blank"
+                            className="shrink-0 text-muted hover:text-accent"
+                            aria-label="პროდუქტის ნახვა საიტზე"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted">პროდუქტი მითითებული არ არის</p>
+                    )}
+                    {/* რომელ რედაქციაზე დათანხმდა: დავის შემთხვევაში ეს არის მტკიცებულება */}
+                    <p className="mt-1 text-xs text-muted">
+                      {formatMoment(row.createdAt)}
+                      {row.termsVersion && ` · წესები ${row.termsVersion}`}
                     </p>
-                  )}
-
-                  {/* რომელ რედაქციაზე დათანხმდა: დავის შემთხვევაში ეს არის მტკიცებულება */}
-                  {row.termsVersion && (
-                    <p className="mt-1.5 text-xs text-muted">
-                      წესებზე დათანხმდა, ვერსია {row.termsVersion}
-                    </p>
-                  )}
+                  </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1">
-                  {row.status === "new" ? (
+                {/* მოქმედებები */}
+                <div className="flex flex-wrap items-center gap-2 pl-13 sm:shrink-0 sm:pl-0">
+                  <a
+                    href={toTelHref(row.phone)}
+                    className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                  >
+                    <Phone className="h-4 w-4" />
+                    <span className="font-latin">{formatGeorgianPhone(row.phone)}</span>
+                  </a>
+
+                  {done ? (
                     <button
-                      onClick={() => setStatus(row, "done")}
-                      disabled={busyId === row.id}
-                      className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-medium text-body transition-colors hover:border-success hover:text-success"
+                      type="button"
+                      onClick={() => setStatus(row, "new")}
+                      disabled={busy}
+                      className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-alt hover:text-ink disabled:opacity-60"
                     >
-                      <Check className="h-3.5 w-3.5" />
-                      დამუშავებულია
+                      <RotateCcw className="h-4 w-4" />
+                      დაბრუნება
                     </button>
                   ) : (
                     <button
-                      onClick={() => setStatus(row, "new")}
-                      disabled={busyId === row.id}
-                      className="flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-medium text-muted transition-colors hover:text-ink"
+                      type="button"
+                      onClick={() => setStatus(row, "done")}
+                      disabled={busy}
+                      className="inline-flex items-center gap-2 rounded-md bg-success px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      დაბრუნება
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                      დამუშავდა
                     </button>
                   )}
+
                   <button
-                    onClick={() => remove(row)}
-                    disabled={busyId === row.id}
-                    className="rounded-md p-2 text-muted transition-colors hover:bg-danger-soft hover:text-danger"
-                    aria-label="წაშლა"
+                    type="button"
+                    onClick={() => {
+                      setDeleteError("");
+                      setToDelete(row);
+                    }}
+                    disabled={busy}
+                    className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-60"
                   >
                     <Trash2 className="h-4 w-4" />
+                    წაშლა
                   </button>
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="მოთხოვნის წაშლა"
+        confirmLabel="წაშლა"
+        busy={deleting}
+        error={deleteError}
+        onConfirm={() => void confirmDelete()}
+        onClose={() => setToDelete(null)}
+      >
+        {toDelete && (
+          <>
+            <span className="font-medium text-ink">{toDelete.name}</span> ·{" "}
+            {formatGeorgianPhone(toDelete.phone)}
+            {toDelete.productTitle && <> · {toDelete.productTitle}</>}
+            <br />
+            მოთხოვნა სამუდამოდ წაიშლება.
+          </>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

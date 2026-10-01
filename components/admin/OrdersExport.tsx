@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Download, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
 /**
@@ -13,6 +13,10 @@ import { useAuth } from "@/lib/auth-context";
  *
  * ⚠ თარიღები ბრაუზერის ლოკალური დროითაა (მენეჯერი საქართველოშია), სერვერი
  * კი მათ თბილისის დღეებად კითხულობს — იხ. `lib/order-export.ts`.
+ *
+ * ⚠ ღილაკი + ჩამოსაშლელი და არა მუდმივი ბლოკი (2026-10-01): ექსპორტი
+ * თვეში ერთხელ სჭირდება ბუღალტერს, ბლოკი კი სიის თავში ყოველდღე ეკავა
+ * ადგილი და შეკვეთებს ეკრანის ქვემოთ წევდა.
  */
 
 function localDay(d: Date): string {
@@ -58,6 +62,25 @@ export default function OrdersExport() {
   const [range, setRange] = useState(() => presetRange("last30"));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  /* გარეთ დაწკაპუნება ან Escape ხურავს */
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: PointerEvent) {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   async function download() {
     setBusy(true);
@@ -114,60 +137,88 @@ export default function OrdersExport() {
   }
 
   const inputClass =
-    "mt-1 block rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-accent";
+    "mt-1 block w-full rounded-sm border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-accent";
 
   return (
-    <div className="mb-4 rounded-md border border-border bg-surface p-3">
-      <div className="mb-2 flex flex-wrap gap-1">
-        {PRESETS.map((p) => (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink shadow-card transition-colors hover:border-border-strong"
+      >
+        <Download className="h-4 w-4 text-muted" />
+        Excel
+        <ChevronDown className={`h-4 w-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-md border border-border bg-surface p-4 shadow-card-hover">
+          <p className="text-sm font-semibold text-ink">შეკვეთების ექსპორტი</p>
+          <p className="mt-0.5 text-xs text-muted">Excel ფაილი ბუღალტერიისთვის</p>
+
+          <div className="mt-3 flex flex-wrap gap-1">
+            {PRESETS.map((p) => {
+              const active = presetRange(p.key).from === range.from && presetRange(p.key).to === range.to;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => {
+                    setRange(presetRange(p.key));
+                    setNotice(null);
+                  }}
+                  className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-accent bg-accent-soft text-accent-hover"
+                      : "border-border text-muted hover:text-ink"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="text-xs text-muted">
+              დან
+              <input
+                type="date"
+                value={range.from}
+                max={range.to}
+                onChange={(e) => setRange({ ...range, from: e.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <label className="text-xs text-muted">
+              მდე
+              <input
+                type="date"
+                value={range.to}
+                min={range.from}
+                onChange={(e) => setRange({ ...range, to: e.target.value })}
+                className={inputClass}
+              />
+            </label>
+          </div>
+
           <button
-            key={p.key}
             type="button"
-            onClick={() => {
-              setRange(presetRange(p.key));
-              setNotice(null);
-            }}
-            className="rounded-md px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-surface-alt hover:text-ink"
+            onClick={() => void download()}
+            disabled={busy || !range.from || !range.to}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-60"
           >
-            {p.label}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            ჩამოტვირთვა
           </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs text-muted">
-          დან
-          <input
-            type="date"
-            value={range.from}
-            max={range.to}
-            onChange={(e) => setRange({ ...range, from: e.target.value })}
-            className={inputClass}
-          />
-        </label>
-        <label className="text-xs text-muted">
-          მდე
-          <input
-            type="date"
-            value={range.to}
-            min={range.from}
-            onChange={(e) => setRange({ ...range, to: e.target.value })}
-            className={inputClass}
-          />
-        </label>
-        <button
-          type="button"
-          onClick={() => void download()}
-          disabled={busy || !range.from || !range.to}
-          className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-alt disabled:opacity-60"
-        >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-          Excel ჩამოტვირთვა
-        </button>
-      </div>
-      {notice && (
-        <p className={`mt-2 text-sm ${notice.tone === "error" ? "text-danger" : "text-muted"}`}>
-          {notice.text}
-        </p>
+
+          {notice && (
+            <p className={`mt-2 text-sm ${notice.tone === "error" ? "text-danger" : "text-muted"}`}>
+              {notice.text}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

@@ -81,6 +81,12 @@ export function paymentStatusLabel(
   providerStatus?: string | number | null,
 ): string {
   if (bankHasNoRecord(method, status, providerStatus)) return "ბანკს განაცხადი არ მიუღია";
+  /*
+    ⚠ კურიერთან გადახდას ბანკი არ ჰყავს და `pending` იქ „განხილვას" არ
+    ნიშნავს — ფული ნივთთან ერთად მოდის. „მიმდინარეობს განხილვა"
+    დასრულებულ, ფულგადახდილ COD შეკვეთაზეც ეწერა და აბნევდა.
+  */
+  if (method === "cash_on_delivery" && status === "pending") return "მიტანისას";
   return PAYMENT_STATUS_LABEL[status];
 }
 
@@ -90,21 +96,49 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   installment: "განვადება",
 };
 
-/** ფერის კლასი სტატუსის ნიშნულისთვის — ერთი წყარო ორივე გვერდისთვის. */
-export function paymentTone(status: PaymentStatus): string {
-  if (status === "committed" || status === "settled") return "bg-success-soft text-success";
-  if (status === "declined" || status === "cancelled" || status === "expired") {
-    return "bg-danger-soft text-danger";
-  }
-  if (status === "action_required") return "bg-warning-soft text-warning";
-  return "bg-surface-alt text-muted";
+/** ნიშნულის ფერი — `components/admin/AdminUi.tsx` → `Badge`. */
+export type Tone =
+  | "neutral"
+  | "accent"
+  | "navy"
+  | "violet"
+  | "success"
+  | "warning"
+  | "danger"
+  | "muted";
+
+/**
+ * გადახდის ფერი — ერთი წყარო სიისთვისაც და ბარათისთვისაც.
+ *
+ * ⚠ `expired` ნაცრისფერია და არა წითელი: კლიენტმა უბრალოდ არ დაიწყო,
+ * შეცდომა არავის დაუშვია. წითელი მხოლოდ ბანკის უარსა და გაუქმებას აქვს.
+ */
+export function paymentTone(status: PaymentStatus): Tone {
+  if (status === "committed" || status === "settled") return "success";
+  if (status === "declined" || status === "cancelled") return "danger";
+  if (status === "action_required" || status === "approved") return "warning";
+  if (status === "expired" || status === "refunded") return "muted";
+  return "neutral";
 }
 
-export function orderTone(status: OrderStatus): string {
-  if (status === "completed") return "bg-success-soft text-success";
-  if (status === "cancelled" || status === "abandoned") return "bg-danger-soft text-danger";
-  if (status === "shipped" || status === "confirmed") return "bg-accent-soft text-accent";
-  return "bg-surface-alt text-muted";
+/**
+ * შეკვეთის ფერი.
+ *
+ * ⚠ ყოველ მდგომარეობას თავისი ფერი აქვს. ადრე „დადასტურებული" და
+ * „გზაშია" ერთნაირი ნარინჯისფერი იყო — იგივე, რაც გაფრთხილებას აქვს —
+ * და სიაში ერთმანეთისგან არ განსხვავდებოდა. ნარინჯისფერი ახლა მხოლოდ
+ * „ახალს" აქვს: ეს ის შეკვეთაა, რომელსაც მენეჯერი ჯერ არ შეხებია.
+ */
+export function orderTone(status: OrderStatus): Tone {
+  const tones: Record<OrderStatus, Tone> = {
+    new: "accent",
+    confirmed: "navy",
+    shipped: "violet",
+    completed: "success",
+    cancelled: "danger",
+    abandoned: "muted",
+  };
+  return tones[status];
 }
 
 /*
