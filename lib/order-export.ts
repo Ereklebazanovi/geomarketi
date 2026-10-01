@@ -2,6 +2,7 @@ import { REGION_NAMES } from "../content/regions.ts";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentStatusLabel } from "./admin-labels.ts";
 import { roundGel } from "./money.ts";
 import { formatGeorgianPhone } from "./phone.ts";
+import { buildXlsx, excelSerial, type XlsxCell, type XlsxColumn } from "./xlsx.ts";
 import {
   FULFILLABLE_PAYMENT_STATUSES,
   type Order,
@@ -15,9 +16,9 @@ import {
  * პირდაპირ შეძლოს მისი ჩატვირთვა. ბაზიდან წაკითხვა route-შია
  * (`app/api/admin/orders/export/route.ts`), აქ მხოლოდ `Order[]` → ფაილი.
  *
- * ⚠ სტრიქონების აგება (`orderToRow`) და სერიალიზაცია (`toCsv`) განზრახ
- * ცალკეა: Excel-ის ფორმატი (XLSX) მომავალში იმავე სტრიქონებს მიიღებს და
- * სვეტების სია მეორედ არ დაიწერება.
+ * ⚠ ფორმატი XLSX-ია და არა CSV (2026-10-01). CSV-ს სვეტის სიგანე არ აქვს
+ * და Excel-ში ქართულ/რუსულ რეგიონულ პარამეტრებზე ერთ სვეტად იშლებოდა.
+ * იხ. `lib/xlsx.ts`.
  */
 
 /** Georgia UTC+4-ზეა, ზაფხულის დროის გარეშე (2005 წლიდან). */
@@ -38,8 +39,6 @@ export const MAX_EXPORT_ROWS = 2000;
 
 /** პერიოდის ზედა ზღვარი — წელიწადზე მეტი ერთ ფაილში ბუღალტერიას არ სჭირდება. */
 export const MAX_EXPORT_DAYS = 366;
-
-export type ExportCell = string | number | null;
 
 export type ExportRange = {
   /** `YYYY-MM-DD`, თბილისის დროით — ფაილის სახელისთვის */
@@ -99,26 +98,6 @@ export function resolveExportRange(
   return { ok: true, range: { from: fromRaw.trim(), to: toRaw.trim(), start, end } };
 }
 
-/**
- * `2026-09-27 14:05`, თბილისის დროით.
- *
- * ⚠ **არა `formatMoment`** (`lib/admin-labels.ts`). ის მანქანის ლოკალურ
- * დროს იყენებს და პანელში სწორია, რადგან ბრაუზერი საქართველოშია. ექსპორტი
- * კი სერვერზე იკრიბება, Vercel-ის სერვერი UTC-ზეა და ყველა დრო ოთხი
- * საათით ადრე ჩაიწერებოდა — 02:00-ზე გაფორმებული შეკვეთა წინა დღეზე.
- *
- * ⚠ ISO-ს მსგავსი ფორმა Excel-ს თარიღად ესმის ნებისმიერ რეგიონულ
- * პარამეტრზე; `27.09.2026` კი ზოგან ტექსტად რჩება.
- */
-export function formatTbilisiMoment(ms: number): string {
-  if (!ms) return "";
-
-  const d = new Date(ms + TBILISI_OFFSET_MS);
-  const pad = (n: number) => String(n).padStart(2, "0");
-
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-}
-
 const PROVIDER_LABEL: Record<PaymentProviderId, string> = {
   credo: "კრედო ბანკი",
   bog: "საქართველოს ბანკი",
@@ -126,14 +105,43 @@ const PROVIDER_LABEL: Record<PaymentProviderId, string> = {
   invoice: "ინვოისი",
 };
 
+/** „განვადება · კრედო ბანკი" — მეთოდი და ბანკი ერთ სვეტში */
+function paymentLabel(order: Order): string {
+  const method = PAYMENT_METHOD_LABEL[order.payment.method];
+  const provider = order.payment.providerId ? PROVIDER_LABEL[order.payment.providerId] : "";
+  return provider ? `${method} · ${provider}` : method;
+}
+
+/**
+ * რეგიონი, ქალაქი, მისამართი — ერთ უჯრაში.
+ *
+ * ⚠ ქალაქი, რომელიც რეგიონს ემთხვევა („თბილისი, თბილისი"), ერთხელ იწერება.
+ */
+function addressLabel(order: Order): string {
+  const { region, city, address } = order.delivery;
+  const regionName = region ? REGION_NAMES[region].ka : "";
+  const parts = [regionName, city.trim() === regionName ? "" : city.trim(), address.trim()];
+  return parts.filter(Boolean).join(", ");
+}
+
 function itemsSummary(order: Order): string {
   return order.items
     .map((item) => {
       const title = item.title.ka || item.title.en || item.title.ru;
-      const name = item.sku ? `${item.sku} ${title}` : title;
-      return `${name} × ${item.qty}`;
+      return `${title} × ${item.qty}`;
     })
     .join("; ");
+}
+
+/**
+ * მიწოდება: ციფრი, ან „შესათანხმებელი".
+ *
+ * ⚠ ტექსტი და არა 0: ნული „უფასოს" ნიშნავს, დასაზუსტებელი მიწოდება კი
+ * კურიერთან ცალკე იხდება — ბუღალტერმა ეს ორი არ უნდა აურიოს. `SUM`
+ * ტექსტიან უჯრას უბრალოდ გამოტოვებს.
+ */
+function deliveryCell(order: Order): XlsxCell {
+  return order.deliveryFeePending ? "შესათანხმებელი" : roundGel(order.deliveryFee);
 }
 
 /**
@@ -154,104 +162,62 @@ function feeAmount(order: Order): number | null {
 }
 
 /**
- * სვეტები — სათაური და მნიშვნელობა **ერთ ადგილას**.
+ * სვეტები — სათაური, ტიპი და მნიშვნელობა **ერთ ადგილას**.
  *
  * ⚠ ორი ცალკე სია (სათაურები და სტრიქონი) ადრე თუ გვიან დაშორდებოდა და
  * „ჯამი" „მიწოდების" სვეტში აღმოჩნდებოდა — ბუღალტერიაში ყველაზე ძნელად
  * შესამჩნევი შეცდომა.
+ *
+ * ⚠ სია განზრახ მოკლეა (2026-10-01, 22 → 13). ამოღებულია ის, რაც
+ * ბუღალტერს არ სჭირდება ან სხვა სვეტიდან იკითხება: ბანკის კოდი
+ * (`GM26090002A1` შეკვეთის ნომრით იწყება), ელფოსტა, ერთეულების ჯამი,
+ * საკომისიოს პროცენტი, ბანკში დარეგისტრირებული თანხა (შეუსაბამობას
+ * პანელი ისედაც აჩვენებს). მეთოდი და პროვაიდერი, რეგიონი და მისამართი
+ * გაერთიანდა.
  */
-const COLUMNS: ReadonlyArray<{ header: string; value: (order: Order) => ExportCell }> = [
-  { header: "შეკვეთა", value: (o) => o.orderNumber },
-  { header: "თარიღი", value: (o) => formatTbilisiMoment(o.createdAt) },
-  { header: "შეკვეთის სტატუსი", value: (o) => ORDER_STATUS_LABEL[o.orderStatus] },
-  { header: "გადახდის მეთოდი", value: (o) => PAYMENT_METHOD_LABEL[o.payment.method] },
+const COLUMNS: ReadonlyArray<XlsxColumn & { value: (order: Order) => XlsxCell }> = [
+  { header: "შეკვეთა", kind: "text", value: (o) => o.orderNumber },
   {
-    header: "პროვაიდერი",
-    value: (o) => (o.payment.providerId ? PROVIDER_LABEL[o.payment.providerId] : ""),
+    header: "თარიღი",
+    kind: "date",
+    /*
+      ⚠ თბილისის საათით. სერვერი UTC-ზეა და სარტყლის გარეშე 02:00-ზე
+      გაფორმებული შეკვეთა წინა დღეზე ჩაიწერებოდა.
+    */
+    value: (o) => (o.createdAt ? excelSerial(o.createdAt, TBILISI_OFFSET_MS) : null),
   },
+  { header: "სტატუსი", kind: "text", value: (o) => ORDER_STATUS_LABEL[o.orderStatus] },
+  { header: "გადახდა", kind: "text", value: paymentLabel },
   {
     header: "გადახდის სტატუსი",
+    kind: "text",
     value: (o) => paymentStatusLabel(o.payment.status, o.payment.method, o.payment.providerStatus),
   },
-  /* ბანკის ამონაწერთან შესადარებლად — `GM26090042A1` */
-  { header: "ბანკის კოდი", value: (o) => o.payment.externalOrderCode ?? "" },
-  { header: "მყიდველი", value: (o) => o.customer.name },
-  /*
-    ⚠ ჯგუფებად (`555 12 34 56`) და არა `995555123456`-ად: Excel გრძელ
-    ციფრს რიცხვად აქცევს და `9.96E+11`-ს აჩვენებს.
-  */
-  { header: "ტელეფონი", value: (o) => formatGeorgianPhone(o.customer.phone) },
-  { header: "ელფოსტა", value: (o) => o.customer.email ?? "" },
-  {
-    header: "რეგიონი",
-    value: (o) => (o.delivery.region ? REGION_NAMES[o.delivery.region].ka : ""),
-  },
-  { header: "ქალაქი", value: (o) => o.delivery.city },
-  { header: "მისამართი", value: (o) => o.delivery.address },
-  { header: "პროდუქცია", value: itemsSummary },
-  { header: "ერთეული", value: (o) => o.items.reduce((sum, item) => sum + item.qty, 0) },
-  { header: "საქონელი (₾)", value: (o) => roundGel(o.subtotal) },
-  { header: "მიწოდება (₾)", value: (o) => roundGel(o.deliveryFee) },
-  { header: "მიწოდება დასაზუსტებელია", value: (o) => (o.deliveryFeePending ? "კი" : "") },
-  { header: "ჯამი (₾)", value: (o) => roundGel(o.total) },
-  {
-    header: "საკომისიო (%)",
-    value: (o) => (o.payment.feeRate > 0 ? roundGel(o.payment.feeRate * 100) : null),
-  },
-  { header: "საკომისიო (₾)", value: feeAmount },
-  /* ბანკის ციფრი, არა ჩვენი — იხ. `OrderPayment.providerAmount` */
-  { header: "ბანკში დარეგისტრირებული (₾)", value: (o) => o.payment.providerAmount },
+  { header: "მყიდველი", kind: "text", value: (o) => o.customer.name },
+  { header: "ტელეფონი", kind: "text", value: (o) => formatGeorgianPhone(o.customer.phone) },
+  { header: "მისამართი", kind: "text", value: addressLabel },
+  { header: "პროდუქცია", kind: "text", value: itemsSummary },
+  { header: "საქონელი (₾)", kind: "money", value: (o) => roundGel(o.subtotal) },
+  { header: "მიწოდება (₾)", kind: "money", value: deliveryCell },
+  { header: "ჯამი (₾)", kind: "money", value: (o) => roundGel(o.total) },
+  { header: "ბანკის საკომისიო (₾)", kind: "money", value: feeAmount },
 ];
 
 export const EXPORT_HEADER: readonly string[] = COLUMNS.map((c) => c.header);
 
-export function orderToRow(order: Order): ExportCell[] {
+export function orderToRow(order: Order): XlsxCell[] {
   return COLUMNS.map((c) => c.value(order));
 }
 
-/**
- * ერთი უჯრა CSV-ში.
- *
- * ⚠ **ფორმულის ინექცია.** სახელს, ქალაქს და მისამართს მყიდველი წერს.
- * `=`, `+`, `-` ან `@`-ით დაწყებულ ტექსტს Excel ფორმულად ასრულებს —
- * `=HYPERLINK(...)` ბუღალტრის კომპიუტერზე ბმულად გაიხსნებოდა. ასეთ ტექსტს
- * წინ `'` ემატება და ის ტექსტად რჩება.
- *
- * ⚠ რიცხვი არ ეხება ამ წესს: რიცხვს მხოლოდ ჩვენი კოდი წერს.
- */
-export function csvCell(value: ExportCell | undefined): string {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
-
-  let text = value;
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  if (/[",\r\n]/.test(text)) text = `"${text.replace(/"/g, '""')}"`;
-
-  return text;
+export function buildOrdersXlsx(orders: readonly Order[]): Uint8Array {
+  return buildXlsx({
+    name: "შეკვეთები",
+    columns: COLUMNS.map(({ header, kind }) => ({ header, kind })),
+    rows: orders.map(orderToRow),
+  });
 }
 
-/**
- * CSV: UTF-8 BOM-ით, მძიმით, `\r\n` ხაზებით (RFC 4180).
- *
- * ⚠ BOM სავალდებულოა: მის გარეშე Excel ფაილს Windows-1252-ად კითხულობს და
- * ქართული ტექსტი უაზრო სიმბოლოებად იქცევა.
- *
- * ⚠ რატომ მძიმე და არა წერტილ-მძიმე. Excel ორმაგი დაწკაპუნებისას
- * Windows-ის „სიის გამყოფს" იყენებს: en-US-ზე ის მძიმეა, ka-GE და ru-RU-ზე
- * წერტილ-მძიმე. ორივეზე მომუშავე CSV არ არსებობს. მძიმე **ხმამაღლა**
- * ფუჭდება — ყველაფერი ერთ სვეტში ჩანს და ამას ყველა შეამჩნევს. წერტილ-მძიმე
- * + ათწილადი წერტილი კი en-US-ზე ჩუმად ფუჭდებოდა (`13.5` თარიღად იქცევა).
- * ორივე პრობლემას XLSX ხურავს; სტრიქონები მისთვის უკვე მზადაა.
- */
-export function toCsv(rows: readonly (readonly ExportCell[])[]): string {
-  return `﻿${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
-}
-
-export function buildOrdersCsv(orders: readonly Order[]): string {
-  return toCsv([EXPORT_HEADER, ...orders.map(orderToRow)]);
-}
-
-/** `geomarti-orders_2026-09-01_2026-09-30.csv` — მხოლოდ ლათინური, Content-Disposition-ისთვის */
+/** `geomarti-orders_2026-09-01_2026-09-30.xlsx` — მხოლოდ ლათინური, Content-Disposition-ისთვის */
 export function exportFileName(range: Pick<ExportRange, "from" | "to">): string {
-  return `geomarti-orders_${range.from}_${range.to}.csv`;
+  return `geomarti-orders_${range.from}_${range.to}.xlsx`;
 }

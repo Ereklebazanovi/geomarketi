@@ -1,22 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildOrdersCsv,
-  csvCell,
+  buildOrdersXlsx,
   EXPORT_HEADER,
   exportFileName,
-  formatTbilisiMoment,
   MAX_EXPORT_DAYS,
   orderToRow,
   parseTbilisiDay,
   resolveExportRange,
 } from "../lib/order-export.ts";
+import { excelSerial } from "../lib/xlsx.ts";
 import type { Order, OrderPayment } from "../types/index.ts";
 
 /*
   ⚠ ბაზას არ ეხება: ექსპორტის ლოგიკა `Order[]`-ზე მუშაობს, წაკითხვა
   route-შია. სწორედ ამიტომ ეს ტესტები კვოტას არ ხარჯავს.
 */
+
+const TBILISI = 4 * 60 * 60 * 1000;
 
 /** 2026-09-27 14:05 თბილისით = 10:05 UTC */
 const SEPT_27_1405 = Date.UTC(2026, 8, 27, 10, 5);
@@ -48,7 +49,7 @@ function makeOrder(overrides: Partial<Order> = {}, payment: Partial<OrderPayment
       termsVersion: "2026-09-17",
       termsAcceptedAt: SEPT_27_1405,
     },
-    delivery: { region: "tbilisi", city: "თბილისი", address: "ვაჟა-ფშაველას 1" },
+    delivery: { region: "imereti", city: "ქუთაისი", address: "რუსთაველის 5" },
     payment: {
       method: "installment",
       providerId: "credo",
@@ -79,69 +80,54 @@ function makeOrder(overrides: Partial<Order> = {}, payment: Partial<OrderPayment
 /** სვეტის მნიშვნელობა სათაურით — ტესტი სვეტების თანმიმდევრობაზე არ უნდა იყოს მიბმული */
 function cell(order: Order, header: string) {
   const index = EXPORT_HEADER.indexOf(header);
-  assert.notEqual(index, -1, `სვეტი „${header}" არ არსებობს`);
+  assert.notEqual(index, -1, `სვეტი „${header}“ არ არსებობს`);
   return orderToRow(order)[index];
 }
 
 // ── სტრუქტურა ──
 
-test("სტრიქონი და სათაური ერთი სიგრძისაა", () => {
+test("13 სვეტი — მხოლოდ ის, რაც ბუღალტერს სჭირდება", () => {
+  assert.deepEqual(EXPORT_HEADER, [
+    "შეკვეთა",
+    "თარიღი",
+    "სტატუსი",
+    "გადახდა",
+    "გადახდის სტატუსი",
+    "მყიდველი",
+    "ტელეფონი",
+    "მისამართი",
+    "პროდუქცია",
+    "საქონელი (₾)",
+    "მიწოდება (₾)",
+    "ჯამი (₾)",
+    "ბანკის საკომისიო (₾)",
+  ]);
   assert.equal(orderToRow(makeOrder()).length, EXPORT_HEADER.length);
 });
 
-test("CSV: BOM, \\r\\n და სათაური პირველ ხაზზე", () => {
-  const csv = buildOrdersCsv([makeOrder()]);
-
-  assert.ok(csv.startsWith("﻿"), "BOM-ის გარეშე Excel ქართულს აფუჭებს");
-  const lines = csv.slice(1).split("\r\n");
-  assert.equal(lines[0], EXPORT_HEADER.join(","));
-  assert.ok(lines[1].startsWith("GM26090002,2026-09-27 14:05,"));
-  assert.equal(lines.at(-1), "", "ფაილი ხაზის გადატანით მთავრდება");
-});
-
-test("ცარიელი პერიოდი: მხოლოდ სათაური", () => {
-  assert.equal(buildOrdersCsv([]), `﻿${EXPORT_HEADER.join(",")}\r\n`);
-});
-
-// ── უჯრები ──
-
-test("ფორმულით დაწყებული ტექსტი ტექსტად რჩება", () => {
-  assert.equal(csvCell("=1+1"), "'=1+1");
-  assert.equal(csvCell("+995"), "'+995");
-  assert.equal(csvCell("-2"), "'-2");
-  assert.equal(csvCell("@SUM(A1)"), "'@SUM(A1)");
+test("ფაილი XLSX-ია (ZIP) და სახელიც .xlsx", () => {
+  const file = buildOrdersXlsx([makeOrder()]);
+  assert.equal(Buffer.from(file.subarray(0, 4)).toString("hex"), "504b0304");
   assert.equal(
-    csvCell('=HYPERLINK("http://x","y")'),
-    `"'=HYPERLINK(""http://x"",""y"")"`,
-    "ინექციაც ნეიტრალიზდება და ბრჭყალებიც სწორად ორმაგდება",
+    exportFileName({ from: "2026-09-01", to: "2026-09-30" }),
+    "geomarti-orders_2026-09-01_2026-09-30.xlsx",
   );
-});
-
-test("მძიმე, ბრჭყალი და ხაზის გადატანა უჯრას არ ანგრევს", () => {
-  assert.equal(csvCell("ვაჟა-ფშაველას 1, ბ. 5"), '"ვაჟა-ფშაველას 1, ბ. 5"');
-  assert.equal(csvCell('სახლი "ა"'), '"სახლი ""ა"""');
-  assert.equal(csvCell("ხაზი 1\nხაზი 2"), '"ხაზი 1\nხაზი 2"');
-});
-
-test("რიცხვი არ იცვლება, ცარიელი ცარიელია", () => {
-  assert.equal(csvCell(26.97), "26.97");
-  assert.equal(csvCell(-5), "-5", "რიცხვს მხოლოდ ჩვენი კოდი წერს");
-  assert.equal(csvCell(null), "");
-  assert.equal(csvCell(Number.NaN), "");
-  assert.equal(csvCell(""), "");
 });
 
 // ── დრო ──
 
-test("დრო თბილისისაა და არა სერვერის", () => {
-  assert.equal(formatTbilisiMoment(SEPT_27_1405), "2026-09-27 14:05");
-  /* 22:30 UTC უკვე მომდევნო დღეა თბილისში — UTC-ზე ის წინა დღეზე ჩაიწერებოდა */
-  assert.equal(formatTbilisiMoment(Date.UTC(2026, 8, 26, 22, 30)), "2026-09-27 02:30");
-  assert.equal(formatTbilisiMoment(0), "");
+test("თარიღი Excel-ის თარიღია, თბილისის საათით", () => {
+  assert.equal(cell(makeOrder(), "თარიღი"), excelSerial(Date.UTC(2026, 8, 27, 14, 5)));
+});
+
+test("22:30 UTC უკვე მომდევნო დღეა თბილისში", () => {
+  const serial = cell(makeOrder({ createdAt: Date.UTC(2026, 8, 26, 22, 30) }), "თარიღი");
+  assert.equal(typeof serial, "number");
+  assert.equal(Math.floor(serial as number), Math.floor(excelSerial(Date.UTC(2026, 8, 27))));
 });
 
 test("parseTbilisiDay: შუაღამე თბილისით", () => {
-  assert.equal(parseTbilisiDay("2026-09-27"), Date.UTC(2026, 8, 26, 20, 0));
+  assert.equal(parseTbilisiDay("2026-09-27"), Date.UTC(2026, 8, 27) - TBILISI);
 });
 
 test("parseTbilisiDay: არარსებული თარიღი არ გადაიწევა", () => {
@@ -182,48 +168,53 @@ test(`პერიოდი ${MAX_EXPORT_DAYS} დღეზე მეტი ა�
   assert.equal(resolveExportRange("2025-01-01", "2026-01-02").ok, false);
 });
 
-test("ფაილის სახელი ლათინურია", () => {
-  assert.equal(
-    exportFileName({ from: "2026-09-01", to: "2026-09-30" }),
-    "geomarti-orders_2026-09-01_2026-09-30.csv",
-  );
-});
-
 // ── შიგთავსი ──
 
 test("ძირითადი სვეტები", () => {
   const o = makeOrder();
   assert.equal(cell(o, "შეკვეთა"), "GM26090002");
-  assert.equal(cell(o, "შეკვეთის სტატუსი"), "დადასტურებული");
-  assert.equal(cell(o, "გადახდის მეთოდი"), "განვადება");
-  assert.equal(cell(o, "პროვაიდერი"), "კრედო ბანკი");
+  assert.equal(cell(o, "სტატუსი"), "დადასტურებული");
+  assert.equal(cell(o, "გადახდა"), "განვადება · კრედო ბანკი");
   assert.equal(cell(o, "გადახდის სტატუსი"), "თანხა ჩაირიცხა");
-  assert.equal(cell(o, "ბანკის კოდი"), "GM26090002A1");
-  assert.equal(cell(o, "რეგიონი"), "თბილისი");
-  assert.equal(cell(o, "პროდუქცია"), "DW-45 ჭურჭლის სარეცხი მანქანა × 1");
-  assert.equal(cell(o, "ერთეული"), 1);
+  assert.equal(cell(o, "ტელეფონი"), "555 12 34 56", "ჯგუფებად — Excel მას რიცხვად არ აქცევს");
+  assert.equal(cell(o, "მისამართი"), "იმერეთი, ქუთაისი, რუსთაველის 5");
+  assert.equal(cell(o, "პროდუქცია"), "ჭურჭლის სარეცხი მანქანა × 1");
+  assert.equal(cell(o, "საქონელი (₾)"), 899);
   assert.equal(cell(o, "ჯამი (₾)"), 899);
-  assert.equal(cell(o, "ბანკში დარეგისტრირებული (₾)"), 899);
 });
 
-test("ტელეფონი ჯგუფებად — Excel მას რიცხვად არ აქცევს", () => {
-  assert.equal(cell(makeOrder(), "ტელეფონი"), "555 12 34 56");
+test("მისამართი: ქალაქი, რომელიც რეგიონს ემთხვევა, ერთხელ იწერება", () => {
+  const o = makeOrder({ delivery: { region: "tbilisi", city: "თბილისი", address: "ვაჟა-ფშაველას 1" } });
+  assert.equal(cell(o, "მისამართი"), "თბილისი, ვაჟა-ფშაველას 1");
 });
 
-test("საკომისიო: ჩარიცხულზე ლარებში და პროცენტში", () => {
-  const o = makeOrder();
-  assert.equal(cell(o, "საკომისიო (%)"), 3, "0.03 × 100 მცურავ ნარჩენს არ ტოვებს");
-  assert.equal(cell(o, "საკომისიო (₾)"), 26.97);
+test("ცარიელი რეგიონი თბილისად არ ითვლება", () => {
+  const o = makeOrder({ delivery: { region: "", city: "", address: "მისამართი" } });
+  assert.equal(cell(o, "მისამართი"), "მისამართი");
 });
 
-test("საკომისიო: ხელმოწერილზეც ითვლება", () => {
-  assert.equal(cell(makeOrder({}, { status: "committed", providerStatus: 12 }), "საკომისიო (₾)"), 26.97);
+test("მიწოდება: უფასო 0-ია, დასაზუსტებელი — ტექსტი", () => {
+  assert.equal(cell(makeOrder(), "მიწოდება (₾)"), 0);
+  assert.equal(cell(makeOrder({ deliveryFee: 5, total: 904 }), "მიწოდება (₾)"), 5);
+  assert.equal(
+    cell(makeOrder({ deliveryFeePending: true }), "მიწოდება (₾)"),
+    "შესათანხმებელი",
+    "0 უფასოს ნიშნავს — დასაზუსტებელს არ უნდა აერიოს",
+  );
+});
+
+test("საკომისიო: ჩარიცხულზე და ხელმოწერილზე", () => {
+  assert.equal(cell(makeOrder(), "ბანკის საკომისიო (₾)"), 26.97);
+  assert.equal(
+    cell(makeOrder({}, { status: "committed", providerStatus: 12 }), "ბანკის საკომისიო (₾)"),
+    26.97,
+  );
 });
 
 test("საკომისიო: დაუსრულებელ და უარყოფილ განაცხადზე არ ჩანს", () => {
   for (const status of ["pending", "approved", "declined", "cancelled", "expired"] as const) {
     assert.equal(
-      cell(makeOrder({}, { status }), "საკომისიო (₾)"),
+      cell(makeOrder({}, { status }), "ბანკის საკომისიო (₾)"),
       null,
       `${status}: ბუღალტერი არარსებულ ხარჯს დაინახავდა`,
     );
@@ -232,10 +223,10 @@ test("საკომისიო: დაუსრულებელ და უ�
 
 test("საკომისიო: მიწოდება ფუძეში არ შედის", () => {
   const o = makeOrder({ subtotal: 100, deliveryFee: 10, total: 110 }, { providerAmount: 100 });
-  assert.equal(cell(o, "საკომისიო (₾)"), 3);
+  assert.equal(cell(o, "ბანკის საკომისიო (₾)"), 3);
 });
 
-test("კურიერთან გადახდა: პროვაიდერი და საკომისიო ცარიელია", () => {
+test("კურიერთან გადახდა: ბანკი და საკომისიო არ ჩანს", () => {
   const o = makeOrder(
     {},
     {
@@ -248,11 +239,8 @@ test("კურიერთან გადახდა: პროვაიდ�
       feeRate: 0,
     },
   );
-  assert.equal(cell(o, "პროვაიდერი"), "");
-  assert.equal(cell(o, "ბანკის კოდი"), "");
-  assert.equal(cell(o, "საკომისიო (%)"), null);
-  assert.equal(cell(o, "საკომისიო (₾)"), null);
-  assert.equal(cell(o, "ბანკში დარეგისტრირებული (₾)"), null);
+  assert.equal(cell(o, "გადახდა"), "გადახდა კურიერთან");
+  assert.equal(cell(o, "ბანკის საკომისიო (₾)"), null);
   assert.equal(cell(o, "გადახდის სტატუსი"), "მიმდინარეობს განხილვა");
 });
 
@@ -262,32 +250,10 @@ test("ბანკს ჩანაწერი არ აქვს — „გა
   assert.equal(cell(o, "გადახდის სტატუსი"), "ბანკს განაცხადი არ მიუღია");
 });
 
-test("ცარიელი რეგიონი ცარიელად რჩება და თბილისად არ ითვლება", () => {
-  const o = makeOrder({ delivery: { region: "", city: "", address: "" } });
-  assert.equal(cell(o, "რეგიონი"), "");
-});
-
-test("მიწოდება დასაზუსტებელია", () => {
-  assert.equal(cell(makeOrder({ deliveryFeePending: true }), "მიწოდება დასაზუსტებელია"), "კი");
-  assert.equal(cell(makeOrder(), "მიწოდება დასაზუსტებელია"), "");
-});
-
 test("რამდენიმე ნივთი ერთ უჯრაში", () => {
   const base = makeOrder();
   const o = makeOrder({
-    items: [
-      base.items[0],
-      { ...base.items[0], sku: "", title: { ka: "", en: "Filter", ru: "" }, qty: 2 },
-    ],
+    items: [base.items[0], { ...base.items[0], title: { ka: "", en: "Filter", ru: "" }, qty: 2 }],
   });
-  assert.equal(cell(o, "პროდუქცია"), "DW-45 ჭურჭლის სარეცხი მანქანა × 1; Filter × 2");
-  assert.equal(cell(o, "ერთეული"), 3);
-});
-
-test("მყიდველის ტექსტში ფორმულა ფაილში ტექსტად ჩადის", () => {
-  const o = makeOrder({
-    customer: { ...makeOrder().customer, name: "=cmd|'/C calc'!A0" },
-  });
-  const csv = buildOrdersCsv([o]);
-  assert.ok(csv.includes(",'=cmd|'/C calc'!A0,"));
+  assert.equal(cell(o, "პროდუქცია"), "ჭურჭლის სარეცხი მანქანა × 1; Filter × 2");
 });
