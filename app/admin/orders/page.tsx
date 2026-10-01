@@ -12,6 +12,7 @@ import {
   where,
 } from "firebase/firestore";
 import { AlertTriangle, Inbox, Loader2, PackageCheck, Search, X } from "lucide-react";
+import OrdersExport from "@/components/admin/OrdersExport";
 import { db } from "@/lib/firebase";
 import { hasPaymentConflict, needsDispatch } from "@/lib/order-status";
 import { formatGeorgianPhone, toStoredPhone } from "@/lib/phone";
@@ -243,6 +244,9 @@ export default function AdminOrdersPage() {
           ბოლო {LIST_LIMIT} შეკვეთა. ძველის საპოვნელად გამოიყენე ძებნა ნომრით ან ტელეფონით.
         </p>
       </header>
+
+      {/* ექსპორტი ბაზიდან პერიოდით იკითხება და ჩატვირთულ 30-ზე არ არის შეზღუდული */}
+      <OrdersExport />
 
       {/* ── ძებნა ── */}
       <form
