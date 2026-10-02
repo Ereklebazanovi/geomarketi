@@ -77,3 +77,18 @@ export function resolveDayRange(
 
   return { ok: true, range: { from: fromRaw.trim(), to: toRaw.trim(), start, end } };
 }
+
+/**
+ * `YYYY-MM-DD` წლებით გადაწეული.
+ *
+ * ⚠ 29 თებერვალი არანაკიან წელში 28-ზე ჩამოდის და **არ** გადადის 1 მარტზე:
+ * „შარშან იმავე პერიოდთან" შედარება თებერვლის ბოლოს უნდა მთავრდებოდეს
+ * და არა მარტის დასაწყისში.
+ */
+export function shiftDayKeyByYears(key: string, years: number): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const year = y + years;
+  const lastDay = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  const day = Math.min(d, lastDay);
+  return `${year}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}

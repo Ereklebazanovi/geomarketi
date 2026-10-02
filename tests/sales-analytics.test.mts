@@ -5,13 +5,16 @@ import {
   bucketLabel,
   bucketsBetween,
   buildReport,
+  compareWindowFor,
   isSale,
+  orderOutcome,
   percentChange,
   pickGranularity,
   TOP_PRODUCTS,
+  type LeadInput,
   type Window,
 } from "../lib/sales-analytics.ts";
-import { parseTbilisiDay, resolveDayRange } from "../lib/tbilisi-time.ts";
+import { parseTbilisiDay, resolveDayRange, shiftDayKeyByYears } from "../lib/tbilisi-time.ts";
 import type { Order, OrderPayment, OrderStatus, PaymentMethod, PaymentStatus } from "../types/index.ts";
 
 /*
@@ -188,6 +191,8 @@ test("მაჩვენებლები: თანხა, გაყიდვ�
     averageOrder: 600,
     incoming: 5,
     closed: 2,
+    leads: 0,
+    leadsDone: 0,
   });
 });
 
@@ -328,4 +333,159 @@ test("ცვლილება პროცენტებში", () => {
   assert.equal(percentChange(100, 300), -66.7);
   assert.equal(percentChange(5, 0), null, "ნულიდან ზრდა პროცენტით არ გამოიხატება");
   assert.equal(percentChange(0, 0), null);
+});
+
+// ── შეკვეთის ბედი ──
+
+test("შეკვეთის ბედი: ხუთი კატეგორია, თითო შეკვეთა ზუსტად ერთში", () => {
+  assert.equal(orderOutcome(order(0, { pay: "settled" })), "sold");
+  assert.equal(orderOutcome(order(0, { pay: "pending", status: "new" })), "open");
+  assert.equal(
+    orderOutcome(order(0, { method: "cash_on_delivery", pay: "pending", status: "shipped" })),
+    "open",
+    "გზაშია, ფული ჯერ ხელში არ არის",
+  );
+  assert.equal(
+    orderOutcome(order(0, { status: "cancelled", pay: "declined" })),
+    "declined",
+    "პოლინგი უარყოფილს აუქმებს — მიზეზი მაინც ბანკია",
+  );
+  assert.equal(orderOutcome(order(0, { status: "abandoned", pay: "expired" })), "abandoned");
+  assert.equal(
+    orderOutcome(order(0, { status: "cancelled", method: "cash_on_delivery", pay: "pending" })),
+    "cancelled",
+  );
+  assert.equal(
+    orderOutcome(order(0, { status: "cancelled", pay: "settled" })),
+    "cancelled",
+    "ფულიანი შეუსაბამობა გაყიდვა არ არის",
+  );
+});
+
+test("შეკვეთის ბედი ანგარიშში: ხუთივე, ფიქსირებული რიგით, ნულოვანიც", () => {
+  const report = buildReport(
+    [
+      order(at("2026-09-05")),
+      order(at("2026-09-06")),
+      order(at("2026-09-07"), { status: "cancelled", pay: "declined" }),
+      order(at("2026-09-08"), { status: "new", pay: "pending" }),
+    ],
+    SEPT,
+    "day",
+  );
+  assert.deepEqual(
+    report.outcomes.map((o) => [o.key, o.count, o.share]),
+    [
+      ["sold", 2, 0.5],
+      ["open", 1, 0.25],
+      ["cancelled", 0, 0],
+      ["declined", 1, 0.25],
+      ["abandoned", 0, 0],
+    ],
+  );
+});
+
+// ── მოთხოვნები ──
+
+function lead(createdAt: number, productId: string, productTitle: string, status: LeadInput["status"] = "new"): LeadInput {
+  return { createdAt, productId, productTitle, status };
+}
+
+test("მოთხოვნები: ჯამი, დამუშავებული, შედარების პერიოდი", () => {
+  const report = buildReport([], SEPT, "day", {
+    leads: [
+      lead(at("2026-09-05"), "pool", "აუზი", "done"),
+      lead(at("2026-09-06"), "pool", "აუზი"),
+      lead(at("2026-09-07"), "boiler", "ქვაბი"),
+      lead(at("2026-08-15"), "pool", "აუზი"),
+    ],
+  });
+  assert.equal(report.totals.current.leads, 3);
+  assert.equal(report.totals.current.leadsDone, 1);
+  assert.equal(report.totals.previous.leads, 1);
+});
+
+test("მოთხოვნადი პროდუქტები: რაოდენობით, პროდუქტის მიხედვით, უსათაურო ცალკე", () => {
+  const report = buildReport([], SEPT, "day", {
+    leads: [
+      lead(at("2026-09-05"), "pool", "აუზი 4×2"),
+      lead(at("2026-09-06"), "pool", "აუზი 4×2 მ"),
+      lead(at("2026-09-07"), "boiler", "ქვაბი"),
+      lead(at("2026-09-08"), "", ""),
+    ],
+  });
+  assert.deepEqual(
+    report.topRequested.map((r) => [r.productId, r.title, r.count, r.share]),
+    [
+      ["pool", "აუზი 4×2 მ", 2, 0.5],
+      ["", "პროდუქტი მითითებული არ არის", 1, 0.25],
+      ["boiler", "ქვაბი", 1, 0.25],
+    ],
+    "ერთი პროდუქტი ერთ სტრიქონად, ბოლო სათაურით",
+  );
+});
+
+test("მოთხოვნები დროში: ჭრილებად, შედარების პერიოდით", () => {
+  const week = windowOf("2026-09-28", "2026-10-04");
+  const report = buildReport([], week, "day", {
+    leads: [
+      lead(at("2026-09-28"), "a", "a"),
+      lead(at("2026-09-28"), "b", "b"),
+      lead(at("2026-09-21"), "c", "c"),
+    ],
+  });
+  assert.equal(report.leadSeries.length, 7);
+  assert.deepEqual(report.leadSeries[0], { key: "2026-09-28", label: "28 სექ", count: 2, previousCount: 1 });
+  assert.equal(report.leadSeries[1].count, 0);
+});
+
+// ── შედარების პერიოდი ──
+
+test("წლით გადაწევა: 29 თებერვალი 28-ზე ჩამოდის", () => {
+  assert.equal(shiftDayKeyByYears("2026-10-02", -1), "2025-10-02");
+  assert.equal(shiftDayKeyByYears("2028-02-29", -1), "2027-02-28");
+  assert.equal(shiftDayKeyByYears("2027-02-28", 1), "2028-02-28");
+});
+
+test("შედარება წინა პერიოდთან: იმავე სიგრძის, უშუალოდ წინ", () => {
+  const r = resolveDayRange("2026-09-01", "2026-09-30", 366);
+  assert.ok(r.ok);
+  const c = compareWindowFor(r.range, "previous");
+  assert.equal(c.from, "2026-08-02");
+  assert.equal(c.to, "2026-08-31");
+  assert.equal(c.end, r.range.start);
+  assert.equal(c.end - c.start, r.range.end - r.range.start);
+});
+
+test("შედარება შარშანდელთან: იგივე თარიღები, წინა წელს", () => {
+  const r = resolveDayRange("2026-01-01", "2026-10-02", 366);
+  assert.ok(r.ok);
+  const c = compareWindowFor(r.range, "year");
+  assert.equal(c.from, "2025-01-01");
+  assert.equal(c.to, "2025-10-02");
+  assert.equal(c.start, parseTbilisiDay("2025-01-01"));
+  assert.equal(c.end, (parseTbilisiDay("2025-10-02") as number) + 24 * H);
+
+  const feb = resolveDayRange("2028-02-01", "2028-02-29", 366);
+  assert.ok(feb.ok);
+  assert.equal(compareWindowFor(feb.range, "year").to, "2027-02-28", "ნაკიანი დღე");
+});
+
+test("ანგარიში შარშანდელთან შედარებით", () => {
+  const r = resolveDayRange("2026-09-01", "2026-09-30", 366);
+  assert.ok(r.ok);
+  const compare = compareWindowFor(r.range, "year");
+  const report = buildReport(
+    [
+      order(at("2026-09-10"), { subtotal: 300 }),
+      order(at("2025-09-10"), { subtotal: 100 }), // შარშან
+      order(at("2026-08-10"), { subtotal: 999 }), // წინა თვე — ამ რეჟიმში არ ითვლება
+    ],
+    { start: r.range.start, end: r.range.end },
+    "day",
+    { compare },
+  );
+  assert.equal(report.totals.current.revenue, 300);
+  assert.equal(report.totals.previous.revenue, 100);
+  assert.equal(report.series[9].previousRevenue, 100, "10 სექტემბერი ↔ შარშან 10 სექტემბერი");
 });
