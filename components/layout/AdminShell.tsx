@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  BarChart3,
   Bell,
   ChevronRight,
   ExternalLink,
@@ -41,6 +42,7 @@ const MENU: NavItem[] = [
     კაბინეტში მოინიშნოს (იხ. docs/stage-2-roadmap.md §3.4).
   */
   { label: "შეკვეთები", href: "/admin/orders", icon: ShoppingCart, ready: true },
+  { label: "ანალიტიკა", href: "/admin/analytics", icon: BarChart3, ready: true },
   { label: "პროდუქტები", href: "/admin/products", icon: Package, ready: true },
   { label: "პროდუქტის დამატება", href: "/admin/products/new", icon: PlusSquare, ready: true },
   { label: "კატეგორიები", href: "/admin/categories", icon: LayoutGrid, ready: true },
