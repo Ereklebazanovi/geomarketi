@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { SeriesPoint } from "@/lib/sales-analytics";
 
 /**
- * გაყიდვები დროში: მიმდინარე პერიოდი სვეტებად, წინა — ნაცრისფერი ხაზით.
+ * მაჩვენებელი დროში: მიმდინარე პერიოდი სვეტებად, შედარების პერიოდი —
+ * ნაცრისფერი ხაზით. ერთი კომპონენტი გაყიდვებისთვისაც (₾) და
+ * მოთხოვნებისთვისაც (რაოდენობა).
  *
  * ⚠ ფორმა „ემფაზისაა": ერთი სერია ბრენდის ფერშია, მეორე კონტექსტია და
  * რეცესიული. ორივე **ერთ ღერძზეა** (₾) — ორღერძიანი გრაფიკი არ გვაქვს.
@@ -17,21 +18,32 @@ import type { SeriesPoint } from "@/lib/sales-analytics";
  * ციფრები ყველგან ტექსტად ამბობს იმავეს.
  */
 
-const HEIGHT = 260;
+export type TrendPoint = {
+  key: string;
+  label: string;
+  value: number;
+  /** შედარების პერიოდის იმავე რიგითი ჭრილი; `null` — წყვილი არ აქვს */
+  previous: number | null;
+  /** tooltip-ის დამატებითი ხაზი, მაგ. „3 გაყიდვა" */
+  detail?: string;
+};
+
 const PAD = { top: 12, right: 12, bottom: 30, left: 60 };
 const MAX_BAR = 24;
 
-function formatGel(value: number): string {
-  return `${value.toLocaleString("ka-GE", { maximumFractionDigits: 2 })} ₾`;
-}
-
-/** სუფთა დანაყოფები: 0 / 500 / 1,000 … */
-function niceScale(max: number): { top: number; step: number } {
-  if (max <= 0) return { top: 1000, step: 250 };
+/**
+ * სუფთა დანაყოფები: 0 / 500 / 1,000 …
+ *
+ * ⚠ `integer` — რაოდენობისთვის: ნახევარი მოთხოვნა არ არსებობს, ამიტომ
+ * ბიჯი 1-ზე ნაკლები არ შეიძლება იყოს (სხვაგვარად 0 / 0.5 / 1 ჩანდა).
+ */
+function niceScale(max: number, integer: boolean): { top: number; step: number } {
+  if (max <= 0) return integer ? { top: 4, step: 1 } : { top: 1000, step: 250 };
   const rough = max / 4;
   const magnitude = 10 ** Math.floor(Math.log10(rough));
   const residual = rough / magnitude;
-  const step = (residual <= 1 ? 1 : residual <= 2 ? 2 : residual <= 5 ? 5 : 10) * magnitude;
+  let step = (residual <= 1 ? 1 : residual <= 2 ? 2 : residual <= 5 ? 5 : 10) * magnitude;
+  if (integer) step = Math.max(1, Math.round(step));
   return { top: Math.ceil(max / step) * step, step };
 }
 
@@ -41,7 +53,27 @@ function barPath(x: number, y: number, w: number, h: number): string {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-export default function SalesChart({ series }: { series: SeriesPoint[] }) {
+export default function TrendChart({
+  points: series,
+  format,
+  currentLabel,
+  previousLabel,
+  valueHeader,
+  ariaLabel,
+  integer = false,
+  height = 260,
+}: {
+  points: TrendPoint[];
+  format: (value: number) => string;
+  currentLabel: string;
+  previousLabel: string;
+  /** ცხრილის ხედის სვეტის სათაური */
+  valueHeader: string;
+  ariaLabel: string;
+  integer?: boolean;
+  height?: number;
+}) {
+  const HEIGHT = height;
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -60,8 +92,8 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
   const band = n > 0 ? plotW / n : 0;
   const barW = Math.max(2, Math.min(MAX_BAR, band * 0.6));
 
-  const max = Math.max(0, ...series.map((p) => Math.max(p.revenue, p.previousRevenue ?? 0)));
-  const { top, step } = niceScale(max);
+  const max = Math.max(0, ...series.map((p) => Math.max(p.value, p.previous ?? 0)));
+  const { top, step } = niceScale(max, integer);
   const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
   const cx = (i: number) => PAD.left + i * band + band / 2;
 
@@ -72,7 +104,7 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
   const labelEvery = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(plotW / 64))));
 
   const previous = series
-    .map((p, i) => (p.previousRevenue === null ? null : `${cx(i)},${y(p.previousRevenue)}`))
+    .map((p, i) => (p.previous === null ? null : `${cx(i)},${y(p.previous)}`))
     .filter((p): p is string => p !== null);
 
   const point = active !== null ? series[active] : null;
@@ -96,17 +128,17 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
       <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3 w-2.5 rounded-t-sm bg-accent" />
-          ეს პერიოდი
+          {currentLabel}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0.5 w-4 rounded-full bg-muted" />
-          წინა პერიოდი
+          {previousLabel}
         </span>
       </div>
 
       <div ref={boxRef} className="relative" onPointerLeave={() => setActive(null)}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img" aria-label="გაყიდვები დროში">
+          <svg width={width} height={HEIGHT} role="img" aria-label={ariaLabel}>
             {/* ბადე — წვრილი, მთლიანი ხაზი */}
             {ticks.map((v) => (
               <g key={v}>
@@ -142,12 +174,12 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
             )}
 
             {series.map((p, i) => {
-              const h = Math.max(0, y(0) - y(p.revenue));
+              const h = Math.max(0, y(0) - y(p.value));
               return (
                 <g key={p.key}>
                   {h > 0 && (
                     <path
-                      d={barPath(cx(i) - barW / 2, y(p.revenue), barW, h)}
+                      d={barPath(cx(i) - barW / 2, y(p.value), barW, h)}
                       className={active === i ? "fill-accent-hover" : "fill-accent"}
                     />
                   )}
@@ -185,10 +217,10 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
                 strokeWidth={2}
               />
             )}
-            {point && point.previousRevenue !== null && active !== null && (
+            {point && point.previous !== null && active !== null && (
               <circle
                 cx={cx(active)}
-                cy={y(point.previousRevenue)}
+                cy={y(point.previous)}
                 r={4}
                 className="fill-muted stroke-surface"
                 strokeWidth={2}
@@ -215,7 +247,7 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
                 height={plotH}
                 fill="transparent"
                 tabIndex={0}
-                aria-label={`${p.label}: ${formatGel(p.revenue)}`}
+                aria-label={`${p.label}: ${format(p.value)}`}
                 onPointerEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
@@ -231,14 +263,12 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
             style={{ left: tooltipLeft }}
           >
             <p className="text-2xs text-muted">{point.label}</p>
-            <p className="mt-0.5 text-base font-semibold text-ink">{formatGel(point.revenue)}</p>
-            <p className="text-2xs text-muted">
-              {point.sales} გაყიდვა
-            </p>
-            {point.previousRevenue !== null && (
+            <p className="mt-0.5 text-base font-semibold text-ink">{format(point.value)}</p>
+            {point.detail && <p className="text-2xs text-muted">{point.detail}</p>}
+            {point.previous !== null && (
               <p className="mt-1.5 flex items-center gap-1.5 border-t border-border pt-1.5 text-xs text-body">
                 <span className="h-0.5 w-3 rounded-full bg-muted" />
-                წინა: <span className="font-medium text-ink">{formatGel(point.previousRevenue)}</span>
+                {previousLabel}: <span className="font-medium text-ink">{format(point.previous)}</span>
               </p>
             )}
           </div>
@@ -253,19 +283,20 @@ export default function SalesChart({ series }: { series: SeriesPoint[] }) {
             <thead className="text-left text-2xs text-muted">
               <tr>
                 <th className="py-1.5 font-medium">პერიოდი</th>
-                <th className="py-1.5 text-right font-medium">გაყიდვები</th>
-                <th className="py-1.5 text-right font-medium">რაოდ.</th>
-                <th className="py-1.5 text-right font-medium">წინა პერიოდი</th>
+                <th className="py-1.5 text-right font-medium">{valueHeader}</th>
+                <th className="py-1.5 text-right font-medium">{previousLabel}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
               {series.map((p) => (
                 <tr key={p.key}>
                   <td className="py-1.5 text-body">{p.label}</td>
-                  <td className="py-1.5 text-right text-ink">{formatGel(p.revenue)}</td>
-                  <td className="py-1.5 text-right text-body">{p.sales}</td>
+                  <td className="py-1.5 text-right text-ink">
+                    {format(p.value)}
+                    {p.detail && <span className="ml-1.5 text-2xs text-muted">{p.detail}</span>}
+                  </td>
                   <td className="py-1.5 text-right text-muted">
-                    {p.previousRevenue === null ? "—" : formatGel(p.previousRevenue)}
+                    {p.previous === null ? "—" : format(p.previous)}
                   </td>
                 </tr>
               ))}
