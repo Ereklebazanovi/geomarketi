@@ -2,6 +2,12 @@ import { REGION_NAMES } from "../content/regions.ts";
 import { ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentStatusLabel } from "./admin-labels.ts";
 import { roundGel } from "./money.ts";
 import { formatGeorgianPhone } from "./phone.ts";
+import {
+  parseTbilisiDay,
+  resolveDayRange,
+  TBILISI_OFFSET_MS,
+  type DayRange,
+} from "./tbilisi-time.ts";
 import { buildXlsx, excelSerial, type XlsxCell, type XlsxColumn } from "./xlsx.ts";
 import {
   FULFILLABLE_PAYMENT_STATUSES,
@@ -21,10 +27,6 @@ import {
  * იხ. `lib/xlsx.ts`.
  */
 
-/** Georgia UTC+4-ზეა, ზაფხულის დროის გარეშე (2005 წლიდან). */
-const TBILISI_OFFSET_MS = 4 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
  * ერთ ფაილში მაქსიმუმ რამდენი შეკვეთა.
  *
@@ -40,62 +42,16 @@ export const MAX_EXPORT_ROWS = 2000;
 /** პერიოდის ზედა ზღვარი — წელიწადზე მეტი ერთ ფაილში ბუღალტერიას არ სჭირდება. */
 export const MAX_EXPORT_DAYS = 366;
 
-export type ExportRange = {
-  /** `YYYY-MM-DD`, თბილისის დროით — ფაილის სახელისთვის */
-  from: string;
-  to: string;
-  /** პირველი დღის თბილისური შუაღამე, epoch ms */
-  start: number;
-  /** ბოლო დღის **მომდევნო** შუაღამე — `createdAt < end` */
-  end: number;
-};
+export type ExportRange = DayRange;
 
-/** `2026-09-01` → თბილისის შუაღამე epoch ms-ში; არავალიდურზე `null`. */
-export function parseTbilisiDay(value: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const utc = Date.UTC(year, month - 1, day);
-
-  /*
-    ⚠ `Date.UTC` არარსებულ თარიღს ჩუმად გადაწევს (`2026-02-30` → 2 მარტი).
-    ექსპორტი სხვა პერიოდს დააბრუნებდა, ვიდრე მენეჯერმა აირჩია.
-  */
-  const check = new Date(utc);
-  if (
-    check.getUTCFullYear() !== year ||
-    check.getUTCMonth() !== month - 1 ||
-    check.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  return utc - TBILISI_OFFSET_MS;
-}
+/** ⚠ ძველი სახელით დარჩა — ექსპორტის ტესტები და route მას იყენებენ. */
+export { parseTbilisiDay };
 
 export function resolveExportRange(
   fromRaw: string,
   toRaw: string,
 ): { ok: true; range: ExportRange } | { ok: false; error: string } {
-  const start = parseTbilisiDay(fromRaw);
-  const last = parseTbilisiDay(toRaw);
-
-  if (start === null || last === null) {
-    return { ok: false, error: "თარიღი არასწორია (მოსალოდნელია YYYY-MM-DD)" };
-  }
-  if (last < start) {
-    return { ok: false, error: "საწყისი თარიღი საბოლოოზე გვიანაა" };
-  }
-
-  const end = last + DAY_MS;
-  if ((end - start) / DAY_MS > MAX_EXPORT_DAYS) {
-    return { ok: false, error: `პერიოდი ${MAX_EXPORT_DAYS} დღეს არ უნდა აღემატებოდეს` };
-  }
-
-  return { ok: true, range: { from: fromRaw.trim(), to: toRaw.trim(), start, end } };
+  return resolveDayRange(fromRaw, toRaw, MAX_EXPORT_DAYS);
 }
 
 const PROVIDER_LABEL: Record<PaymentProviderId, string> = {
