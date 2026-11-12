@@ -196,6 +196,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
   phoneWhatsapp: "",
   phoneViber: "",
   messengerPage: "",
+  installmentEmail: true,
   email: "",
   address: { ka: "", en: "", ru: "" },
   workingHours: { ka: "", en: "", ru: "" },
@@ -267,6 +268,8 @@ async function loadSiteSettings(): Promise<SiteSettings> {
     phoneWhatsapp: typeof d.phoneWhatsapp === "string" ? d.phoneWhatsapp : "",
     phoneViber: typeof d.phoneViber === "string" ? d.phoneViber : "",
     messengerPage: typeof d.messengerPage === "string" ? d.messengerPage : "",
+    // ⚠ მხოლოდ აშკარა `false` თიშავს: ველის არქონა ან ცარიელი = ჩართულია
+    installmentEmail: d.installmentEmail !== false,
     email: typeof d.email === "string" ? d.email : "",
     address: toLocalizedString(d.address),
     workingHours: toLocalizedString(d.workingHours),
