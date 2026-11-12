@@ -4,8 +4,6 @@ import { isLocale } from "@/lib/i18n";
 import { isValidGeorgianMobile, toStoredPhone } from "@/lib/phone";
 import { sendLeadEmail } from "@/lib/lead-email";
 import { getSiteSettings } from "@/lib/server-data";
-import { isValidPersonalId } from "@/lib/personal-id";
-import { OPERATOR_INSTALLMENT_BANKS } from "@/content/installment-banks";
 import { LEGAL_UPDATED_AT } from "@/content/legal";
 import { DEFAULT_LOCALE } from "@/types";
 
@@ -118,35 +116,6 @@ export async function POST(request: Request) {
     ვერსია კლიენტისგან არ მოგვაქვს, არამედ სერვერზე მოქმედი რედაქციიდან.
     სხვაგვარად ჩანაწერი იმას დაადასტურებდა, რაც ბრაუზერმა თქვა.
   */
-  /*
-    ── განვადების განაცხადი (ლიბერთი, სკაპი) ──
-
-    ⚠ კომპანია სიიდან მოწმდება და არა კლიენტის ტექსტიდან: პანელში
-    უცნობი სახელი ოპერატორს არასწორ ბანკთან გაგზავნიდა.
-
-    ⚠ ფასი ბრაუზერიდან მოდის და მხოლოდ საორიენტაციოა. ინვოისს ოპერატორი
-    ავსებს და ფასს იქ ამოწმებს. ამიტომ აქ ბაზიდან ხელახლა არ იკითხება.
-  */
-  const kind = body.kind === "installment" ? "installment" : "quote";
-  let installment: { kind: "installment"; bankId: string; personalId: string; price: number | null } | null =
-    null;
-
-  if (kind === "installment") {
-    const bank = OPERATOR_INSTALLMENT_BANKS.find((b) => b.id === body.bankId);
-    if (!bank) {
-      return Response.json({ error: "კომპანია არასწორია" }, { status: 400 });
-    }
-    const personalId = str(body.personalId, 20);
-    if (!isValidPersonalId(personalId)) {
-      return Response.json({ error: "პირადი ნომერი არასწორია" }, { status: 400 });
-    }
-    const price =
-      typeof body.price === "number" && Number.isFinite(body.price) && body.price >= 0
-        ? body.price
-        : null;
-    installment = { kind: "installment", bankId: bank.id, personalId, price };
-  }
-
   const lead = {
     name,
     // ერთი ფორმა ბაზაში — იხ. `toStoredPhone`
@@ -155,7 +124,6 @@ export async function POST(request: Request) {
     productTitle,
     status: "new" as const,
     termsVersion: LEGAL_UPDATED_AT,
-    ...installment,
   };
 
   try {
@@ -179,22 +147,8 @@ export async function POST(request: Request) {
     დუბლიკატს შექმნიდა. ჩავარდნა ლოგში რჩება.
   */
   const settings = await getSiteSettings().catch(() => null);
-
-  /*
-    ⚠ განვადების წერილი პანელიდან ითიშება (`installmentEmail`), მაგ.
-    ტესტირებისას, რომ ზურაბის ფოსტაში ყალბი განაცხადი არ მივიდეს.
-    განაცხადი ზემოთ უკვე ჩაიწერა, ანუ პანელში ის ნებისმიერ შემთხვევაში ჩანს.
-    „მოითხოვე შეთავაზების“ წერილს ეს ჩამრთველი არ ეხება.
-
-    ⚠ პარამეტრები ვერ წაიკითხა (`null`) → ვაგზავნით: ჩუმად დაკარგული
-    ნამდვილი განაცხადი ზედმეტ წერილზე უარესია.
-  */
-  if (installment && settings?.installmentEmail === false) {
-    return Response.json({ ok: true, emailed: false });
-  }
-
   const result = await sendLeadEmail(
-    { name, phone, productId, productTitle, locale, ...installment },
+    { name, phone, productId, productTitle, locale },
     settings?.email ?? "",
   );
 

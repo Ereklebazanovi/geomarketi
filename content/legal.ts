@@ -41,7 +41,7 @@ export type LegalDocument = {
      თავისთვის ინახავს და მათ გარეშე გვერდი და ჩამოსატვირთი დოკუმენტი
      ერთმანეთს დაშორდება.
 */
-export const LEGAL_UPDATED_AT = "2026-11-13"; // პირადი ნომერი განვადების განაცხადში
+export const LEGAL_UPDATED_AT = "2026-09-17"; // განვადებისას მონაცემების ბანკისთვის გადაცემა
 
 const TERMS: LegalDocument = {
   slug: "terms",
@@ -432,16 +432,6 @@ const PRIVACY: LegalDocument = {
           en: "• Name and contact phone number, when placing an order or requesting a quote",
           ru: "• Имя и контактный телефон, при оформлении заказа или запроса предложения",
         },
-        /*
-          ⚠ პირადი ნომერი განვადების განაცხადში (ლიბერთი, სკაპი) გროვდება:
-          ოპერატორს ინვოისისთვის სჭირდება. პოლიტიკაში მისი გამოტოვება ნიშნავდა,
-          რომ დოკუმენტი იმას ვერ ასახავდა, რასაც საიტი რეალურად აგროვებს.
-        */
-        {
-          ka: "• პირადი ნომერი, მხოლოდ განვადების განაცხადის გაგზავნისას, საფინანსო ორგანიზაციის ინვოისის მოსამზადებლად",
-          en: "• Personal ID number, only when you submit an instalment application, to prepare the lender's invoice",
-          ru: "• Личный номер, только при отправке заявки на рассрочку, для подготовки счёта финансовой организации",
-        },
         {
           ka: "• ელფოსტა და მიწოდების მისამართი, თუ თქვენ თავად მიუთითებთ",
           en: "• Email and delivery address, if you provide them",
@@ -495,9 +485,9 @@ const PRIVACY: LegalDocument = {
           გადაწყვეტილებას ვიღებთ და არც პასუხს ვაგებთ მასზე.
         */
         {
-          ka: "თუ ანგარიშსწორების მეთოდად განვადებას აირჩევთ, შეკვეთის მონაცემები (სახელი, საკონტაქტო ინფორმაცია, განვადების განაცხადისას პირადი ნომერი, შეკვეთილი პროდუქცია და მისი ღირებულება) გადაეცემა შესაბამის საფინანსო ორგანიზაციას განაცხადის განსახილველად. საკრედიტო გადაწყვეტილებას იღებს ბანკი და მასზე ბანკის პირობები და კონფიდენციალურობის პოლიტიკა ვრცელდება.",
-          en: "If you choose an installment plan as the payment method, your order details (name, contact information, for instalment applications your personal ID number, the ordered products and their value) are passed to the relevant financial institution to process the application. The credit decision is made by the bank, and the bank's own terms and privacy policy apply to it.",
-          ru: "Если вы выбираете рассрочку в качестве способа оплаты, данные заказа (имя, контактная информация, при заявке на рассрочку личный номер, заказанные товары и их стоимость) передаются соответствующей финансовой организации для рассмотрения заявки. Кредитное решение принимает банк, и на него распространяются условия и политика конфиденциальности банка.",
+          ka: "თუ ანგარიშსწორების მეთოდად განვადებას აირჩევთ, შეკვეთის მონაცემები (სახელი, საკონტაქტო ინფორმაცია, შეკვეთილი პროდუქცია და მისი ღირებულება) გადაეცემა შესაბამის საფინანსო ორგანიზაციას განაცხადის განსახილველად. საკრედიტო გადაწყვეტილებას იღებს ბანკი და მასზე ბანკის პირობები და კონფიდენციალურობის პოლიტიკა ვრცელდება.",
+          en: "If you choose an installment plan as the payment method, your order details (name, contact information, the ordered products and their value) are passed to the relevant financial institution to process the application. The credit decision is made by the bank, and the bank's own terms and privacy policy apply to it.",
+          ru: "Если вы выбираете рассрочку в качестве способа оплаты, данные заказа (имя, контактная информация, заказанные товары и их стоимость) передаются соответствующей финансовой организации для рассмотрения заявки. Кредитное решение принимает банк, и на него распространяются условия и политика конфиденциальности банка.",
         },
       ],
     },

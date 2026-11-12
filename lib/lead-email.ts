@@ -2,7 +2,6 @@ import "server-only";
 import { escapeHtml, sendEmail, type EmailResult } from "@/lib/email";
 import { formatGeorgianPhone } from "@/lib/phone";
 import { SITE_URL } from "@/lib/site";
-import { OPERATOR_INSTALLMENT_BANKS } from "@/content/installment-banks";
 import type { Lead } from "@/types";
 
 /**
@@ -22,36 +21,12 @@ import type { Lead } from "@/types";
   ლიდის ტექსტი და თემა რჩება.
 */
 
-export type LeadEmailInput = Pick<
-  Lead,
-  "name" | "phone" | "productId" | "productTitle" | "kind" | "bankId" | "personalId" | "price"
-> & {
+export type LeadEmailInput = Pick<Lead, "name" | "phone" | "productId" | "productTitle"> & {
   /** რომელი ენის გვერდიდან შემოვიდა — წერილში საორიენტაციოდ */
   locale: string;
 };
 
 export type LeadEmailResult = EmailResult;
-
-/** განვადების კომპანიის ქართული სახელი; უცნობ id-ზე თავად id. */
-function bankLabel(bankId: string | undefined): string {
-  const bank = OPERATOR_INSTALLMENT_BANKS.find((b) => b.id === bankId);
-  return bank ? bank.name.ka : (bankId ?? "");
-}
-
-/**
- * განვადების ველები წერილისთვის; ჩვეულებრივ ლიდზე ცარიელი.
- *
- * ⚠ ერთი წყარო HTML-ისა და ტექსტური ვერსიისთვის, რომ ერთში დამატებული
- * ველი მეორეს არ გამორჩეს.
- */
-function installmentRows(lead: LeadEmailInput): Array<[string, string]> {
-  if (lead.kind !== "installment") return [];
-  return [
-    ["კომპანია", bankLabel(lead.bankId)],
-    ["პირადი ნომერი", lead.personalId ?? ""],
-    ["ფასი", typeof lead.price === "number" ? `${lead.price} ₾` : "—"],
-  ];
-}
 
 function buildHtml(lead: LeadEmailInput, receivedAt: Date): string {
   const name = escapeHtml(lead.name);
@@ -74,22 +49,13 @@ function buildHtml(lead: LeadEmailInput, receivedAt: Date): string {
 
   return `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f6f7f9;padding:24px">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;padding:24px">
-    <h1 style="margin:0 0 4px;font-size:17px;color:#111827">${
-      lead.kind === "installment" ? "ახალი განვადების განაცხადი" : "ახალი მოთხოვნა საიტიდან"
-    }</h1>
-    <p style="margin:0 0 18px;font-size:13px;color:#6b7280">${
-      lead.kind === "installment"
-        ? escapeHtml(bankLabel(lead.bankId))
-        : "„მოითხოვე შეთავაზება“ ფორმა"
-    }</p>
+    <h1 style="margin:0 0 4px;font-size:17px;color:#111827">ახალი მოთხოვნა საიტიდან</h1>
+    <p style="margin:0 0 18px;font-size:13px;color:#6b7280">„მოითხოვე შეთავაზება“ ფორმა</p>
 
     <table style="border-collapse:collapse;width:100%">
       ${row("სახელი", name)}
       ${row("ტელეფონი", `<a href="tel:${phone}" style="color:#111827;text-decoration:none">${phone}</a>`)}
       ${row("პროდუქტი", productUrl ? `<a href="${productUrl}" style="color:#2563eb">${title}</a>` : title)}
-      ${installmentRows(lead)
-        .map(([label, value]) => row(label, escapeHtml(value)))
-        .join("")}
       ${row("ენა", escapeHtml(lead.locale))}
       ${row("დრო", when)}
     </table>
@@ -114,15 +80,12 @@ function buildText(lead: LeadEmailInput, receivedAt: Date): string {
   }).format(receivedAt);
 
   return [
-    lead.kind === "installment"
-      ? `ახალი განვადების განაცხადი: ${bankLabel(lead.bankId)}`
-      : "ახალი მოთხოვნა საიტიდან",
+    "ახალი მოთხოვნა საიტიდან",
     "",
     `სახელი: ${lead.name}`,
     `ტელეფონი: ${formatGeorgianPhone(lead.phone)}`,
     `პროდუქტი: ${lead.productTitle || "მითითებული არ არის"}`,
     lead.productId ? `ბმული: ${SITE_URL}/ka/products/${lead.productId}` : "",
-    ...installmentRows(lead).map(([label, value]) => `${label}: ${value}`),
     `ენა: ${lead.locale}`,
     `დრო: ${when}`,
     "",
@@ -147,10 +110,7 @@ export async function sendLeadEmail(
 
   return sendEmail({
     to,
-    subject:
-      lead.kind === "installment"
-        ? `განვადება (${bankLabel(lead.bankId)}): ${lead.name}, ${formatGeorgianPhone(lead.phone)}`
-        : `ახალი მოთხოვნა: ${lead.name}, ${formatGeorgianPhone(lead.phone)}`,
+    subject: `ახალი მოთხოვნა: ${lead.name}, ${formatGeorgianPhone(lead.phone)}`,
     html: buildHtml(lead, receivedAt),
     text: buildText(lead, receivedAt),
   });
