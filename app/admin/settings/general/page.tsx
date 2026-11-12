@@ -7,6 +7,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 import { revalidatePublicPages } from "@/lib/admin-api";
 import { toLocalizedString } from "@/lib/i18n";
+import { messengerPageId } from "@/lib/messenger";
 import LocalizedField from "@/components/admin/LocalizedField";
 import type { LocalizedString, SiteSettings } from "@/types";
 
@@ -16,6 +17,7 @@ const BLANK: SiteSettings = {
   phonePrimary: "",
   phoneWhatsapp: "",
   phoneViber: "",
+  messengerPage: "",
   email: "",
   address: EMPTY,
   workingHours: EMPTY,
@@ -49,6 +51,7 @@ export default function AdminGeneralSettingsPage() {
           phonePrimary: d.phonePrimary ?? "",
           phoneWhatsapp: d.phoneWhatsapp ?? "",
           phoneViber: d.phoneViber ?? "",
+          messengerPage: d.messengerPage ?? "",
           email: d.email ?? "",
           address: toLocalizedString(d.address),
           workingHours: toLocalizedString(d.workingHours),
@@ -148,6 +151,35 @@ export default function AdminGeneralSettingsPage() {
               className={inputClass}
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="messenger" className="mb-1.5 block text-sm font-medium text-ink">
+            განვადების Messenger (ფეისბუქ გვერდი)
+          </label>
+          <input
+            id="messenger"
+            type="text"
+            value={form.messengerPage}
+            onChange={(e) => setForm({ ...form, messengerPage: e.target.value })}
+            placeholder="100079979327163"
+            className={inputClass}
+          />
+          {/*
+            ⚠ შემოწმება იქვე, აკრეფისას: share ბმული ყველაზე ხშირი შეცდომაა
+            (ფეისბუქის „გაზიარება“ სწორედ მას იძლევა) და ID მასში არ წერია.
+          */}
+          {form.messengerPage.trim() && !messengerPageId(form.messengerPage) ? (
+            <p className="mt-1 text-xs text-danger">
+              ბმული ვერ ამოვიცანი. ჩაწერეთ გვერდის ID ან ბრაუზერის მისამართის ზოლიდან
+              დაკოპირებული ბმული. „გაზიარების“ (share) ბმული არ გამოდგება.
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-muted">
+              ლიბერთისა და სვის კაპიტალის განაცხადი ამ გვერდის Messenger-ში იგზავნება. ცარიელი თუ
+              დარჩა, განაცხადი მხოლოდ „მოთხოვნებში“ და ელფოსტაზე მოვა.
+            </p>
+          )}
         </div>
 
         <div>

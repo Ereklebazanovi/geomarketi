@@ -33,6 +33,7 @@ const GENERAL = {
   phonePrimary: "",
   phoneWhatsapp: "",
   phoneViber: "",
+  messengerPage: "",
   // ფაუნდერის ნამდვილი ყუთი (2026-09-03 დაბრუნდა ცოცხალ ბაზაშიც).
   email: "Servisgeomart@gmail.com",
   address: {

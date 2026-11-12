@@ -17,7 +17,13 @@ import { Badge, ConfirmDialog, EmptyState, FilterTabs, PageHeader } from "@/comp
 import { db } from "@/lib/firebase";
 import { formatMoment } from "@/lib/admin-labels";
 import { formatGeorgianPhone, toTelHref } from "@/lib/phone";
+import { OPERATOR_INSTALLMENT_BANKS } from "@/content/installment-banks";
 import type { LeadStatus } from "@/types";
+
+/** კომპანიის ქართული სახელი; უცნობ id-ზე თავად id, რომ ჩანაწერი არ დაიმალოს. */
+function bankLabel(bankId: string): string {
+  return OPERATOR_INSTALLMENT_BANKS.find((b) => b.id === bankId)?.name.ka ?? bankId;
+}
 
 type Row = {
   id: string;
@@ -28,6 +34,8 @@ type Row = {
   status: LeadStatus;
   createdAt: number;
   termsVersion: string;
+  /** `null` = ჩვეულებრივი „მოითხოვე შეთავაზება“ */
+  installment: { bankId: string; personalId: string; price: number | null } | null;
 };
 
 export default function AdminLeadsPage() {
@@ -64,6 +72,14 @@ export default function AdminLeadsPage() {
               status: data.status === "done" ? "done" : "new",
               createdAt: data.createdAt?.toMillis?.() ?? 0,
               termsVersion: typeof data.termsVersion === "string" ? data.termsVersion : "",
+              installment:
+                data.kind === "installment"
+                  ? {
+                      bankId: typeof data.bankId === "string" ? data.bankId : "",
+                      personalId: typeof data.personalId === "string" ? data.personalId : "",
+                      price: typeof data.price === "number" ? data.price : null,
+                    }
+                  : null,
             };
           }),
         );
@@ -121,7 +137,9 @@ export default function AdminLeadsPage() {
         description={
           <>
             „მოითხოვე შეთავაზება“ — პროდუქტები, რომლებიც ონლაინ არ იყიდება (მონტაჟი, ზომა,
-            ინდივიდუალური შერჩევა). მყიდველი ტოვებს ნომერს, თქვენ ურეკავთ.
+            ინდივიდუალური შერჩევა). მყიდველი ტოვებს ნომერს, თქვენ ურეკავთ. აქვე მოდის
+            განვადების განაცხადები (ლიბერთი, სვის კაპიტალი) პირადი ნომრით, ინვოისის
+            შესავსებად.
           </>
         }
       />
@@ -166,6 +184,9 @@ export default function AdminLeadsPage() {
                         {row.name}
                       </span>
                       <Badge tone={done ? "muted" : "accent"}>{done ? "დამუშავებული" : "ახალი"}</Badge>
+                      {row.installment && (
+                        <Badge tone="navy">განვადება · {bankLabel(row.installment.bankId)}</Badge>
+                      )}
                     </div>
                     {row.productTitle ? (
                       <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-body">
@@ -183,6 +204,29 @@ export default function AdminLeadsPage() {
                       </p>
                     ) : (
                       <p className="mt-1 text-sm text-muted">პროდუქტი მითითებული არ არის</p>
+                    )}
+                    {/*
+                      ინვოისისთვის საჭირო ორი ციფრი ერთ ხაზზე: ოპერატორი მათ
+                      ბანკის ფორმაში აკოპირებს. `select-all` ერთი დაწკაპუნებით
+                      მონიშნავს მთლიან ნომერს.
+                    */}
+                    {row.installment && (
+                      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-body">
+                        <span>
+                          პირადი ნომერი:{" "}
+                          <span className="font-latin select-all font-semibold text-ink">
+                            {row.installment.personalId || "—"}
+                          </span>
+                        </span>
+                        {row.installment.price !== null && (
+                          <span>
+                            ფასი:{" "}
+                            <span className="font-latin font-semibold text-ink">
+                              {row.installment.price} ₾
+                            </span>
+                          </span>
+                        )}
+                      </p>
                     )}
                     {/* რომელ რედაქციაზე დათანხმდა: დავის შემთხვევაში ეს არის მტკიცებულება */}
                     <p className="mt-1 text-xs text-muted">

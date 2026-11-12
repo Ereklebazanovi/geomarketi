@@ -44,6 +44,10 @@ export type UiStrings = {
     buyInstallment: string;
     /** „4-24 თვე" — ვადის დიაპაზონი. თვიური თანხა განზრახ არ იწერება */
     installmentTerm: string;
+    /** ლიბერთის/სვის კაპიტალის ბლოკის სათაური */
+    operatorInstallment: string;
+    /** ბლოკის ქვესათაური: რა მოხდება ლოგოზე დაჭერის შემდეგ */
+    operatorInstallmentHint: string;
     /** კონტაქტების ხაზის დასაწყისი: „კითხვა გაქვს?" */
     haveQuestion: string;
     /** კალათის ხატულის ღილაკი — მხოლოდ ეკრანის წამკითხველისთვის */
@@ -141,6 +145,37 @@ export type UiStrings = {
     consent: string;
     consentLink: string;
     consentRequired: string;
+  };
+  /**
+   * განვადების განაცხადი ოპერატორის გავლით (ლიბერთი, სვის კაპიტალი).
+   * ტელეფონის ველი და თანხმობა `lead`-იდან მოდის, რომ ორივე ფორმამ
+   * ერთნაირად ილაპარაკოს.
+   */
+  installmentForm: {
+    /** „განვადება: {bank}" */
+    title: string;
+    subtitle: string;
+    fullName: string;
+    fullNamePlaceholder: string;
+    nameRequired: string;
+    personalId: string;
+    personalIdHint: string;
+    personalIdInvalid: string;
+    submit: string;
+    successTitle: string;
+    /** როცა Messenger გაიხსნა: მყიდველმა იქ „გაგზავნა“ უნდა დააჭიროს */
+    successMessenger: string;
+    /** როცა Messenger-ის გვერდი პანელში მითითებული არ არის */
+    successNoMessenger: string;
+    openMessenger: string;
+    /**
+     * Messenger-ში წინასწარ ჩაწერილი ტექსტი:
+     * {bank}, {product}, {price}, {url}, {name}, {phone}, {personalId}.
+     *
+     * ⚠ კომპანიის სახელი ფრჩხილებშია და არა ბრუნვაში („ლიბერთი ბანკის
+     * განვადებით"): ასე ერთი შაბლონი ყველა სახელზე სწორად იკითხება.
+     */
+    message: string;
   };
   cart: {
     title: string;
@@ -487,6 +522,8 @@ const UI: Record<Locale, UiStrings> = {
       buyNow: "ყიდვა",
       buyInstallment: "განვადებით ყიდვა",
       installmentTerm: "{from}-{to} თვე",
+      operatorInstallment: "განვადება ოპერატორის დახმარებით",
+      operatorInstallmentHint: "აირჩიე კომპანია და შეავსე მოკლე განაცხადი",
       haveQuestion: "კითხვა გაქვს?",
       addToCartShort: "კალათაში დამატება",
       goToCart: "კალათის ნახვა",
@@ -552,6 +589,23 @@ const UI: Record<Locale, UiStrings> = {
       consent: "ვეთანხმები",
       consentLink: "წესებსა და პირობებს",
       consentRequired: "მოთხოვნის გასაგზავნად საჭიროა წესებზე დათანხმება",
+    },
+    installmentForm: {
+      title: "განვადება: {bank}",
+      subtitle: "შეავსეთ განაცხადი და ოპერატორი ინვოისს მალე გამოგიგზავნით",
+      fullName: "სახელი და გვარი",
+      fullNamePlaceholder: "მაგ. გიორგი ბერიძე",
+      nameRequired: "მიუთითეთ სახელი და გვარი",
+      personalId: "პირადი ნომერი",
+      personalIdHint: "11 ციფრი, ბანკს ინვოისისთვის სჭირდება",
+      personalIdInvalid: "პირადი ნომერი 11 ციფრისგან უნდა შედგებოდეს",
+      submit: "განაცხადის გაგზავნა",
+      successTitle: "განაცხადი მიღებულია",
+      successMessenger: "Messenger-ში დააჭირეთ „გაგზავნას“ და ოპერატორი იქვე გიპასუხებთ.",
+      successNoMessenger: "ოპერატორი მალე დაგიკავშირდებათ და ინვოისს გამოგიგზავნით.",
+      openMessenger: "Messenger-ში გახსნა",
+      message:
+        "გამარჯობა! განვადების განაცხადი ({bank})\nპროდუქტი: {product}, {price}\n{url}\nსახელი, გვარი: {name}\nტელეფონი: {phone}\nპირადი ნომერი: {personalId}",
     },
     cart: {
       title: "კალათა",
@@ -782,6 +836,8 @@ const UI: Record<Locale, UiStrings> = {
       buyNow: "Buy now",
       buyInstallment: "Buy in instalments",
       installmentTerm: "{from}-{to} months",
+      operatorInstallment: "Instalments with our operator",
+      operatorInstallmentHint: "Pick a lender and fill in a short application",
       haveQuestion: "Have a question?",
       addToCartShort: "Add to cart",
       goToCart: "View cart",
@@ -847,6 +903,23 @@ const UI: Record<Locale, UiStrings> = {
       consent: "I agree to the",
       consentLink: "terms and conditions",
       consentRequired: "Please accept the terms and conditions to send the request",
+    },
+    installmentForm: {
+      title: "Instalments: {bank}",
+      subtitle: "Fill in the application and our operator will send you the invoice shortly",
+      fullName: "First and last name",
+      fullNamePlaceholder: "e.g. Giorgi Beridze",
+      nameRequired: "Please enter your first and last name",
+      personalId: "Personal ID number",
+      personalIdHint: "11 digits, the bank needs it for the invoice",
+      personalIdInvalid: "The personal ID number must be 11 digits",
+      submit: "Send application",
+      successTitle: "Application received",
+      successMessenger: "Press “Send” in Messenger and our operator will reply there.",
+      successNoMessenger: "Our operator will contact you shortly and send the invoice.",
+      openMessenger: "Open Messenger",
+      message:
+        "Hello! Instalment application ({bank})\nProduct: {product}, {price}\n{url}\nName: {name}\nPhone: {phone}\nPersonal ID: {personalId}",
     },
     cart: {
       title: "Cart",
@@ -1078,6 +1151,8 @@ const UI: Record<Locale, UiStrings> = {
       buyNow: "Купить",
       buyInstallment: "Купить в рассрочку",
       installmentTerm: "{from}-{to} мес.",
+      operatorInstallment: "Рассрочка через оператора",
+      operatorInstallmentHint: "Выберите компанию и заполните короткую заявку",
       haveQuestion: "Есть вопрос?",
       addToCartShort: "В корзину",
       goToCart: "Посмотреть корзину",
@@ -1144,6 +1219,23 @@ const UI: Record<Locale, UiStrings> = {
       consent: "Я согласен с",
       consentLink: "правилами и условиями",
       consentRequired: "Чтобы отправить запрос, примите правила и условия",
+    },
+    installmentForm: {
+      title: "Рассрочка: {bank}",
+      subtitle: "Заполните заявку, и оператор вскоре пришлёт вам счёт",
+      fullName: "Имя и фамилия",
+      fullNamePlaceholder: "напр. Георгий Беридзе",
+      nameRequired: "Укажите имя и фамилию",
+      personalId: "Личный номер",
+      personalIdHint: "11 цифр, банку он нужен для счёта",
+      personalIdInvalid: "Личный номер должен состоять из 11 цифр",
+      submit: "Отправить заявку",
+      successTitle: "Заявка принята",
+      successMessenger: "Нажмите «Отправить» в Messenger, и оператор ответит вам там.",
+      successNoMessenger: "Оператор скоро свяжется с вами и пришлёт счёт.",
+      openMessenger: "Открыть Messenger",
+      message:
+        "Здравствуйте! Заявка на рассрочку ({bank})\nТовар: {product}, {price}\n{url}\nИмя и фамилия: {name}\nТелефон: {phone}\nЛичный номер: {personalId}",
     },
     cart: {
       title: "Корзина",
