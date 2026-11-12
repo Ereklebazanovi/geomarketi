@@ -18,6 +18,7 @@ const BLANK: SiteSettings = {
   phoneWhatsapp: "",
   phoneViber: "",
   messengerPage: "",
+  installmentEmail: true,
   email: "",
   address: EMPTY,
   workingHours: EMPTY,
@@ -52,6 +53,7 @@ export default function AdminGeneralSettingsPage() {
           phoneWhatsapp: d.phoneWhatsapp ?? "",
           phoneViber: d.phoneViber ?? "",
           messengerPage: d.messengerPage ?? "",
+          installmentEmail: d.installmentEmail !== false,
           email: d.email ?? "",
           address: toLocalizedString(d.address),
           workingHours: toLocalizedString(d.workingHours),
@@ -180,6 +182,21 @@ export default function AdminGeneralSettingsPage() {
               დარჩა, განაცხადი მხოლოდ „მოთხოვნებში“ და ელფოსტაზე მოვა.
             </p>
           )}
+
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={form.installmentEmail}
+              onChange={(e) => setForm({ ...form, installmentEmail: e.target.checked })}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+            />
+            <span className="text-sm text-body">
+              განვადების განაცხადი ელფოსტაზეც მოვიდეს
+              <span className="mt-0.5 block text-xs text-muted">
+                ტესტირებისას გამორთეთ. განაცხადი „მოთხოვნებში“ ნებისმიერ შემთხვევაში მოვა.
+              </span>
+            </span>
+          </label>
         </div>
 
         <div>

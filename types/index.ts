@@ -134,6 +134,12 @@ export type SiteSettings = {
    * განაცხადი მხოლოდ პანელსა და ელფოსტაზე მიდის.
    */
   messengerPage: string;
+  /**
+   * განვადების განაცხადი ელფოსტაზეც მოვიდეს თუ არა. პანელში ყოველთვის
+   * იწერება. ⚠ ველის არქონა = ჩართულია: გამორთვა მხოლოდ განზრახ ხდება
+   * (მაგ. ტესტირებისას, რომ ზურაბს ყალბი განაცხადი არ მისვლოდა).
+   */
+  installmentEmail: boolean;
   email: string;
   address: LocalizedString;
   workingHours: LocalizedString;

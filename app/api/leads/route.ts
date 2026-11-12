@@ -179,6 +179,20 @@ export async function POST(request: Request) {
     დუბლიკატს შექმნიდა. ჩავარდნა ლოგში რჩება.
   */
   const settings = await getSiteSettings().catch(() => null);
+
+  /*
+    ⚠ განვადების წერილი პანელიდან ითიშება (`installmentEmail`), მაგ.
+    ტესტირებისას, რომ ზურაბის ფოსტაში ყალბი განაცხადი არ მივიდეს.
+    განაცხადი ზემოთ უკვე ჩაიწერა, ანუ პანელში ის ნებისმიერ შემთხვევაში ჩანს.
+    „მოითხოვე შეთავაზების“ წერილს ეს ჩამრთველი არ ეხება.
+
+    ⚠ პარამეტრები ვერ წაიკითხა (`null`) → ვაგზავნით: ჩუმად დაკარგული
+    ნამდვილი განაცხადი ზედმეტ წერილზე უარესია.
+  */
+  if (installment && settings?.installmentEmail === false) {
+    return Response.json({ ok: true, emailed: false });
+  }
+
   const result = await sendLeadEmail(
     { name, phone, productId, productTitle, locale, ...installment },
     settings?.email ?? "",
