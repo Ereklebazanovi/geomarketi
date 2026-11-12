@@ -163,11 +163,20 @@ export type UiStrings = {
     personalIdInvalid: string;
     submit: string;
     successTitle: string;
-    /** როცა Messenger გაიხსნა: მყიდველმა იქ „გაგზავნა“ უნდა დააჭიროს */
+    /**
+     * ბოლო ნაბიჯის ახსნა **Messenger-ის გახსნამდე**: ტექსტი დაკოპირდება და
+     * ცარიელ ჩატში უნდა ჩაისვას. ⚠ m.me-ს წინასწარი ტექსტი messenger.com-ზე
+     * არ მუშაობს (2026-11-13), ამიტომ ეს წინადადება აუცილებელია.
+     */
     successMessenger: string;
     /** როცა Messenger-ის გვერდი პანელში მითითებული არ არის */
     successNoMessenger: string;
+    /** ღილაკი: კოპირება + Messenger-ის გახსნა */
     openMessenger: string;
+    /** კოპირების შემდეგ ღილაკის ქვეშ */
+    copied: string;
+    /** კოპირება ვერ მოხერხდა: ტექსტი ქვემოთ ჩანს ხელით მოსანიშნად */
+    copyFailed: string;
     /**
      * Messenger-ში წინასწარ ჩაწერილი ტექსტი:
      * {bank}, {product}, {price}, {url}, {name}, {phone}, {personalId}.
@@ -601,9 +610,12 @@ const UI: Record<Locale, UiStrings> = {
       personalIdInvalid: "პირადი ნომერი 11 ციფრისგან უნდა შედგებოდეს",
       submit: "განაცხადის გაგზავნა",
       successTitle: "განაცხადი მიღებულია",
-      successMessenger: "Messenger-ში დააჭირეთ „გაგზავნას“ და ოპერატორი იქვე გიპასუხებთ.",
+      successMessenger:
+        "ბოლო ნაბიჯი: გაუგზავნეთ განაცხადი ოპერატორს Messenger-ში. ღილაკი ტექსტს დააკოპირებს. თუ ჩატი ცარიელი გაიხსნა, ჩასვით (Paste) და გაგზავნეთ.",
       successNoMessenger: "ოპერატორი მალე დაგიკავშირდებათ და ინვოისს გამოგიგზავნით.",
-      openMessenger: "Messenger-ში გახსნა",
+      openMessenger: "Messenger-ში გაგზავნა",
+      copied: "ტექსტი დაკოპირდა. ჩასვით Messenger-ში და გაგზავნეთ.",
+      copyFailed: "ტექსტი ვერ დაკოპირდა. მონიშნეთ ქვემოთ, დააკოპირეთ და ჩასვით Messenger-ში:",
       message:
         "გამარჯობა! განვადების განაცხადი ({bank})\nპროდუქტი: {product}, {price}\n{url}\nსახელი, გვარი: {name}\nტელეფონი: {phone}\nპირადი ნომერი: {personalId}",
     },
@@ -915,9 +927,12 @@ const UI: Record<Locale, UiStrings> = {
       personalIdInvalid: "The personal ID number must be 11 digits",
       submit: "Send application",
       successTitle: "Application received",
-      successMessenger: "Press “Send” in Messenger and our operator will reply there.",
+      successMessenger:
+        "Last step: send the application to our operator on Messenger. The button copies the text for you. If the chat opens empty, paste it and press Send.",
       successNoMessenger: "Our operator will contact you shortly and send the invoice.",
-      openMessenger: "Open Messenger",
+      openMessenger: "Send via Messenger",
+      copied: "Text copied. Paste it in Messenger and press Send.",
+      copyFailed: "Couldn't copy the text. Select it below, copy it and paste it in Messenger:",
       message:
         "Hello! Instalment application ({bank})\nProduct: {product}, {price}\n{url}\nName: {name}\nPhone: {phone}\nPersonal ID: {personalId}",
     },
@@ -1231,9 +1246,12 @@ const UI: Record<Locale, UiStrings> = {
       personalIdInvalid: "Личный номер должен состоять из 11 цифр",
       submit: "Отправить заявку",
       successTitle: "Заявка принята",
-      successMessenger: "Нажмите «Отправить» в Messenger, и оператор ответит вам там.",
+      successMessenger:
+        "Последний шаг: отправьте заявку оператору в Messenger. Кнопка скопирует текст. Если чат откроется пустым, вставьте его и нажмите «Отправить».",
       successNoMessenger: "Оператор скоро свяжется с вами и пришлёт счёт.",
-      openMessenger: "Открыть Messenger",
+      openMessenger: "Отправить через Messenger",
+      copied: "Текст скопирован. Вставьте его в Messenger и отправьте.",
+      copyFailed: "Не удалось скопировать текст. Выделите его ниже, скопируйте и вставьте в Messenger:",
       message:
         "Здравствуйте! Заявка на рассрочку ({bank})\nТовар: {product}, {price}\n{url}\nИмя и фамилия: {name}\nТелефон: {phone}\nЛичный номер: {personalId}",
     },

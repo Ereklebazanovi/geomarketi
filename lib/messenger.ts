@@ -66,9 +66,10 @@ export function messengerPageId(raw: string): string {
 /**
  * Messenger-ის ბმული წინასწარ ჩაწერილი ტექსტით.
  *
- * ⚠ `text` პარამეტრს Meta ოფიციალურად აღწერს, მაგრამ ზოგ მოწყობილობაზე
- * ჩატი ცარიელი იხსნება. ამიტომ ეს ერთადერთი არხი არასოდესაა: განაცხადი
- * მანამდე პანელში და ელფოსტაზე იწერება (`/api/leads`).
+ * ⚠ `text` პარამეტრს Meta ოფიციალურად აღწერს, მაგრამ messenger.com-ზე
+ * იგნორირდება: 2026-11-13-ის ცოცხალ ტესტზე ლეპტოპიდან ჩატი ცარიელი
+ * გაიხსნა. ამიტომ ტექსტი ბმულამდე კოპირდება (`InstallmentRequestModal`)
+ * და განაცხადი მანამდე პანელშიც იწერება (`/api/leads`).
  */
 export function messengerHref(pageId: string, text: string): string {
   return `https://m.me/${encodeURIComponent(pageId)}?text=${encodeURIComponent(text)}`;
