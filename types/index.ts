@@ -85,7 +85,7 @@ export type LeadStatus = "new" | "done";
 
 /**
  * `quote` — „მოითხოვე შეთავაზება“; `installment` — განვადების განაცხადი
- * ლიბერთის/სვის კაპიტალის ლოგოდან. ძველ ჩანაწერებს ველი არ აქვთ = `quote`.
+ * ლიბერთის/სკაპის ლოგოდან. ძველ ჩანაწერებს ველი არ აქვთ = `quote`.
  */
 export type LeadKind = "quote" | "installment";
 
