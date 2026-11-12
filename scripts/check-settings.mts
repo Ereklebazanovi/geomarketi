@@ -36,6 +36,7 @@ async function main() {
   console.log("  phonePrimary:  ", s.phonePrimary ?? "—");
   console.log("  phoneWhatsapp: ", s.phoneWhatsapp ?? "—");
   console.log("  phoneViber:    ", s.phoneViber ?? "—");
+  console.log("  messengerPage: ", s.messengerPage ?? "—");
 
   const products = await db.collection("products").where("isActive", "==", true).get();
   const demoProducts = products.docs.filter((p) => p.id.startsWith("demo-"));

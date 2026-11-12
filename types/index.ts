@@ -83,6 +83,12 @@ export type Product = {
 
 export type LeadStatus = "new" | "done";
 
+/**
+ * `quote` — „მოითხოვე შეთავაზება“; `installment` — განვადების განაცხადი
+ * ლიბერთის/სვის კაპიტალის ლოგოდან. ძველ ჩანაწერებს ველი არ აქვთ = `quote`.
+ */
+export type LeadKind = "quote" | "installment";
+
 /** "მოითხოვე შეთავაზება" ფორმის ჩანაწერი. */
 export type Lead = {
   id: string;
@@ -94,6 +100,13 @@ export type Lead = {
   createdAt: number;
   /** წესების რომელ რედაქციას დაეთანხმა (content/legal.ts → LEGAL_UPDATED_AT) */
   termsVersion?: string;
+  kind?: LeadKind;
+  /** განვადება: კომპანია (`content/installment-banks.ts` → id) */
+  bankId?: string;
+  /** განვადება: პირადი ნომერი ინვოისისთვის */
+  personalId?: string;
+  /** განვადება: ფასი განაცხადის მომენტში */
+  price?: number | null;
 };
 
 export type BlogPost = {
@@ -115,6 +128,12 @@ export type SiteSettings = {
   phonePrimary: string; // საერთაშორისო ფორმატი, მაგ. "+995555123456"
   phoneWhatsapp: string; // მხოლოდ ციფრები, wa.me-სთვის
   phoneViber: string;
+  /**
+   * ფეისბუქ გვერდი, რომლის Messenger-შიც განვადების განაცხადი იგზავნება.
+   * ID, სახელი ან ბმული (`lib/messenger.ts` ამოიცნობს). ცარიელზე
+   * განაცხადი მხოლოდ პანელსა და ელფოსტაზე მიდის.
+   */
+  messengerPage: string;
   email: string;
   address: LocalizedString;
   workingHours: LocalizedString;

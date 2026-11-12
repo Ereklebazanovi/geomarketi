@@ -16,6 +16,9 @@ import {
   Truck,
 } from "lucide-react";
 import { DELIVERY_FACTS } from "@/content/delivery-facts";
+import { OPERATOR_INSTALLMENT_BANKS } from "@/content/installment-banks";
+import { messengerPageId } from "@/lib/messenger";
+import InstallmentRequestModal from "@/components/products/InstallmentRequestModal";
 import { useCart } from "@/lib/cart-context";
 import { MAX_CART_QTY } from "@/types";
 import { displayCase, formatPrice, t } from "@/lib/i18n";
@@ -144,6 +147,24 @@ export default function ProductDetailClient({
         .replace("{from}", String(installment.monthsFrom))
         .replace("{to}", String(installment.monthsTo))
     : "";
+
+  /*
+    ── განვადება ოპერატორის გავლით (ლიბერთი, სვის კაპიტალი) ──
+
+    ლოგოზე დაჭერით მოკლე განაცხადი იხსნება (`InstallmentRequestModal`):
+    სახელი, გვარი, ტელეფონი, პირადი ნომერი. გაგზავნისას განაცხადი პანელში
+    იწერება და Messenger იხსნება ყველა მონაცემით.
+
+    ⚠ Messenger-ის გვერდი პანელიდან მოდის (§10.9). თუ ცარიელია ან ვერ
+    ამოიცნო, ბლოკი მაინც ჩანს: განაცხადი პანელსა და ელფოსტაზე მივა.
+
+    ⚠ პირობა `canBuy`-ა, ანუ იგივე, რაც „ყიდვის“ ღილაკს აქვს. ფასის
+    გარეშე ან მარაგში არმყოფ ნივთზე განვადებას არ ვთავაზობთ. ბანკების
+    თანხის ზღვრები ჯერ არ ვიცით და ამიტომ აქ არ მოწმდება.
+  */
+  const operatorBanks = canBuy ? OPERATOR_INSTALLMENT_BANKS : [];
+  const [installmentBankId, setInstallmentBankId] = useState<string | null>(null);
+  const installmentBank = operatorBanks.find((b) => b.id === installmentBankId) ?? null;
 
   const hasDiscount =
     product.price !== null &&
@@ -440,6 +461,52 @@ export default function ProductDetailClient({
                 )}
 
                 {/*
+                  ⚠ ლოგოები ცალკე ღილაკებია და არა ერთი „განვადების“ ბმული:
+                  ოპერატორმა მაშინვე უნდა იცოდეს, რომელი კომპანიის ინვოისი
+                  შეავსოს. სწორედ ეს ეწერება შეტყობინებაში.
+                */}
+                {operatorBanks.length > 0 && (
+                  <div className="rounded-lg border border-border bg-surface px-4 py-3">
+                    <p className="text-sm font-semibold text-ink">{s.product.operatorInstallment}</p>
+                    <p className="mt-0.5 text-xs text-muted">{s.product.operatorInstallmentHint}</p>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {operatorBanks.map((bank) => {
+                        const bankName = t(bank.name, locale);
+                        const logo = bank.logo ? (locale === "ka" ? bank.logo.ka : bank.logo.en) : null;
+                        const logoHeight = bank.logo?.height ?? 20;
+                        return (
+                          /*
+                            ⚠ თეთრი ფონი და არა `bg-surface-alt`: ბანკების ლოგოები
+                            თეთრზეა დახატული და ნაცრისფერზე „ჭუჭყიანად“ ჩანდა.
+                          */
+                          <button
+                            key={bank.id}
+                            type="button"
+                            onClick={() => setInstallmentBankId(bank.id)}
+                            aria-label={s.installmentForm.title.replace("{bank}", bankName)}
+                            className="flex h-12 items-center justify-center rounded-md border border-border bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
+                          >
+                            {logo ? (
+                              <Image
+                                src={logo.src}
+                                alt=""
+                                width={Math.round(logoHeight * logo.ratio)}
+                                height={logoHeight}
+                                className="w-auto"
+                                style={{ height: logoHeight }}
+                              />
+                            ) : (
+                              bankName
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/*
                   ⚠ მრიცხველი მთავარი ღილაკების **ქვეშ** დგას და არა მათ
                   შორის: ის მეორეხარისხოვანი ქმედებაა და ყიდვის გზას არ
                   უნდა კვეთდეს.
@@ -610,6 +677,20 @@ export default function ProductDetailClient({
           productTitle={title}
           locale={locale}
           onClose={() => setLeadOpen(false)}
+        />
+      )}
+
+      {installmentBank && product.price !== null && (
+        <InstallmentRequestModal
+          bankId={installmentBank.id}
+          bankName={t(installmentBank.name, locale)}
+          productId={product.id}
+          productSlug={product.slug}
+          productTitle={title}
+          price={product.price}
+          locale={locale}
+          messengerPageId={messengerPageId(settings.messengerPage)}
+          onClose={() => setInstallmentBankId(null)}
         />
       )}
     </>
