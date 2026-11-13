@@ -67,6 +67,11 @@ export type UiStrings = {
     video: string;
     /** Facebook-ის ვიდეოს ღილაკი (FB ვიდეო არ ჩაშენდება, იხ. lib/video-embed.ts) */
     watchOnFacebook: string;
+    /**
+     * იგივე ღილაკი, როცა პანელში ვიდეოს კი არა, FB გვერდის/პროფილის ბმულია.
+     * ⚠ „ვიდეოს ნახვა“ აქ ტყუილი იქნებოდა: მყიდველს გვერდი დახვდება.
+     */
+    videosOnFacebook: string;
     /** ღილაკის ქვესათაური */
     opensInNewTab: string;
     description: string;
@@ -544,6 +549,7 @@ const UI: Record<Locale, UiStrings> = {
       specs: "მახასიათებლები",
       video: "ვიდეო",
       watchOnFacebook: "ვიდეოს ნახვა Facebook-ზე",
+      videosOnFacebook: "ვიდეოები Facebook-ზე",
       opensInNewTab: "გაიხსნება ახალ ჩანართში",
       description: "აღწერა",
       similar: "მსგავსი პროდუქტები",
@@ -863,6 +869,7 @@ const UI: Record<Locale, UiStrings> = {
       specs: "Specifications",
       video: "Video",
       watchOnFacebook: "Watch the video on Facebook",
+      videosOnFacebook: "Videos on Facebook",
       opensInNewTab: "Opens in a new tab",
       description: "Description",
       similar: "Similar products",
@@ -1183,6 +1190,7 @@ const UI: Record<Locale, UiStrings> = {
       specs: "Характеристики",
       video: "Видео",
       watchOnFacebook: "Смотреть видео в Facebook",
+      videosOnFacebook: "Видео в Facebook",
       opensInNewTab: "Откроется в новой вкладке",
       description: "Описание",
       similar: "Похожие товары",
