@@ -44,6 +44,10 @@ export type UiStrings = {
     buyInstallment: string;
     /** „4-24 თვე" — ვადის დიაპაზონი. თვიური თანხა განზრახ არ იწერება */
     installmentTerm: string;
+    /** ლიბერთის/სკაპის ბლოკის სათაური */
+    operatorInstallment: string;
+    /** ბლოკის ქვესათაური: რა მოხდება ლოგოზე დაჭერის შემდეგ */
+    operatorInstallmentHint: string;
     /** კონტაქტების ხაზის დასაწყისი: „კითხვა გაქვს?" */
     haveQuestion: string;
     /** კალათის ხატულის ღილაკი — მხოლოდ ეკრანის წამკითხველისთვის */
@@ -141,6 +145,46 @@ export type UiStrings = {
     consent: string;
     consentLink: string;
     consentRequired: string;
+  };
+  /**
+   * განვადების განაცხადი ოპერატორის გავლით (ლიბერთი, სკაპი).
+   * ტელეფონის ველი და თანხმობა `lead`-იდან მოდის, რომ ორივე ფორმამ
+   * ერთნაირად ილაპარაკოს.
+   */
+  installmentForm: {
+    /** „განვადება: {bank}" */
+    title: string;
+    subtitle: string;
+    fullName: string;
+    fullNamePlaceholder: string;
+    nameRequired: string;
+    personalId: string;
+    personalIdHint: string;
+    personalIdInvalid: string;
+    submit: string;
+    successTitle: string;
+    /**
+     * ბოლო ნაბიჯის ახსნა **Messenger-ის გახსნამდე**: ტექსტი დაკოპირდება და
+     * ცარიელ ჩატში უნდა ჩაისვას. ⚠ m.me-ს წინასწარი ტექსტი messenger.com-ზე
+     * არ მუშაობს (2026-11-13), ამიტომ ეს წინადადება აუცილებელია.
+     */
+    successMessenger: string;
+    /** როცა Messenger-ის გვერდი პანელში მითითებული არ არის */
+    successNoMessenger: string;
+    /** ღილაკი: კოპირება + Messenger-ის გახსნა */
+    openMessenger: string;
+    /** კოპირების შემდეგ ღილაკის ქვეშ */
+    copied: string;
+    /** კოპირება ვერ მოხერხდა: ტექსტი ქვემოთ ჩანს ხელით მოსანიშნად */
+    copyFailed: string;
+    /**
+     * Messenger-ში წინასწარ ჩაწერილი ტექსტი:
+     * {bank}, {product}, {price}, {url}, {name}, {phone}, {personalId}.
+     *
+     * ⚠ კომპანიის სახელი ფრჩხილებშია და არა ბრუნვაში („ლიბერთი ბანკის
+     * განვადებით"): ასე ერთი შაბლონი ყველა სახელზე სწორად იკითხება.
+     */
+    message: string;
   };
   cart: {
     title: string;
@@ -487,6 +531,8 @@ const UI: Record<Locale, UiStrings> = {
       buyNow: "ყიდვა",
       buyInstallment: "განვადებით ყიდვა",
       installmentTerm: "{from}-{to} თვე",
+      operatorInstallment: "განვადება ოპერატორის დახმარებით",
+      operatorInstallmentHint: "აირჩიე კომპანია და შეავსე მოკლე განაცხადი",
       haveQuestion: "კითხვა გაქვს?",
       addToCartShort: "კალათაში დამატება",
       goToCart: "კალათის ნახვა",
@@ -552,6 +598,26 @@ const UI: Record<Locale, UiStrings> = {
       consent: "ვეთანხმები",
       consentLink: "წესებსა და პირობებს",
       consentRequired: "მოთხოვნის გასაგზავნად საჭიროა წესებზე დათანხმება",
+    },
+    installmentForm: {
+      title: "განვადება: {bank}",
+      subtitle: "შეავსეთ განაცხადი და ოპერატორი ინვოისს მალე გამოგიგზავნით",
+      fullName: "სახელი და გვარი",
+      fullNamePlaceholder: "მაგ. გიორგი ბერიძე",
+      nameRequired: "მიუთითეთ სახელი და გვარი",
+      personalId: "პირადი ნომერი",
+      personalIdHint: "11 ციფრი, ბანკს ინვოისისთვის სჭირდება",
+      personalIdInvalid: "პირადი ნომერი 11 ციფრისგან უნდა შედგებოდეს",
+      submit: "განაცხადის გაგზავნა",
+      successTitle: "განაცხადი მიღებულია",
+      successMessenger:
+        "ბოლო ნაბიჯი: გაუგზავნეთ განაცხადი ოპერატორს Messenger-ში. ღილაკი ტექსტს დააკოპირებს. თუ ჩატი ცარიელი გაიხსნა, ჩასვით (Paste) და გაგზავნეთ.",
+      successNoMessenger: "ოპერატორი მალე დაგიკავშირდებათ და ინვოისს გამოგიგზავნით.",
+      openMessenger: "Messenger-ში გაგზავნა",
+      copied: "ტექსტი დაკოპირდა. ჩასვით Messenger-ში და გაგზავნეთ.",
+      copyFailed: "ტექსტი ვერ დაკოპირდა. მონიშნეთ ქვემოთ, დააკოპირეთ და ჩასვით Messenger-ში:",
+      message:
+        "გამარჯობა! განვადების განაცხადი ({bank})\nპროდუქტი: {product}, {price}\n{url}\nსახელი, გვარი: {name}\nტელეფონი: {phone}\nპირადი ნომერი: {personalId}",
     },
     cart: {
       title: "კალათა",
@@ -782,6 +848,8 @@ const UI: Record<Locale, UiStrings> = {
       buyNow: "Buy now",
       buyInstallment: "Buy in instalments",
       installmentTerm: "{from}-{to} months",
+      operatorInstallment: "Instalments with our operator",
+      operatorInstallmentHint: "Pick a lender and fill in a short application",
       haveQuestion: "Have a question?",
       addToCartShort: "Add to cart",
       goToCart: "View cart",
@@ -847,6 +915,26 @@ const UI: Record<Locale, UiStrings> = {
       consent: "I agree to the",
       consentLink: "terms and conditions",
       consentRequired: "Please accept the terms and conditions to send the request",
+    },
+    installmentForm: {
+      title: "Instalments: {bank}",
+      subtitle: "Fill in the application and our operator will send you the invoice shortly",
+      fullName: "First and last name",
+      fullNamePlaceholder: "e.g. Giorgi Beridze",
+      nameRequired: "Please enter your first and last name",
+      personalId: "Personal ID number",
+      personalIdHint: "11 digits, the bank needs it for the invoice",
+      personalIdInvalid: "The personal ID number must be 11 digits",
+      submit: "Send application",
+      successTitle: "Application received",
+      successMessenger:
+        "Last step: send the application to our operator on Messenger. The button copies the text for you. If the chat opens empty, paste it and press Send.",
+      successNoMessenger: "Our operator will contact you shortly and send the invoice.",
+      openMessenger: "Send via Messenger",
+      copied: "Text copied. Paste it in Messenger and press Send.",
+      copyFailed: "Couldn't copy the text. Select it below, copy it and paste it in Messenger:",
+      message:
+        "Hello! Instalment application ({bank})\nProduct: {product}, {price}\n{url}\nName: {name}\nPhone: {phone}\nPersonal ID: {personalId}",
     },
     cart: {
       title: "Cart",
@@ -1078,6 +1166,8 @@ const UI: Record<Locale, UiStrings> = {
       buyNow: "Купить",
       buyInstallment: "Купить в рассрочку",
       installmentTerm: "{from}-{to} мес.",
+      operatorInstallment: "Рассрочка через оператора",
+      operatorInstallmentHint: "Выберите компанию и заполните короткую заявку",
       haveQuestion: "Есть вопрос?",
       addToCartShort: "В корзину",
       goToCart: "Посмотреть корзину",
@@ -1144,6 +1234,26 @@ const UI: Record<Locale, UiStrings> = {
       consent: "Я согласен с",
       consentLink: "правилами и условиями",
       consentRequired: "Чтобы отправить запрос, примите правила и условия",
+    },
+    installmentForm: {
+      title: "Рассрочка: {bank}",
+      subtitle: "Заполните заявку, и оператор вскоре пришлёт вам счёт",
+      fullName: "Имя и фамилия",
+      fullNamePlaceholder: "напр. Георгий Беридзе",
+      nameRequired: "Укажите имя и фамилию",
+      personalId: "Личный номер",
+      personalIdHint: "11 цифр, банку он нужен для счёта",
+      personalIdInvalid: "Личный номер должен состоять из 11 цифр",
+      submit: "Отправить заявку",
+      successTitle: "Заявка принята",
+      successMessenger:
+        "Последний шаг: отправьте заявку оператору в Messenger. Кнопка скопирует текст. Если чат откроется пустым, вставьте его и нажмите «Отправить».",
+      successNoMessenger: "Оператор скоро свяжется с вами и пришлёт счёт.",
+      openMessenger: "Отправить через Messenger",
+      copied: "Текст скопирован. Вставьте его в Messenger и отправьте.",
+      copyFailed: "Не удалось скопировать текст. Выделите его ниже, скопируйте и вставьте в Messenger:",
+      message:
+        "Здравствуйте! Заявка на рассрочку ({bank})\nТовар: {product}, {price}\n{url}\nИмя и фамилия: {name}\nТелефон: {phone}\nЛичный номер: {personalId}",
     },
     cart: {
       title: "Корзина",
