@@ -1,21 +1,41 @@
 /**
- * პროდუქტის ვიდეოს ბმულის ამოცნობა და embed-ის მისამართად გადაქცევა.
+ * პროდუქტის ვიდეოს ბმულის ამოცნობა.
  *
  * ორი წყარო: YouTube და Facebook. Facebook განზრახ არის აქ და არა მხოლოდ
  * YouTube: საქართველოში მცირე ბიზნესის ვიდეო ჩვეულებრივ FB-ის გვერდზეა
  * და არა YouTube-ის არხზე.
  *
+ * ⚠ **YouTube ჩაშენდება, Facebook ღილაკად ჩანს** (2026-11-13).
+ * ადრე FB-საც iframe-ით ვაშენებდით (`plugins/video.php`) და ცოცხალ
+ * საიტზე ყველა FB ვიდეოს ადგილას „Video Unavailable“ ეწერა. ორი მიზეზი:
+ *   1. პანელში ვიდეოს კი არა, პროფილის ბმულები იყო ჩაწერილი
+ *      (`profile.php?id=…`), და ძველი ამომცნობი ნებისმიერ FB ბმულს
+ *      „ვიდეოდ“ თვლიდა;
+ *   2. ნამდვილი FB ვიდეოც მხოლოდ საჯარო **გვერდის** ვიდეოა ჩასმადი.
+ *      პროფილის, პირადი ან შეზღუდული ვიდეო იგივე შეცდომას აჩვენებს, ჩვენ
+ *      კი ამას წინასწარ ვერ ვიგებთ (iframe სხვა დომენიდანაა).
+ * ღილაკი არასოდეს აჩვენებს შეცდომას: FB ბმულს მომხმარებლის ბრაუზერი
+ * ხსნის, სადაც ის ფეისბუქზე უკვე შესულია.
+ *
  * ⚠ ფუნქცია სუფთაა (ქსელს არ ეკითხება), რომ იგივე შემოწმება მუშაობდეს
  * ორივე მხარეს: ადმინში ბმულის აკრეფისთანავე და საჯარო გვერდზე
- * რენდერისას. ამოუცნობ ბმულზე `null` ბრუნდება და გვერდი ვიდეოს ბლოკს
- * საერთოდ არ ხატავს, გატეხილი iframe-ის ნაცვლად.
+ * რენდერისას. ამოუცნობ ან არა-ვიდეოს ბმულზე `null` ბრუნდება და გვერდი
+ * ვიდეოს ბლოკს საერთოდ არ ხატავს.
  */
 
-export type VideoEmbed = {
-  provider: "youtube" | "facebook";
-  /** iframe-ის `src` */
-  src: string;
-};
+export type VideoEmbed =
+  | {
+      provider: "youtube";
+      kind: "embed";
+      /** iframe-ის `src` */
+      src: string;
+    }
+  | {
+      provider: "facebook";
+      kind: "link";
+      /** ვიდეოს ბმული ახალ ჩანართში გასახსნელად */
+      href: string;
+    };
 
 /** YouTube-ის ვიდეოს იდენტიფიკატორი ყოველთვის 11 სიმბოლოა. */
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -58,39 +78,76 @@ function youtubeId(url: URL): string | null {
   return null;
 }
 
-export function videoEmbed(raw: string | undefined | null): VideoEmbed | null {
+/**
+ * FB ბმული ვიდეოსია თუ არა.
+ *
+ * ვიდეო:   `/watch?v=ID`, `/video.php?v=ID`, `/USER/videos/ID`, `/reel/ID`,
+ *          `/share/v/…` და `/share/r/…` (ვიდეოს/რილსის გაზიარება), `fb.watch/…`.
+ * არა:     `profile.php?id=…`, გვერდის მისამართი, `/share/…` ტიპის გარეშე
+ *          (პროფილის გაზიარება) და `/share/p/…` (პოსტი).
+ *
+ * ⚠ `/share/v|r/` გადამისამართებაა და ID-ს არ შეიცავს. ბრაუზერი მას თვითონ
+ * გახსნის, ამიტომ ღილაკისთვის საკმარისია.
+ */
+function isFacebookVideo(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  const segments = url.pathname.split("/").filter(Boolean);
+
+  if (host === "fb.watch" || host === "www.fb.watch") return segments.length > 0;
+
+  const first = segments[0]?.toLowerCase() ?? "";
+  if (first === "watch" || first === "video.php") return Boolean(url.searchParams.get("v"));
+  if (first === "reel" || first === "reels") return Boolean(segments[1]);
+  if (first === "share") {
+    const type = segments[1]?.toLowerCase();
+    return (type === "v" || type === "r") && Boolean(segments[2]);
+  }
+
+  // /USER/videos/ID ან /USER/videos/სათაური/ID
+  const videos = segments.findIndex((s) => s.toLowerCase() === "videos");
+  return videos > 0 && segments.slice(videos + 1).some((s) => /^\d+$/.test(s));
+}
+
+function parse(raw: string | undefined | null): URL | null {
   const value = raw?.trim();
   if (!value) return null;
-
-  let url: URL;
   try {
-    url = new URL(value);
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url : null;
   } catch {
     return null;
   }
+}
 
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+export function videoEmbed(raw: string | undefined | null): VideoEmbed | null {
+  const url = parse(raw);
+  if (!url) return null;
 
   const host = url.hostname.toLowerCase();
 
   if (YOUTUBE_HOSTS.has(host)) {
     const id = youtubeId(url);
-    return id ? { provider: "youtube", src: `https://www.youtube.com/embed/${id}` } : null;
+    return id ? { provider: "youtube", kind: "embed", src: `https://www.youtube.com/embed/${id}` } : null;
   }
 
   if (FACEBOOK_HOSTS.has(host)) {
-    /*
-      FB-ის ვიდეოს ბმულები მრავალფეროვანია (`/watch/?v=`, `/USER/videos/ID`,
-      `fb.watch/XXX`), ამიტომ იდენტიფიკატორს არ ვშლით: plugin თვითონ იღებს
-      სრულ მისამართს `href`-ში. `show_text=false` მხოლოდ ვიდეოს ტოვებს,
-      აღწერისა და კომენტარების გარეშე.
-    */
-    const href = encodeURIComponent(url.toString());
-    return {
-      provider: "facebook",
-      src: `https://www.facebook.com/plugins/video.php?href=${href}&show_text=false`,
-    };
+    if (!isFacebookVideo(url)) return null;
+    // https-ზე გადაყვანა: http ბმული ბრაუზერში გაფრთხილებას აჩვენებდა
+    url.protocol = "https:";
+    return { provider: "facebook", kind: "link", href: url.toString() };
   }
 
   return null;
+}
+
+/**
+ * FB-ის ბმულია, მაგრამ არა ვიდეოსი (პროფილი, გვერდი, პოსტი).
+ *
+ * პანელისთვის: ზოგადი „ვერ ამოვიცანი“-ს ნაცვლად ადმინს ზუსტად ვეუბნებით,
+ * რა ჩასვა და საიდან აიღოს სწორი ბმული. სწორედ ასეთი ბმულები იდო 7
+ * პროდუქტზე (2026-11-13).
+ */
+export function isFacebookNonVideo(raw: string | undefined | null): boolean {
+  const url = parse(raw);
+  return url !== null && FACEBOOK_HOSTS.has(url.hostname.toLowerCase()) && !isFacebookVideo(url);
 }

@@ -65,6 +65,10 @@ export type UiStrings = {
     specs: string;
     /** ვიდეოს ბლოკის სათაური პროდუქტის გვერდზე */
     video: string;
+    /** Facebook-ის ვიდეოს ღილაკი (FB ვიდეო არ ჩაშენდება, იხ. lib/video-embed.ts) */
+    watchOnFacebook: string;
+    /** ღილაკის ქვესათაური */
+    opensInNewTab: string;
     description: string;
     similar: string;
     call: string;
@@ -539,6 +543,8 @@ const UI: Record<Locale, UiStrings> = {
       inCartQty: "კალათაშია {n} ცალი",
       specs: "მახასიათებლები",
       video: "ვიდეო",
+      watchOnFacebook: "ვიდეოს ნახვა Facebook-ზე",
+      opensInNewTab: "გაიხსნება ახალ ჩანართში",
       description: "აღწერა",
       similar: "მსგავსი პროდუქტები",
       call: "დარეკვა",
@@ -856,6 +862,8 @@ const UI: Record<Locale, UiStrings> = {
       inCartQty: "In cart: {n}",
       specs: "Specifications",
       video: "Video",
+      watchOnFacebook: "Watch the video on Facebook",
+      opensInNewTab: "Opens in a new tab",
       description: "Description",
       similar: "Similar products",
       call: "Call",
@@ -1174,6 +1182,8 @@ const UI: Record<Locale, UiStrings> = {
       inCartQty: "В корзине: {n}",
       specs: "Характеристики",
       video: "Видео",
+      watchOnFacebook: "Смотреть видео в Facebook",
+      opensInNewTab: "Откроется в новой вкладке",
       description: "Описание",
       similar: "Похожие товары",
       call: "Позвонить",

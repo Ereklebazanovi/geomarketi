@@ -19,7 +19,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 import { revalidatePublicPages } from "@/lib/admin-api";
 import { georgianToSlug } from "@/lib/slugify";
-import { videoEmbed } from "@/lib/video-embed";
+import { isFacebookNonVideo, videoEmbed } from "@/lib/video-embed";
 import { toLocalizedString } from "@/lib/i18n";
 import LocalizedField from "@/components/admin/LocalizedField";
 import MultiImageUploader from "@/components/admin/MultiImageUploader";
@@ -214,9 +214,23 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const inputClass =
     "w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent";
 
+  /*
+    ⚠ FB-ის პროფილის/გვერდის ბმულს ცალკე შეტყობინება აქვს. ადრე ამომცნობი
+    ნებისმიერ FB ბმულს „ვიდეოდ“ თვლიდა და მწვანედ წერდა „ამოცნობილია“, ამიტომ
+    7 პროდუქტზე პროფილის ბმული ჩაიწერა, საიტზე კი „Video Unavailable“ ჩანდა.
+  */
   const videoStatus = (() => {
     if (!form.videoUrl.trim()) {
-      return { tone: "text-muted", text: "არასავალდებულოა. ვიდეო პროდუქტის გვერდზე ჩაშენდება" };
+      return {
+        tone: "text-muted",
+        text: "არასავალდებულოა. YouTube-ის ვიდეო გვერდზე ჩაშენდება, Facebook-ის ვიდეო ღილაკად გამოჩნდება",
+      };
+    }
+    if (isFacebookNonVideo(form.videoUrl)) {
+      return {
+        tone: "text-danger",
+        text: "ეს Facebook-ის გვერდის ან პროფილის ბმულია და არა ვიდეოსი. გახსენით თავად ვიდეო, დააჭირეთ „გაზიარება“ → „ბმულის კოპირება“ და ჩასვით აქ. ასეთი ბმულით საიტზე ვიდეო არ გამოჩნდება",
+      };
     }
     const embed = videoEmbed(form.videoUrl);
     if (!embed) {
@@ -227,7 +241,10 @@ export default function ProductForm({ productId }: { productId?: string }) {
     }
     return {
       tone: "text-success",
-      text: embed.provider === "facebook" ? "Facebook-ის ვიდეო ამოცნობილია" : "YouTube-ის ვიდეო ამოცნობილია",
+      text:
+        embed.provider === "facebook"
+          ? "Facebook-ის ვიდეო ამოცნობილია. საიტზე ღილაკად გამოჩნდება („ვიდეოს ნახვა Facebook-ზე“), რადგან Facebook სხვა საიტზე ჩასმას ხშირად ბლოკავს"
+          : "YouTube-ის ვიდეო ამოცნობილია, გვერდზე ჩაშენდება",
     };
   })();
 
