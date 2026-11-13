@@ -7,10 +7,12 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   ImageOff,
   MessageCircle,
   Minus,
   Phone,
+  Play,
   Plus,
   ShoppingCart,
   Truck,
@@ -26,7 +28,7 @@ import { strings } from "@/lib/ui-strings";
 import CredoLogo from "@/components/payments/CredoLogo";
 import ProductLeadModal from "@/components/products/ProductLeadModal";
 import SpecSheet from "@/components/products/SpecSheet";
-import { ViberIcon } from "@/components/icons/SocialIcons";
+import { FacebookIcon, ViberIcon } from "@/components/icons/SocialIcons";
 import { videoEmbed } from "@/lib/video-embed";
 import type {
   InstallmentTerms,
@@ -655,17 +657,44 @@ export default function ProductDetailClient({
           {video && (
             <div className="mt-8">
               <h2 className="text-base font-semibold text-ink">{s.product.video}</h2>
-              <div className="mt-3 aspect-video overflow-hidden rounded-md border border-border bg-surface-alt">
-                <iframe
-                  src={video.src}
-                  title={s.product.video}
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  className="h-full w-full border-0"
-                />
-              </div>
+              {video.kind === "embed" ? (
+                <div className="mt-3 aspect-video overflow-hidden rounded-md border border-border bg-surface-alt">
+                  <iframe
+                    src={video.src}
+                    title={s.product.video}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              ) : (
+                /*
+                  ⚠ Facebook-ის ვიდეო ღილაკია და არა iframe: ჩასმული FB ვიდეო
+                  ცოცხალ საიტზე „Video Unavailable“-ს აჩვენებდა (იხ.
+                  lib/video-embed.ts). ბმული მომხმარებლის ბრაუზერში იხსნება,
+                  სადაც ის ფეისბუქზე უკვე შესულია.
+                */
+                <a
+                  href={video.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group mt-3 flex items-center gap-4 rounded-md border border-border bg-surface px-4 py-4 transition-colors hover:border-accent"
+                >
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1877F2] text-white">
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                      <FacebookIcon className="h-4 w-4 shrink-0 text-[#1877F2]" />
+                      {s.product.watchOnFacebook}
+                    </span>
+                    <span className="mt-0.5 text-xs text-muted">{s.product.opensInNewTab}</span>
+                  </span>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-accent" />
+                </a>
+              )}
             </div>
           )}
         </div>
