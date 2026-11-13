@@ -688,7 +688,7 @@ export default function ProductDetailClient({
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                       <FacebookIcon className="h-4 w-4 shrink-0 text-[#1877F2]" />
-                      {s.product.watchOnFacebook}
+                      {video.target === "video" ? s.product.watchOnFacebook : s.product.videosOnFacebook}
                     </span>
                     <span className="mt-0.5 text-xs text-muted">{s.product.opensInNewTab}</span>
                   </span>

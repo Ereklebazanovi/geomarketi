@@ -30,15 +30,23 @@ test("Facebook-ის ვიდეო ღილაკად ჩანს და 
     const v = videoEmbed(url);
     assert.equal(v?.provider, "facebook", url);
     assert.equal(v?.kind, "link", url);
+    assert.equal(v?.kind === "link" && v.target, "video", url);
   }
 });
 
 test("http FB ბმული https-ზე გადადის", () => {
   const v = videoEmbed("http://www.facebook.com/reel/1484976176128041");
   assert.equal(v?.kind === "link" && v.href, "https://www.facebook.com/reel/1484976176128041");
+  const p = videoEmbed("http://www.facebook.com/profile.php?id=100069087101562");
+  assert.equal(p?.kind === "link" && p.href, "https://www.facebook.com/profile.php?id=100069087101562");
 });
 
-test("პროფილის/გვერდის ბმული ვიდეო არ არის (2026-11-13-ის 7 პროდუქტი)", () => {
+test("პროფილის/გვერდის ბმული ღილაკს იძლევა, „გვერდის“ წარწერით (2026-11-13-ის 7 პროდუქტი)", () => {
+  /*
+    ⚠ პირველ ვერსიაში ასეთზე `null` ბრუნდებოდა და ვიდეოს ბლოკი საერთოდ
+    ქრებოდა, ფაუნდერს კი ღილაკი მაინც უნდოდა. ეს ტესტი იმას იცავს, რომ
+    ბლოკი ისევ არ გაქრეს.
+  */
   for (const url of [
     "https://www.facebook.com/profile.php?id=100063949608331",
     "https://www.facebook.com/profile.php?id=100069087101562",
@@ -47,7 +55,10 @@ test("პროფილის/გვერდის ბმული ვიდ�
     "https://www.facebook.com/share/p/AbCdEf123/",
     "https://www.facebook.com/geomarti/videos/",
   ]) {
-    assert.equal(videoEmbed(url), null, url);
+    const v = videoEmbed(url);
+    assert.equal(v?.kind, "link", url);
+    assert.equal(v?.kind === "link" && v.target, "page", url);
+    assert.equal(v?.kind === "link" && v.href, url, url);
     assert.equal(isFacebookNonVideo(url), true, url);
   }
 });

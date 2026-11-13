@@ -215,9 +215,11 @@ export default function ProductForm({ productId }: { productId?: string }) {
     "w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-accent";
 
   /*
-    ⚠ FB-ის პროფილის/გვერდის ბმულს ცალკე შეტყობინება აქვს. ადრე ამომცნობი
-    ნებისმიერ FB ბმულს „ვიდეოდ“ თვლიდა და მწვანედ წერდა „ამოცნობილია“, ამიტომ
-    7 პროდუქტზე პროფილის ბმული ჩაიწერა, საიტზე კი „Video Unavailable“ ჩანდა.
+    ⚠ FB-ის პროფილის/გვერდის ბმულს ცალკე, ყვითელი შეტყობინება აქვს: საიტზე
+    ღილაკი („ვიდეოები Facebook-ზე“) გამოჩნდება, მაგრამ მყიდველს ვიდეოს
+    ნაცვლად გვერდი დახვდება. ადრე ამომცნობი ნებისმიერ FB ბმულს „ვიდეოდ“
+    თვლიდა და მწვანედ წერდა „ამოცნობილია“, ამიტომ 7 პროდუქტზე პროფილის
+    ბმული ჩაიწერა, საიტზე კი „Video Unavailable“ ჩანდა.
   */
   const videoStatus = (() => {
     if (!form.videoUrl.trim()) {
@@ -228,8 +230,8 @@ export default function ProductForm({ productId }: { productId?: string }) {
     }
     if (isFacebookNonVideo(form.videoUrl)) {
       return {
-        tone: "text-danger",
-        text: "ეს Facebook-ის გვერდის ან პროფილის ბმულია და არა ვიდეოსი. გახსენით თავად ვიდეო, დააჭირეთ „გაზიარება“ → „ბმულის კოპირება“ და ჩასვით აქ. ასეთი ბმულით საიტზე ვიდეო არ გამოჩნდება",
+        tone: "text-warning",
+        text: "ეს Facebook-ის გვერდის ან პროფილის ბმულია და არა კონკრეტული ვიდეოსი. საიტზე ღილაკი „ვიდეოები Facebook-ზე“ გამოჩნდება და ამ გვერდს გახსნის. უკეთესია თავად ვიდეოს ბმული: გახსენით ვიდეო, დააჭირეთ „გაზიარება“ → „ბმულის კოპირება“ და ჩასვით აქ",
       };
     }
     const embed = videoEmbed(form.videoUrl);
