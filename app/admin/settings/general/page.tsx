@@ -178,7 +178,7 @@ export default function AdminGeneralSettingsPage() {
             </p>
           ) : (
             <p className="mt-1 text-xs text-muted">
-              ლიბერთისა და სკაპის განაცხადი ამ გვერდის Messenger-ში იგზავნება. ცარიელი თუ
+              ლიბერთისა და კრისტალის განაცხადი ამ გვერდის Messenger-ში იგზავნება. ცარიელი თუ
               დარჩა, განაცხადი მხოლოდ „მოთხოვნებში“ და ელფოსტაზე მოვა.
             </p>
           )}
