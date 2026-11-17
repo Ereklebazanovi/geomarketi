@@ -20,7 +20,11 @@ import {
   type CredoResponse,
 } from "../lib/payments/credo/client.ts";
 import { credoProvider } from "../lib/payments/credo/index.ts";
-import { pickProvider, REGISTERED_PROVIDER_IDS } from "../lib/payments/registry.ts";
+import {
+  pickProvider,
+  providerForPayment,
+  REGISTERED_PROVIDER_IDS,
+} from "../lib/payments/registry.ts";
 import type { OrderItem, PaymentSettings, ProviderSettings } from "../types/index.ts";
 
 /*
@@ -309,6 +313,24 @@ test("pickProvider fail-closed-ია", () => {
 
 test("რეესტრში ჯერ მხოლოდ კრედოა", () => {
   assert.deepEqual([...REGISTERED_PROVIDER_IDS], ["credo"]);
+});
+
+test("სტატუსის შემოწმება ლიმიტზე და ჩამრთველზე არ არის დამოკიდებული", () => {
+  /*
+    ⚠ 2026-11-17-მდე cron და პანელი `pickProvider`-ით ეძებდა ბანკს. ზედა
+    ზღვრის დაბრუნებისას 23 000-იანი, ბანკში უკვე მყოფი შეკვეთა აღარ
+    მოწმდებოდა, კრედოს გამორთვისას კი არცერთი. ახალ შეკვეთაზე ლიმიტი
+    ისევ მუშაობს (პირველი assert), არსებულზე კი არა.
+  */
+  const capped = paymentSettings({ providers: { credo: providerSettings({ maxAmount: 12000 }) } });
+  assert.equal(pickProvider("installment", 23000, capped), null, "ახალი შეკვეთა: ლიმიტი მოქმედებს");
+  assert.equal(providerForPayment({ method: "installment", providerId: "credo" })?.id, "credo");
+
+  // შეკვეთაზე პროვაიდერი ჯერ არ ეწერა: მეთოდით, ისევ ლიმიტების გარეშე
+  assert.equal(providerForPayment({ method: "installment", providerId: null })?.id, "credo");
+
+  // ამ მეთოდზე პროვაიდერი საერთოდ არ არსებობს
+  assert.equal(providerForPayment({ method: "cash_on_delivery", providerId: null }), null);
 });
 
 // ── ბანკის თანხა პასუხიდან ──

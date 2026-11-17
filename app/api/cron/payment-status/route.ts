@@ -1,7 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { mapPaymentSettings } from "@/lib/mappers";
-import { pickProvider } from "@/lib/payments/registry";
+import { providerForPayment } from "@/lib/payments/registry";
 import { runPaymentPoll } from "@/lib/poll-payment";
 
 /**
@@ -58,13 +57,12 @@ export async function GET(request: Request) {
   const db = getAdminDb();
 
   try {
-    const settings = mapPaymentSettings(
-      await db.collection("settings").doc("payments").get(),
-    );
-
-    const summary = await runPaymentPoll(db, (order) =>
-      pickProvider(order.payment.method, order.subtotal, settings),
-    );
+    /*
+      ⚠ პროვაიდერი შეკვეთიდან და არა `settings/payments`-ის ლიმიტებიდან
+      (`providerForPayment`). ლიმიტის დაბრუნება ან კრედოს დროებით გამორთვა
+      უკვე ბანკში მყოფ შეკვეთებს შემოწმებას არ უნდა უჩერებდეს.
+    */
+    const summary = await runPaymentPoll(db, (order) => providerForPayment(order.payment));
 
     console.log("[cron] გადახდების შემოწმება", summary);
     return Response.json(summary);

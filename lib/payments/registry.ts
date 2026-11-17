@@ -21,6 +21,29 @@ export function getProviderById(id: PaymentProviderId): PaymentProvider | null {
 }
 
 /**
+ * პროვაიდერი **უკვე დაწყებული** გადახდის სტატუსის შესამოწმებლად
+ * (cron, პანელის „სტატუსის შემოწმება“).
+ *
+ * ⚠ **ლიმიტები და ჩამრთველი აქ განზრახ არ მოწმდება** (`pickProvider`-ისგან
+ * განსხვავებით). ისინი ახალი განაცხადის შექმნის წესია. არსებული შეკვეთა
+ * ბანკში უკვე არის და მის ბედს ბანკი წყვეტს. 2026-11-17-მდე სტატუსიც
+ * `pickProvider`-ით მოწმდებოდა, ანუ:
+ *   - ზედა ზღვრის დაბრუნებისას (მაგ. 12 000) უფრო ძვირი შეკვეთები აღარ
+ *     მოწმდებოდა: კლიენტი ბანკში იხდიდა, ჩვენთან კი „მოლოდინში“ რჩებოდა;
+ *   - კრედოს დროებით გამორთვისას **ყველა** მიმდინარე განვადება ჩერდებოდა.
+ *
+ * შეკვეთაზე ჩაწერილი `providerId` ითვლება (`startPayment` წერს მას ბანკის
+ * კოდთან ერთად). მის გარეშე მეთოდით ვეძებთ, ისევ ლიმიტების გარეშე.
+ */
+export function providerForPayment(payment: {
+  method: PaymentMethod;
+  providerId: PaymentProviderId | null;
+}): PaymentProvider | null {
+  if (payment.providerId) return getProviderById(payment.providerId);
+  return PROVIDERS.find((p) => p.method === payment.method) ?? null;
+}
+
+/**
  * მეთოდისა და თანხისთვის ვარგისი პროვაიდერი.
  *
  * ⚠ **fail-closed**: `null` ბრუნდება, თუ პროვაიდერი გამორთულია,

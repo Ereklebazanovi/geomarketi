@@ -1,7 +1,6 @@
 import { verifyAdmin } from "@/lib/admin-auth";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { mapPaymentSettings } from "@/lib/mappers";
-import { pickProvider } from "@/lib/payments/registry";
+import { providerForPayment } from "@/lib/payments/registry";
 import { pollOrder } from "@/lib/poll-payment";
 
 /**
@@ -33,16 +32,8 @@ export async function POST(
   const db = getAdminDb();
 
   try {
-    const settings = mapPaymentSettings(
-      await db.collection("settings").doc("payments").get(),
-    );
-
-    const outcome = await pollOrder(
-      db,
-      id,
-      (order) => pickProvider(order.payment.method, order.subtotal, settings),
-      "admin",
-    );
+    // ⚠ პროვაიდერი შეკვეთიდან, ლიმიტების გარეშე: იხ. `providerForPayment`
+    const outcome = await pollOrder(db, id, (order) => providerForPayment(order.payment), "admin");
 
     return Response.json(outcome);
   } catch (err) {
